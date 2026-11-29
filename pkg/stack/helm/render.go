@@ -17,6 +17,7 @@ import (
 	"helm.sh/helm/v4/pkg/chart/common/util"
 	"helm.sh/helm/v4/pkg/chart/loader"
 	v2chart "helm.sh/helm/v4/pkg/chart/v2"
+	v2util "helm.sh/helm/v4/pkg/chart/v2/util"
 	"helm.sh/helm/v4/pkg/engine"
 	"helm.sh/helm/v4/pkg/getter"
 	"helm.sh/helm/v4/pkg/registry"
@@ -121,6 +122,9 @@ func WithDigestVersion() RenderOption {
 //
 // version is the chart version tag (e.g. "1.16.5").
 // values are merged on top of the chart's default values.
+// Dependencies of a chart with apiVersion v1 or v2 are processed as Helm's
+// install processes them: a subchart that its condition or tags disable is not
+// rendered, and aliases and import-values apply.
 // opts customizes the release identity (name, namespace); see WithReleaseName
 // and WithNamespace. Without opts, rendering uses release "release" in
 // namespace "default". WithDigest pins an OCI chart to a manifest digest;
@@ -578,6 +582,14 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 	}
 	for _, opt := range opts {
 		opt(&ro)
+	}
+	// Helm's install runs this on the caller's values before it builds the render
+	// values: it drops disabled subcharts and applies aliases and import-values.
+	// It changes the chart, so every render loads its own.
+	if c, ok := chrt.(*v2chart.Chart); ok {
+		if err := v2util.ProcessDependencies(c, values); err != nil {
+			return nil, errors.Wrap(err, "process chart dependencies")
+		}
 	}
 	renderVals, err := util.ToRenderValues(chrt, values, common.ReleaseOptions{
 		Name:      ro.releaseName,
