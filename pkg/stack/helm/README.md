@@ -355,6 +355,11 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
 ## Notes
 
 - OCI authentication uses the local Docker credential store (`~/.docker/config.json`).
+- Dependencies of a chart with `apiVersion` `v1` or `v2` are processed as `helm template`
+  processes them: a subchart that its `condition` or `tags` disable is not rendered, and
+  dependency aliases and `import-values` apply.
+- Two charts `helm template` refuses render without an error: one whose archive lacks a declared
+  dependency, which is left out, and one of type `library`, whose output is empty.
 - The rendered output excludes Helm partial templates (files starting with `_`)
   and any templates that produce empty output.
 - The `.Release.Name` defaults to `"release"` and `.Release.Namespace` to
