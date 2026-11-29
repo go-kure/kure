@@ -358,9 +358,8 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
 - Dependencies of a chart with `apiVersion` `v1` or `v2` are processed as `helm template`
   processes them: a subchart that its `condition` or `tags` disable is not rendered, and
   dependency aliases and `import-values` apply.
-- Two charts `helm template` refuses render without an error: one whose archive lacks a declared
-  dependency, which is left out, and one of type `library`, whose own templates are skipped while
-  an enabled application subchart of it still renders.
+- Two charts `helm template` refuses are not refused here: one whose archive lacks a declared
+  dependency, which is left out, and one of type `library`.
 - The rendered output excludes Helm partial templates (files starting with `_`)
   and any templates that produce empty output.
 - The `.Release.Name` defaults to `"release"` and `.Release.Namespace` to
