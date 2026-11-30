@@ -1,24 +1,24 @@
 {{- $version := site.Params.version | default "dev" -}}
 {{- if eq $version "dev" -}}
-<details open class="box cstyle notices warning">
-  <summary class="box-label" tabindex="-1">
-    <i class="fa-fw fas fa-exclamation-triangle"></i>
+<div role="note" class="box cstyle callout warning">
+  <div class="box-label">
+    <i class="fa-fw fas fa-exclamation-triangle" aria-hidden="true"></i>
     Warning
-  </summary>
+  </div>
   <div class="box-content">
     <p>Work in Progress: Kure is currently under active development
     {{- with site.Params.latestTag }} ({{ . }}{{ with site.Params.commitSha }} @ {{ . }}{{ end }}){{ end }}.
     APIs and features are subject to change.</p>
   </div>
-</details>
+</div>
 {{- else -}}
-<details open class="box cstyle notices info">
-  <summary class="box-label" tabindex="-1">
-    <i class="fa-fw fas fa-info-circle"></i>
+<div role="note" class="box cstyle callout info">
+  <div class="box-label">
+    <i class="fa-fw fas fa-info-circle" aria-hidden="true"></i>
     Version
-  </summary>
+  </div>
   <div class="box-content">
     <p>You are viewing the documentation for Kure <strong>{{ $version }}</strong>.</p>
   </div>
-</details>
+</div>
 {{- end -}}
