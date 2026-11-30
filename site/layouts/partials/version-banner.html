@@ -1,9 +1,9 @@
 {{- if eq (site.Params.version | default "dev") "dev" -}}
-<details open class="box cstyle notices warning">
-  <summary class="box-label" tabindex="-1">
-    <i class="fa-fw fas fa-exclamation-triangle"></i>
+<div role="note" class="box cstyle callout warning">
+  <div class="box-label">
+    <i class="fa-fw fas fa-exclamation-triangle" aria-hidden="true"></i>
     Work in Progress
-  </summary>
+  </div>
   <div class="box-content">
     <p>You are viewing <strong>development</strong> documentation built from the latest commit on <code>main</code>
     {{- with site.Params.latestTag }} (last tag <code>{{ . }}</code>{{ with site.Params.commitSha }}, source commit <code>{{ . }}</code>{{ end }}){{ end }}.
@@ -14,5 +14,5 @@
       {{- end -}}
     {{- end -}}</p>
   </div>
-</details>
+</div>
 {{- end -}}
