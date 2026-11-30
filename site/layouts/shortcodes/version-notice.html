@@ -1,7 +1,8 @@
 {{- $version := site.Params.version | default "dev" -}}
+{{- $labelID := printf "R-box-label-version-notice-%d" .Ordinal -}}
 {{- if eq $version "dev" -}}
-<div role="note" class="box cstyle callout warning">
-  <div class="box-label">
+<div role="note" aria-labelledby="{{ $labelID }}" class="box cstyle callout warning">
+  <div id="{{ $labelID }}" class="box-label">
     <i class="fa-fw fas fa-exclamation-triangle" aria-hidden="true"></i>
     Warning
   </div>
@@ -12,8 +13,8 @@
   </div>
 </div>
 {{- else -}}
-<div role="note" class="box cstyle callout info">
-  <div class="box-label">
+<div role="note" aria-labelledby="{{ $labelID }}" class="box cstyle callout info">
+  <div id="{{ $labelID }}" class="box-label">
     <i class="fa-fw fas fa-info-circle" aria-hidden="true"></i>
     Version
   </div>
