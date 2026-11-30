@@ -141,6 +141,8 @@ jobs:
             # check-site-self-links (docs-build) reads cliff.toml: its header
             # template writes the links at the top of CHANGELOG.md.
             - 'cliff.toml'
+            # docs-build reads its Hugo version from mise.toml, where it is pinned.
+            - 'mise.toml'
             - '.github/workflows/ci.yml'
 
   # =============================================================================

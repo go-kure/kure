@@ -812,8 +812,9 @@ The `changes` job uses `dorny/paths-filter` to skip jobs when unrelated files ch
   `site/**`, `docs/**`, `**.md` (every Markdown file, `.claude/CLAUDE.md` included), `pkg/**`,
   `examples/**` (the builder-reference check reads the comments of `examples/` Go files),
   `scripts/**`, `cliff.toml` (the site self-link check reads it, since its header template writes
-  the links at the top of `CHANGELOG.md`), and `.github/workflows/ci.yml` (only ci.yml, since
-  other workflows don't affect the docs build).
+  the links at the top of `CHANGELOG.md`), `mise.toml` (`docs-build` reads its Hugo, yq and lychee
+  versions from it, so a version bump there alone runs the job), and `.github/workflows/ci.yml`
+  (only ci.yml, since other workflows don't affect the docs build).
 
 ### Branch Patterns
 
