@@ -108,7 +108,7 @@ func (p *integratedPlacement) keepEmbeddedPostBuild(top *layout.ManifestLayout) 
 			if b == nil || !slices.ContainsFunc(buildScope(b), func(l *layout.ManifestLayout) bool { return holds(l, child.cr) }) {
 				continue
 			}
-			kOwn, kOther, err := parentSubstitution(rf, k, child.cr)
+			kOwn, kOther, err := parentSubstitution(p.context(), rf, k, child.cr)
 			if err != nil {
 				return errors.Wrapf(err, "Flux Kustomization %q (spec.path %q) builds Flux Kustomization %q, of layout %q, and its postBuild substitution fails on it",
 					k.Name, k.Spec.Path, child.name, child.layout.FullRepoPath())
@@ -165,12 +165,12 @@ func (p *integratedPlacement) keepEmbeddedPostBuild(top *layout.ManifestLayout) 
 // top ("metadata.labels", "spec.path"; "kind" for a top-level value), in
 // order: own those of child's postBuild and patches, other every other field
 // it changes. An object Flux's opt-out excludes changes nothing.
-func parentSubstitution(rf *resource.Factory, k, child *kustv1.Kustomization) (own, other []string, err error) {
+func parentSubstitution(ctx context.Context, rf *resource.Factory, k, child *kustv1.Kustomization) (own, other []string, err error) {
 	content, err := comparableContent(child)
 	if err != nil {
 		return nil, nil, err
 	}
-	before, after, err := substituteOnce(rf, k, content)
+	before, after, err := substituteOnce(ctx, rf, k, content)
 	if err != nil || after == nil {
 		return nil, nil, err
 	}
@@ -191,7 +191,7 @@ func parentSubstitution(rf *resource.Factory, k, child *kustv1.Kustomization) (o
 // returns content as read, and as substituted, which is nil when Flux's
 // opt-out excludes the object; with no vars and no substituteFrom it is
 // content unchanged.
-func substituteOnce(rf *resource.Factory, k *kustv1.Kustomization, content map[string]any) (before, after map[string]any, err error) {
+func substituteOnce(ctx context.Context, rf *resource.Factory, k *kustv1.Kustomization, content map[string]any) (before, after map[string]any, err error) {
 	res, err := rf.FromMap(content)
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "read the object")
@@ -208,7 +208,7 @@ func substituteOnce(rf *resource.Factory, k *kustv1.Kustomization, content map[s
 	if len(k.Spec.PostBuild.SubstituteFrom) > 0 {
 		opts = append(opts, fluxkustomize.SubstituteWithAlways(true))
 	}
-	out, err := fluxkustomize.SubstituteVariables(context.Background(), nil, unstructured.Unstructured{Object: kust}, res, opts...)
+	out, err := fluxkustomize.SubstituteVariables(ctx, nil, unstructured.Unstructured{Object: kust}, res, opts...)
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "substitute the variables")
 	}

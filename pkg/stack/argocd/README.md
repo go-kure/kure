@@ -92,6 +92,14 @@ The root node's directory renders no bundle (go-kure/kure#979): with a flat `Bun
 
 When a `GroupFlat` axis merges several bundles into one directory, they share one Application, as they share one Flux Kustomization (see the fluxcd package's "One Kustomization per directory"). It is named after the first bundle. An Application takes its bundle's `KustomizationName` when the bundle sets one, and `spec.dependencies` names a dependency the same way (`Bundle.UnitName`); `source.path` stays the bundle's directory. That directory is named by the bundle's `DirName` wherever the bundle's name becomes a directory (an umbrella child, and the root node's bundle, whose directory takes the first merged bundle's `DirName`): `source.path` follows it and the Application's name does not, and two bundles that would share a directory of their own are refused. Their labels are combined, and one label key with two values is an error. `spec.dependencies` names the Applications of the directories each bundle's `DependsOn` renders, and dependencies between the merged bundles are dropped. With the default rules every bundle has its own directory, so this is one Application per bundle.
 
+`GenerateFromClusterContext`, `CreateLayoutWithResourcesContext` and `GenerateBootstrapContext` are these methods
+with a `context.Context` as their first argument, which make the engine a `stack.ContextWorkflow`; the methods without
+one call them with `context.Background()`. The context is checked at entry, by the walk (before each node, bundle and
+application, and handed to a config that implements `stack.ContextApplicationConfig`) and once after it. A done
+context ends the call with no objects and the context's own error, which matches `errors.Is`. The Applications are then
+built in memory with no further check, and a `GenerateBootstrapContext` call does no work beyond its entry check. See
+"Stopping generation with a context" in the stack package's README for what cannot be interrupted.
+
 ## Layout Integration
 
 `CreateLayoutWithResources` returns the `stack.ManifestLayoutResult` interface;

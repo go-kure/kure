@@ -444,6 +444,11 @@ func (f *buildFailure) Unwrap() error { return f.err }
 // root is none) builds nothing of it, and is no writer (go-kure/kure#1197). A
 // build that fails is refused with a buildFailure.
 func (v *builtView) add(builds *treeBuilds, key string, k *kustv1.Kustomization) error {
+	// Each build is a kustomize run that cannot be interrupted, so the
+	// caller's context is read before it starts.
+	if err := v.t.context().Err(); err != nil {
+		return err
+	}
 	var objs []client.Object
 	var err error
 	switch {
@@ -476,7 +481,7 @@ func (v *builtView) add(builds *treeBuilds, key string, k *kustv1.Kustomization)
 		for _, obj := range objs {
 			res = append(res, substituted{obj: obj})
 		}
-	} else if res, err = substituteBuild(k, objs); err != nil {
+	} else if res, err = substituteBuild(v.t.context(), k, objs); err != nil {
 		return err
 	}
 	v.writers = append(v.writers, key)

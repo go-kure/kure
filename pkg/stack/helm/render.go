@@ -2,6 +2,7 @@ package helm
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -39,6 +40,17 @@ type renderOptions struct {
 	digestSet     bool
 	digestVersion bool
 	source        ContentSource
+	// ctx is the caller's context (WithContext); nil means no context was
+	// given, and context.Background() is used where one is needed.
+	ctx context.Context
+}
+
+// context returns the render's context, never nil.
+func (ro renderOptions) context() context.Context {
+	if ro.ctx == nil {
+		return context.Background()
+	}
+	return ro.ctx
 }
 
 // RenderOption customizes how a chart is rendered: the release identity, the
@@ -56,6 +68,21 @@ var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 // the options the render itself needs, such as a recording HTTP client.
 var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, error) {
 	return registry.NewClient(opts...)
+}
+
+// WithContext lets the caller stop the render with ctx. A done ctx makes
+// RenderChart return an error that matches ctx.Err() under errors.Is.
+//
+// ctx is checked before the render starts and between its steps: before the
+// chart is looked up, pulled or downloaded, and before it is rendered. It is
+// handed to the content source (WithContentSource), and to every request of an
+// OCI registry pull, which a cancel therefore stops in flight. Two steps are
+// not interrupted once started: the download of a chart from an HTTP
+// repository, because Helm's HTTP getter takes no context, and the rendering
+// of the templates, an in-process call. Without WithContext the render cannot
+// be stopped, and the content source gets context.Background().
+func WithContext(ctx context.Context) RenderOption {
+	return func(o *renderOptions) { o.ctx = ctx }
 }
 
 // WithReleaseName sets the release name used during rendering (e.g. for
@@ -154,6 +181,9 @@ func RenderChart(chartURL, version string, values map[string]any, opts ...Render
 	for _, opt := range opts {
 		opt(&ro)
 	}
+	if err := ro.context().Err(); err != nil {
+		return nil, err
+	}
 	if ro.digestSet && !digestPattern.MatchString(ro.digest) {
 		return nil, errors.Errorf("invalid chart digest %q: must be sha256: followed by 64 lowercase hex characters", ro.digest)
 	}
@@ -184,11 +214,21 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 	}
 	var hosts *hostSet
 	var clientOpts []registry.ClientOption
-	if ro.source != nil {
-		hosts = &hostSet{}
-		clientOpts = append(clientOpts, registry.ClientOptHTTPClient(&http.Client{
-			Transport: &recordingTransport{hosts: hosts, base: registry.NewTransport(false)},
-		}))
+	if ro.source != nil || ro.ctx != nil {
+		// Helm's Pull takes no context, so the caller's rides on every request
+		// the client sends, and the host recording sits below it.
+		var rt http.RoundTripper = registry.NewTransport(false)
+		if ro.source != nil {
+			hosts = &hostSet{}
+			rt = &recordingTransport{hosts: hosts, base: rt}
+		}
+		if ro.ctx != nil {
+			rt = &contextTransport{ctx: ro.ctx, base: rt}
+		}
+		clientOpts = append(clientOpts, registry.ClientOptHTTPClient(&http.Client{Transport: rt}))
+	}
+	if err := ro.context().Err(); err != nil {
+		return nil, err
 	}
 	client, err := newRegistryClient(clientOpts...)
 	if err != nil {
@@ -529,6 +569,9 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		return nil, errors.Errorf("invalid HTTP chart URL %q: missing chart name after last /", chartURL)
 	}
 
+	if err := ro.context().Err(); err != nil {
+		return nil, err
+	}
 	key := ContentKey{Kind: "chart", URL: repoURL, Chart: chartName, Version: version}
 	getters := getter.Getters()
 	var hosts *hostSet
@@ -549,6 +592,9 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		return nil, errors.Wrapf(err, "find chart %s/%s@%s", repoURL, chartName, version)
 	}
 
+	if err := ro.context().Err(); err != nil {
+		return nil, err
+	}
 	parsed, err := url.Parse(archiveURL)
 	if err != nil {
 		return nil, errors.Wrapf(err, "parse archive URL %q", archiveURL)
@@ -582,6 +628,9 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 	}
 	for _, opt := range opts {
 		opt(&ro)
+	}
+	if err := ro.context().Err(); err != nil {
+		return nil, err
 	}
 	// Helm's install runs this on the caller's values before it builds the render
 	// values: it drops disabled subcharts and applies aliases and import-values.

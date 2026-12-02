@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -118,6 +119,23 @@ type grouping struct {
 	// root is the walk's root node and what it rendered; nil in a walk that
 	// does not render the root node. One walk shares it.
 	root *rootUnit
+	// ctx is the caller's context for the walk (WalkClusterContext); nil means
+	// context.Background(). It lives here because grouping is the one value
+	// every step of a walk already receives.
+	ctx context.Context
+}
+
+// context returns the walk's context, never nil.
+func (g grouping) context() context.Context {
+	if g.ctx == nil {
+		return context.Background()
+	}
+	return g.ctx
+}
+
+// done returns the walk's context error once it is done, and nil before.
+func (g grouping) done() error {
+	return g.context().Err()
 }
 
 // rootUnit keeps the root node's layout from rendering a bundle
@@ -276,6 +294,22 @@ func (g grouping) newLayout(name, dir string) *ManifestLayout {
 // are validated first, as given (LayoutRules.Validate); unset values then take
 // their defaults.
 func WalkCluster(c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
+	return WalkClusterContext(context.Background(), c, rules)
+}
+
+// WalkClusterContext is WalkCluster that a caller can stop with ctx. ctx is
+// checked before the walk starts and before each node, bundle and application
+// it renders, and an application whose config implements
+// stack.ContextApplicationConfig receives it. A done ctx ends the walk with
+// no layout and ctx.Err(), which matches errors.Is. The steps in between are
+// not interrupted: the rules and cluster validation, one application's
+// Generate (unless its config takes the context), a LayoutAugmenter, and the
+// checks of the finished tree. With context.Background() the walk is
+// WalkCluster's.
+func WalkClusterContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := rules.Validate(); err != nil {
 		return nil, err
 	}
@@ -292,6 +326,7 @@ func WalkCluster(c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
 		rules.FluxPlacement = DefaultLayoutRules().FluxPlacement
 	}
 	g := newGrouping(rules)
+	g.ctx = ctx
 	g.root = &rootUnit{node: c.Node}
 
 	// For cluster-aware layout, we need to restructure the hierarchy
@@ -416,6 +451,15 @@ func walkClusterWithClusterName(c *stack.Cluster, rules LayoutRules, g grouping)
 // The rules are validated first, as in WalkCluster, including the options
 // this walk does not use.
 func WalkClusterByPackage(c *stack.Cluster, rules LayoutRules) (map[string]*ManifestLayout, error) {
+	return WalkClusterByPackageContext(context.Background(), c, rules)
+}
+
+// WalkClusterByPackageContext is WalkClusterByPackage that a caller can stop
+// with ctx, under the same contract as WalkClusterContext.
+func WalkClusterByPackageContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (map[string]*ManifestLayout, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := rules.Validate(); err != nil {
 		return nil, err
 	}
@@ -430,6 +474,7 @@ func WalkClusterByPackage(c *stack.Cluster, rules LayoutRules) (map[string]*Mani
 
 	rules.FluxPlacement = FluxUnset
 	base := newGrouping(rules)
+	base.ctx = ctx
 
 	// First pass: collect all unique package references
 	packages := make(map[string]*schema.GroupVersionKind)
@@ -438,6 +483,9 @@ func WalkClusterByPackage(c *stack.Cluster, rules LayoutRules) (map[string]*Mani
 	// Second pass: build layouts for each package
 	layouts := make(map[string]*ManifestLayout)
 	for pkgKey := range packages {
+		if err := base.done(); err != nil {
+			return nil, err
+		}
 		g := base
 		g.pkgKey = pkgKey
 		rootPkg := resolvePackageRef(c.Node, nil)
@@ -504,6 +552,9 @@ func walkNodeInto(n *stack.Node, ml *ManifestLayout, g grouping, pkg *schema.Gro
 // renderNodeContent renders node n's bundle and child nodes into into: n's own
 // layout, or the layout that absorbs n when NodeGrouping is flat.
 func renderNodeContent(n *stack.Node, into *ManifestLayout, g grouping, pkg *schema.GroupVersionKind) error {
+	if err := g.done(); err != nil {
+		return err
+	}
 	if g.root != nil && n == g.root.node {
 		g.root.layout = into
 	}
@@ -523,6 +574,9 @@ func renderChildren(children []*stack.Node, into *ManifestLayout, g grouping, pk
 	for _, child := range children {
 		if child == nil {
 			continue
+		}
+		if err := g.done(); err != nil {
+			return err
 		}
 		childPkg := resolvePackageRef(child, pkg)
 		if !g.includes(childPkg) {
@@ -566,6 +620,9 @@ func bundleDirName(b *stack.Bundle) string {
 // DirName of a bundle merged into it later has no effect, as its Name has
 // none.
 func renderBundle(b *stack.Bundle, into *ManifestLayout, g grouping) error {
+	if err := g.done(); err != nil {
+		return err
+	}
 	target := into
 	switch {
 	case g.bundleFlat && g.root != nil && into == g.root.layout:
@@ -658,7 +715,7 @@ func renderApps(apps []*stack.Application, target *ManifestLayout, g grouping) (
 		if app == nil {
 			continue
 		}
-		objsPtr, err := app.Generate()
+		objsPtr, err := app.GenerateContext(g.context())
 		if err != nil {
 			return nil, err
 		}

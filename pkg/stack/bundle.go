@@ -1,6 +1,7 @@
 package stack
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -494,10 +495,22 @@ func (a *Bundle) InitializeUmbrella() {
 // type of the object and of the panic value, not the panic's text. Objects
 // before the refused one have been given their labels and annotations by then,
 // as they would have been before the panic, and are not put back.
+//
+// Generate cannot be stopped. GenerateContext is the same call with a
+// context.
 func (a *Bundle) Generate() ([]*client.Object, error) {
+	return a.GenerateContext(context.Background())
+}
+
+// GenerateContext is Generate that a caller can stop with ctx. ctx is checked
+// before each application and handed to it (Application.GenerateContext); a
+// done ctx returns no objects and ctx.Err(), which matches errors.Is. The
+// labels and annotations are added after the last application, in one pass
+// that does not check ctx. With context.Background() the result is Generate's.
+func (a *Bundle) GenerateContext(ctx context.Context) ([]*client.Object, error) {
 	var resources []*client.Object
 	for _, app := range a.Applications {
-		addresources, err := app.Generate()
+		addresources, err := app.GenerateContext(ctx)
 		if err != nil {
 			return nil, err
 		}

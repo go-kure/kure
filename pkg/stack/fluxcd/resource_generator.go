@@ -1,6 +1,7 @@
 package fluxcd
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"reflect"
@@ -181,27 +182,50 @@ func NewResourceGenerator() *ResourceGenerator {
 //
 // The walk renders every application and runs every LayoutAugmenter, so their
 // errors surface here.
+//
+// GenerateFromCluster cannot be stopped: GenerateFromClusterContext is the same
+// call with a context.
 func (g *ResourceGenerator) GenerateFromCluster(c *stack.Cluster, rules layout.LayoutRules) ([]client.Object, error) {
+	return g.GenerateFromClusterContext(context.Background(), c, rules)
+}
+
+// GenerateFromClusterContext is GenerateFromCluster that a caller can stop with
+// ctx. ctx is checked before the call starts and between the units it
+// generates, and the walk checks it before each node, bundle and application
+// and hands it to every application whose config implements
+// stack.ContextApplicationConfig (layout.WalkClusterContext). A done ctx ends
+// the call with no objects and ctx.Err(), which matches errors.Is. A step
+// already running is not interrupted: one application's Generate unless its
+// config takes the context, a LayoutAugmenter, and the checks of the finished
+// layout. With context.Background() the result is GenerateFromCluster's.
+func (g *ResourceGenerator) GenerateFromClusterContext(ctx context.Context, c *stack.Cluster, rules layout.LayoutRules) ([]client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if rules.FluxPlacement == layout.FluxIntegratedPerLayout {
 		return nil, errors.Errorf("GenerateFromCluster does not support FluxPlacement %q: the Kustomizations that apply a per-layout tree's child directories exist only in a layout; use CreateLayoutWithResources with these rules", rules.FluxPlacement)
 	}
 	if c == nil || c.Node == nil {
 		// Nothing to generate; the walk still refuses rules it would not walk.
-		_, err := layout.WalkCluster(nil, rules)
+		_, err := layout.WalkClusterContext(ctx, nil, rules)
 		return nil, err
 	}
 	if err := stack.ValidateCluster(c); err != nil {
 		return nil, err
 	}
-	ml, err := layout.WalkCluster(c, rules)
+	ml, err := layout.WalkClusterContext(ctx, c, rules)
 	if err != nil {
+		if stoppedBy(ctx, err) {
+			return nil, err
+		}
 		return nil, errors.ResourceValidationError("Cluster", c.Name, "layout",
 			"failed to walk the cluster with the given layout rules", err)
 	}
 	if err := refuseDeliveryIntent(ml); err != nil {
 		return nil, err
 	}
-	return g.GenerateFromLayout(ml, c)
+	out, _, err := g.generateFromLayout(ctx, ml, c)
+	return out, err
 }
 
 // GenerateFromLayout creates one Kustomization (and, when its SourceRef has a
@@ -246,14 +270,18 @@ func (g *ResourceGenerator) GenerateFromCluster(c *stack.Cluster, rules layout.L
 // into one directory read each other's objects to check a targeted patch
 // (go-kure/kure#1245).
 func (g *ResourceGenerator) GenerateFromLayout(root *layout.ManifestLayout, c *stack.Cluster) ([]client.Object, error) {
-	out, _, err := g.generateFromLayout(root, c)
+	out, _, err := g.generateFromLayout(context.Background(), root, c)
 	return out, err
 }
 
 // generateFromLayout is GenerateFromLayout, and returns the index of the
 // tree's origins it generated from as well: nil when there was nothing to
-// index (a nil root, cluster or root node).
-func (g *ResourceGenerator) generateFromLayout(root *layout.ManifestLayout, c *stack.Cluster) (out []client.Object, ix *layout.OriginIndex, err error) {
+// index (a nil root, cluster or root node). It checks ctx between the units it
+// generates.
+func (g *ResourceGenerator) generateFromLayout(ctx context.Context, root *layout.ManifestLayout, c *stack.Cluster) (out []client.Object, ix *layout.OriginIndex, err error) {
+	if err = ctx.Err(); err != nil {
+		return nil, nil, err
+	}
 	if root != nil && c != nil && c.Node != nil {
 		var undo func()
 		if undo, err = normalizeCallerObjects(root); err != nil {
@@ -271,12 +299,12 @@ func (g *ResourceGenerator) generateFromLayout(root *layout.ManifestLayout, c *s
 			return nil, nil, err
 		}
 	}
-	return g.generateFromNormalizedLayout(root, c)
+	return g.generateFromNormalizedLayout(ctx, root, c)
 }
 
 // generateFromNormalizedLayout is generateFromLayout for a tree whose
 // caller's objects are read as JSON.
-func (g *ResourceGenerator) generateFromNormalizedLayout(root *layout.ManifestLayout, c *stack.Cluster) ([]client.Object, *layout.OriginIndex, error) {
+func (g *ResourceGenerator) generateFromNormalizedLayout(ctx context.Context, root *layout.ManifestLayout, c *stack.Cluster) ([]client.Object, *layout.OriginIndex, error) {
 	if g.UmbrellasDoNotWait {
 		// The list says nothing about which Kustomization's build applies
 		// which: there is no umbrella to read for R1 or R3.
@@ -304,6 +332,9 @@ func (g *ResourceGenerator) generateFromNormalizedLayout(root *layout.ManifestLa
 	var out []client.Object
 	var kusts []*kustv1.Kustomization
 	for _, l := range ix.Units() {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
 		objs, err := g.generateForUnit(l, ix)
 		if err != nil {
 			return nil, nil, err

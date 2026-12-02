@@ -724,6 +724,11 @@ func WalkCluster(c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error)
 
 // One ManifestLayout tree per PackageRef, keyed by the package's GVK.
 func WalkClusterByPackage(c *stack.Cluster, rules LayoutRules) (map[string]*ManifestLayout, error)
+
+// The same walks, which a caller can stop with a context. The two above are
+// these called with context.Background().
+func WalkClusterContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error)
+func WalkClusterByPackageContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (map[string]*ManifestLayout, error)
 ```
 
 Both validate the rules they are given (`LayoutRules.Validate`: an unknown option value or a

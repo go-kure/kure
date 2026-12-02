@@ -1,6 +1,7 @@
 package argocd
 
 import (
+	"context"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -11,8 +12,12 @@ import (
 	"github.com/go-kure/kure/pkg/stack/layout"
 )
 
-// Ensure WorkflowEngine implements the stack.Workflow interface
-var _ stack.Workflow = (*WorkflowEngine)(nil)
+// Ensure WorkflowEngine implements the stack.Workflow interface, and the
+// optional stack.ContextWorkflow
+var (
+	_ stack.Workflow        = (*WorkflowEngine)(nil)
+	_ stack.ContextWorkflow = (*WorkflowEngine)(nil)
+)
 
 // argoDirName is the directory CreateLayoutWithResources writes the
 // Applications to, inside the directory of the layout the walk returns.
@@ -51,13 +56,33 @@ func Engine() *WorkflowEngine {
 // layoutRules, then the walk's layout.LayoutRules.Validate). An absent or
 // empty cluster is walked too, so invalid rules are an error whatever the
 // cluster is; with valid rules it yields nothing.
+//
+// GenerateFromCluster cannot be stopped: GenerateFromClusterContext is the same
+// call with a context.
 func (w *WorkflowEngine) GenerateFromCluster(c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) ([]client.Object, error) {
+	return w.GenerateFromClusterContext(context.Background(), c, rulesInterface)
+}
+
+// GenerateFromClusterContext is GenerateFromCluster that a caller can stop with
+// ctx. ctx is checked at entry, by the walk (layout.WalkClusterContext, which
+// also hands it to an application whose config implements
+// stack.ContextApplicationConfig) and once more after it; the Applications are
+// then built in memory without a check. A done ctx ends the call with no
+// objects and ctx.Err(), which matches errors.Is. With context.Background() the
+// result is GenerateFromCluster's.
+func (w *WorkflowEngine) GenerateFromClusterContext(ctx context.Context, c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) ([]client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	rules, err := layoutRules(rulesInterface)
 	if err != nil {
 		return nil, err
 	}
-	ml, err := layout.WalkCluster(c, rules)
+	ml, err := layout.WalkClusterContext(ctx, c, rules)
 	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	return w.generateFromLayout(ml, c)
@@ -315,14 +340,29 @@ func refuseDeliveryIntent(root *layout.ManifestLayout) error {
 }
 
 // CreateLayoutWithResources creates a new layout that includes ArgoCD Applications.
+//
+// CreateLayoutWithResources cannot be stopped: CreateLayoutWithResourcesContext
+// is the same call with a context.
 func (w *WorkflowEngine) CreateLayoutWithResources(c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
+	return w.CreateLayoutWithResourcesContext(context.Background(), c, rulesInterface)
+}
+
+// CreateLayoutWithResourcesContext is CreateLayoutWithResources that a caller
+// can stop with ctx, under the contract of GenerateFromClusterContext.
+func (w *WorkflowEngine) CreateLayoutWithResourcesContext(ctx context.Context, c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	rules, err := layoutRules(rulesInterface)
 	if err != nil {
 		return nil, err
 	}
 	// Generate the base manifest layout
-	ml, err := layout.WalkCluster(c, rules)
+	ml, err := layout.WalkClusterContext(ctx, c, rules)
 	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
@@ -382,7 +422,17 @@ func (w *WorkflowEngine) CreateLayoutWithResources(c *stack.Cluster, rulesInterf
 // Rules that are nil, of another type than layout.LayoutRules, or invalid
 // change nothing here, where the Flux engine's GenerateBootstrap refuses all
 // three.
-func (w *WorkflowEngine) GenerateBootstrap(config *stack.BootstrapConfig, rootNode *stack.Node, _ stack.LayoutRulesProvider) ([]client.Object, error) {
+func (w *WorkflowEngine) GenerateBootstrap(config *stack.BootstrapConfig, rootNode *stack.Node, rules stack.LayoutRulesProvider) ([]client.Object, error) {
+	return w.GenerateBootstrapContext(context.Background(), config, rootNode, rules)
+}
+
+// GenerateBootstrapContext is GenerateBootstrap that a caller can stop with
+// ctx, checked at entry only: the call does no work. A done ctx ends it with no
+// objects and ctx.Err().
+func (w *WorkflowEngine) GenerateBootstrapContext(ctx context.Context, config *stack.BootstrapConfig, _ *stack.Node, _ stack.LayoutRulesProvider) ([]client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if config == nil || !config.Enabled {
 		return nil, nil
 	}

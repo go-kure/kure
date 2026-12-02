@@ -1,6 +1,8 @@
 package stack
 
 import (
+	"context"
+
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/go-kure/kure/pkg/errors"
@@ -54,13 +56,27 @@ func (d DeliveryIntent) IsZero() bool { return d == DeliveryIntent{} }
 // concurrently; whether a config memoizes and whether it is safe for
 // concurrent use are separate properties.
 //
-// The optional interfaces Validator, layout.LayoutAugmenter and
-// layout.LayoutIntentAugmenter are found by type assertion on the config
-// itself. A wrapper that embeds the ApplicationConfig interface hides them,
-// silently; one that embeds the concrete type, or forwards each of them,
-// keeps them.
+// The optional interfaces Validator, ContextApplicationConfig,
+// layout.LayoutAugmenter and layout.LayoutIntentAugmenter are found by type
+// assertion on the config itself. A wrapper that embeds the
+// ApplicationConfig interface hides them, silently; one that embeds the
+// concrete type, or forwards each of them, keeps them.
 type ApplicationConfig interface {
 	Generate(*Application) ([]*client.Object, error)
+}
+
+// ContextApplicationConfig is an optional interface for an ApplicationConfig
+// that does work a caller may want to stop: a network call, a cache lookup, a
+// render. Application.GenerateContext calls GenerateContext, with the
+// caller's context, instead of Generate when the config implements it. A
+// config that does not keeps working: it is called through Generate, and the
+// context is checked before that call and not during it.
+//
+// GenerateContext follows every rule Generate does (see ApplicationConfig).
+// A call that stopped on ctx returns an error that matches ctx.Err() under
+// errors.Is.
+type ContextApplicationConfig interface {
+	GenerateContext(ctx context.Context, app *Application) ([]*client.Object, error)
 }
 
 // Validator is an optional interface that ApplicationConfig implementations
@@ -90,7 +106,23 @@ func (a *Application) SetConfig(cfg ApplicationConfig) { a.Config = cfg }
 // before Generate(). A validation error stops generation immediately.
 // Both run on every call: nothing is memoized, and no LayoutAugmenter runs
 // (only a walk augments).
+//
+// Generate cannot be stopped. GenerateContext is the same call with a
+// context.
 func (a *Application) Generate() ([]*client.Object, error) {
+	return a.GenerateContext(context.Background())
+}
+
+// GenerateContext is Generate that a caller can stop with ctx. It returns
+// ctx.Err() before the first step when ctx is already done, and again before
+// the config is called, after validation. A config that implements
+// ContextApplicationConfig receives ctx and decides for itself where to stop;
+// any other config runs to the end once called, so ctx does not interrupt it.
+// With context.Background() the result is Generate's.
+func (a *Application) GenerateContext(ctx context.Context) ([]*client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if a.Config == nil {
 		return nil, errors.NewValidationError("application.config", "nil", "Required", []string{"non-nil application config"})
 	}
@@ -103,5 +135,11 @@ func (a *Application) Generate() ([]*client.Object, error) {
 		}
 	}
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if cc, ok := a.Config.(ContextApplicationConfig); ok {
+		return cc.GenerateContext(ctx, a)
+	}
 	return a.Config.Generate(a)
 }

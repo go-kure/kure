@@ -76,7 +76,25 @@ func NewLayoutIntegrator(generator *ResourceGenerator) *LayoutIntegrator {
 // the closed list at jsonContentOf (a struct, a pointer, a type with a
 // marshaler) refuses the call, with the object and the field named, and a
 // refused call puts every Object map back (go-kure/kure#1201).
-func (li *LayoutIntegrator) IntegrateWithLayout(ml *layout.ManifestLayout, c *stack.Cluster, rules layout.LayoutRules) (err error) {
+//
+// IntegrateWithLayout cannot be stopped: IntegrateWithLayoutContext is the same
+// call with a context.
+func (li *LayoutIntegrator) IntegrateWithLayout(ml *layout.ManifestLayout, c *stack.Cluster, rules layout.LayoutRules) error {
+	return li.IntegrateWithLayoutContext(context.Background(), ml, c, rules)
+}
+
+// IntegrateWithLayoutContext is IntegrateWithLayout that a caller can stop with
+// ctx. ctx is checked before the call starts, between the layouts it places and
+// before each build of a Flux Kustomization the reconcile-order check runs, and
+// it is handed to Flux's variable substitution. A done ctx refuses the call
+// with ctx.Err(), which matches errors.Is, and puts the tree back as it was, as
+// every refusal does. A step already running is not interrupted: one kustomize
+// build, one substitution. With context.Background() the result is
+// IntegrateWithLayout's.
+func (li *LayoutIntegrator) IntegrateWithLayoutContext(ctx context.Context, ml *layout.ManifestLayout, c *stack.Cluster, rules layout.LayoutRules) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := rules.Validate(); err != nil {
 		return err
 	}
@@ -140,14 +158,14 @@ func (li *LayoutIntegrator) IntegrateWithLayout(ml *layout.ManifestLayout, c *st
 
 	var generated map[string]bool
 	if rules.FluxPlacement == layout.FluxSeparate {
-		generated, err = li.addSeparateFluxToLayout(ml, c, rules.FileNaming)
+		generated, err = li.addSeparateFluxToLayout(ctx, ml, c, rules.FileNaming)
 	} else {
 		// Both inline placements put Flux CRs in the tree. They differ only
 		// in granularity: PerLayout emits a CR for every layout node (incl.
 		// augmenter-added child layouts); PerBundle stops at bundle
 		// boundaries and lets kustomize include a bundle's application
 		// directories.
-		generated, err = li.addIntegratedFluxToLayout(ml, c, rules.FluxPlacement == layout.FluxIntegratedPerLayout, deliverySources)
+		generated, err = li.addIntegratedFluxToLayout(ctx, ml, c, rules.FluxPlacement == layout.FluxIntegratedPerLayout, deliverySources)
 	}
 	if err == nil {
 		err = recordFluxKustomizations(ml, generated)
@@ -326,10 +344,25 @@ func setPlacement(l *layout.ManifestLayout, placement layout.FluxPlacement) {
 //
 // The rules are validated by the walk, not here (layout.LayoutRules.Validate),
 // also for a nil cluster: invalid rules are an error whatever the cluster is.
+//
+// CreateLayoutWithResources cannot be stopped: CreateLayoutWithResourcesContext
+// is the same call with a context.
 func (li *LayoutIntegrator) CreateLayoutWithResources(c *stack.Cluster, rules layout.LayoutRules) (*layout.ManifestLayout, error) {
+	return li.CreateLayoutWithResourcesContext(context.Background(), c, rules)
+}
+
+// CreateLayoutWithResourcesContext is CreateLayoutWithResources that a caller
+// can stop with ctx, under the contracts of layout.WalkClusterContext for the
+// walk and IntegrateWithLayoutContext for the integration. A done ctx ends the
+// call with no layout and ctx.Err(), which matches errors.Is. With
+// context.Background() the result is CreateLayoutWithResources's.
+func (li *LayoutIntegrator) CreateLayoutWithResourcesContext(ctx context.Context, c *stack.Cluster, rules layout.LayoutRules) (*layout.ManifestLayout, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if c == nil {
 		// Nothing to build; the walk still refuses rules it would not walk.
-		return layout.WalkCluster(nil, rules)
+		return layout.WalkClusterContext(ctx, nil, rules)
 	}
 
 	// Fail fast on umbrella / disjointness / multi-package violations before
@@ -350,14 +383,20 @@ func (li *LayoutIntegrator) CreateLayoutWithResources(c *stack.Cluster, rules la
 	}
 
 	// Generate the base manifest layout first
-	ml, err := layout.WalkCluster(c, rules)
+	ml, err := layout.WalkClusterContext(ctx, c, rules)
 	if err != nil {
+		if stoppedBy(ctx, err) {
+			return nil, err
+		}
 		return nil, errors.ResourceValidationError("Cluster", c.Name, "layout",
 			"failed to create base layout", err)
 	}
 
 	// Integrate Flux resources into the layout
-	if err := li.IntegrateWithLayout(ml, c, rules); err != nil {
+	if err := li.IntegrateWithLayoutContext(ctx, ml, c, rules); err != nil {
+		if stoppedBy(ctx, err) {
+			return nil, err
+		}
 		return nil, errors.ResourceValidationError("Cluster", c.Name, "flux-integration",
 			"failed to integrate Flux resources", err)
 	}
@@ -365,8 +404,30 @@ func (li *LayoutIntegrator) CreateLayoutWithResources(c *stack.Cluster, rules la
 	return ml, nil
 }
 
+// context returns the pass's context, never nil: a placement built without one
+// runs under context.Background().
+func (p *integratedPlacement) context() context.Context {
+	if p.ctx == nil {
+		return context.Background()
+	}
+	return p.ctx
+}
+
+// stoppedBy reports whether err is the error of ctx being done. That refusal is
+// the caller's own doing and not a defect of the cluster, so the wrappers that
+// describe a defect leave it as it is, and it matches ctx.Err() under
+// errors.Is.
+func stoppedBy(ctx context.Context, err error) bool {
+	ctxErr := ctx.Err()
+	return ctxErr != nil && stderrors.Is(err, ctxErr)
+}
+
 // integratedPlacement is one pass of inline placement over a walked layout.
 type integratedPlacement struct {
+	// ctx is the caller's context for this pass (IntegrateWithLayoutContext).
+	// It is held for the life of the pass because the checks that reach Flux's
+	// variable substitution are methods of this type.
+	ctx context.Context
 	gen *ResourceGenerator
 	ix  *layout.OriginIndex
 	// root is the root node's layout. It hosts every Source this pass derives
@@ -514,12 +575,13 @@ type claimant struct {
 //
 // delivery is what applyDeliveryIntents recorded for the Sources of
 // applications with a delivery intent.
-func (li *LayoutIntegrator) addIntegratedFluxToLayout(ml *layout.ManifestLayout, c *stack.Cluster, perLayout bool, delivery map[string]map[string]string) (map[string]bool, error) {
+func (li *LayoutIntegrator) addIntegratedFluxToLayout(ctx context.Context, ml *layout.ManifestLayout, c *stack.Cluster, perLayout bool, delivery map[string]map[string]string) (map[string]bool, error) {
 	ix, err := layout.IndexOrigins(ml, c)
 	if err != nil {
 		return nil, err
 	}
 	p := &integratedPlacement{
+		ctx:         ctx,
 		gen:         li.Generator,
 		ix:          ix,
 		root:        ix.NodeLayout(c.Node),
@@ -555,6 +617,9 @@ func (li *LayoutIntegrator) addIntegratedFluxToLayout(ml *layout.ManifestLayout,
 		return nil, err
 	}
 	p.sources = sources
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := p.place(ml, sourceScope{top: ml}); err != nil {
 		return nil, err
 	}
@@ -584,7 +649,10 @@ func (li *LayoutIntegrator) addIntegratedFluxToLayout(ml *layout.ManifestLayout,
 	if err := p.umbrellasDoNotWait(ml); err != nil {
 		return nil, err
 	}
-	if err := checkPlacedReconcileOrder(ml, p.generated, p.gen.AdditiveCELDependencyCheckOff); err != nil {
+	if err := checkPlacedReconcileOrder(ctx, ml, p.generated, p.gen.AdditiveCELDependencyCheckOff); err != nil {
+		if stoppedBy(ctx, err) {
+			return nil, err
+		}
 		return nil, p.laterPatchRefusal(ml, err)
 	}
 	return p.generated, markFluxBuilds(ml, p.generated)
@@ -658,11 +726,15 @@ func markFluxBuilds(root *layout.ManifestLayout, generated map[string]bool) erro
 // result; checkReconcileOrder runs first so its refusals keep their chains.
 // Both run over each view newBuiltViews returns, and the first refusal of
 // either view refuses the tree.
-func checkPlacedReconcileOrder(root *layout.ManifestLayout, generated map[string]bool, existenceOnly bool) error {
+func checkPlacedReconcileOrder(ctx context.Context, root *layout.ManifestLayout, generated map[string]bool, existenceOnly bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	t, err := indexKustomizationTree(root, generatedMembers(generated))
 	if err != nil {
 		return err
 	}
+	t.ctx = ctx
 	views, err := newBuiltViews(t, existenceOnly)
 	if err != nil {
 		return err
@@ -952,7 +1024,7 @@ func (p *integratedPlacement) checkRootBuildKeepsHostedSources(top *layout.Manif
 			continue
 		}
 		for _, s := range hosted {
-			cause, err := postBuildChanges(rf, k, s)
+			cause, err := postBuildChanges(p.context(), rf, k, s)
 			if err != nil {
 				return errors.Wrapf(err, "Flux Kustomization %q (spec.path %q) builds %s %q, which the integration hosts in %q, the root node's layout the Flux bootstrap applies without postBuild, and its postBuild substitution fails on it",
 					k.Name, k.Spec.Path, s.GetObjectKind().GroupVersionKind().Kind, s.GetName(), p.root.FullRepoPath())
@@ -1006,7 +1078,7 @@ func resourceID(obj client.Object) resid.ResId {
 // is; the inline vars override substituteFrom's, so an expression reading
 // only those is decided by the offline result. An object Flux's opt-out
 // label or annotation excludes is unchanged.
-func postBuildChanges(rf *resource.Factory, k *kustv1.Kustomization, obj client.Object) (string, error) {
+func postBuildChanges(ctx context.Context, rf *resource.Factory, k *kustv1.Kustomization, obj client.Object) (string, error) {
 	content, err := comparableContent(obj)
 	if err != nil {
 		return "", err
@@ -1031,7 +1103,7 @@ func postBuildChanges(rf *resource.Factory, k *kustv1.Kustomization, obj client.
 	if len(k.Spec.PostBuild.SubstituteFrom) > 0 {
 		opts = append(opts, fluxkustomize.SubstituteWithAlways(true))
 	}
-	out, err := fluxkustomize.SubstituteVariables(context.Background(), nil, unstructured.Unstructured{Object: kust}, res, opts...)
+	out, err := fluxkustomize.SubstituteVariables(ctx, nil, unstructured.Unstructured{Object: kust}, res, opts...)
 	if err != nil {
 		return "", err
 	}
@@ -2417,8 +2489,8 @@ func effectiveNamespace(obj client.Object) string {
 // earlier integration is kept when it holds the same resources and is an
 // error when it does not. A directory this call creates names its files by
 // fileNaming, the rules'; left unset, by ml's own.
-func (li *LayoutIntegrator) addSeparateFluxToLayout(ml *layout.ManifestLayout, c *stack.Cluster, fileNaming layout.FileNamingMode) (map[string]bool, error) {
-	fluxResources, ix, err := li.Generator.generateFromLayout(ml, c)
+func (li *LayoutIntegrator) addSeparateFluxToLayout(ctx context.Context, ml *layout.ManifestLayout, c *stack.Cluster, fileNaming layout.FileNamingMode) (map[string]bool, error) {
+	fluxResources, ix, err := li.Generator.generateFromLayout(ctx, ml, c)
 	if err != nil {
 		return nil, errors.ResourceValidationError("Cluster", c.Name, "flux-resources",
 			"failed to generate Flux resources", err)
@@ -2517,7 +2589,7 @@ func (li *LayoutIntegrator) addSeparateFluxToLayout(ml *layout.ManifestLayout, c
 		// above leaves out with the child).
 		if fluxDir.Namespace == ml.FullRepoPath() && len(fluxDir.Children) == 0 &&
 			reflect.DeepEqual(fluxDir.Resources, fluxResources) {
-			if err := checkPlacedReconcileOrder(ml, generated, li.Generator.AdditiveCELDependencyCheckOff); err != nil {
+			if err := checkPlacedReconcileOrder(ctx, ml, generated, li.Generator.AdditiveCELDependencyCheckOff); err != nil {
 				return nil, err
 			}
 			return generated, markFluxBuilds(ml, generated)
@@ -2558,7 +2630,7 @@ func (li *LayoutIntegrator) addSeparateFluxToLayout(ml *layout.ManifestLayout, c
 	// placement adds what a wait on the root's Kustomization covers: the
 	// root's kustomization.yaml lists flux-system, so it applies every CR.
 	// A refused placement is taken back, so the tree is as the caller gave it.
-	if err := checkPlacedReconcileOrder(ml, generated, li.Generator.AdditiveCELDependencyCheckOff); err != nil {
+	if err := checkPlacedReconcileOrder(ctx, ml, generated, li.Generator.AdditiveCELDependencyCheckOff); err != nil {
 		ml.Children = ml.Children[:len(ml.Children)-1]
 		return nil, err
 	}
