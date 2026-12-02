@@ -508,6 +508,9 @@ func (a *Bundle) Generate() ([]*client.Object, error) {
 // labels and annotations are added after the last application, in one pass
 // that does not check ctx. With context.Background() the result is Generate's.
 func (a *Bundle) GenerateContext(ctx context.Context) ([]*client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	var resources []*client.Object
 	for _, app := range a.Applications {
 		addresources, err := app.GenerateContext(ctx)

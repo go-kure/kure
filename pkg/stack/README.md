@@ -492,7 +492,7 @@ called with `context.Background()`, so a caller that passes none gets the output
 | `Bundle.Generate` | `Bundle.GenerateContext` |
 | `layout.WalkCluster`, `layout.WalkClusterByPackage` | `layout.WalkClusterContext`, `layout.WalkClusterByPackageContext` |
 | `stack.Workflow`: `GenerateFromCluster`, `CreateLayoutWithResources`, `GenerateBootstrap` | `stack.ContextWorkflow`: the same three names with `Context` appended |
-| Flux: `ResourceGenerator.GenerateFromCluster`, `LayoutIntegrator.CreateLayoutWithResources` and `IntegrateWithLayout`, `BootstrapGenerator.GenerateBootstrap` and `GenerateFluxInstance` | the same names with `Context` appended |
+| Flux: `ResourceGenerator.GenerateFromCluster` and `GenerateFromLayout`, `LayoutIntegrator.CreateLayoutWithResources` and `IntegrateWithLayout`, `BootstrapGenerator.GenerateBootstrap` and `GenerateFluxInstance` | the same names with `Context` appended |
 | `helm.RenderChart` | the option `helm.WithContext` |
 
 `stack.ContextWorkflow` is an optional interface, found by type assertion on the `Workflow` as
@@ -504,7 +504,9 @@ each node, bundle and application a walk renders, before each Flux Kustomization
 reconcile-order check builds, and before the step that builds the bootstrap resources. Once the
 context is done, the call returns no objects and an error that matches the context's own error
 under `errors.Is` (`context.Canceled` or `context.DeadlineExceeded`). A call that was stopped
-leaves a layout it was integrating as the caller gave it, as every refusal does. The context also
+leaves a layout it was integrating as the caller gave it, as every refusal does. That undo has one
+limit it always had: where an object's own annotation setter panics while the integrator takes its
+delivery annotations back, the undo is refused and the error holds both failures. The context also
 reaches Flux's variable substitution and, for a chart render, the content source and every request
 of an OCI registry pull.
 
@@ -518,7 +520,10 @@ of an OCI registry pull.
   (an OCI pull is stopped in flight);
 - the rendering of a chart's templates, and the build of the bootstrap resources once started.
 
-So a generation stopped at one of these ends when the step ends, not when the context does.
+So a generation stopped at one of these ends when the step ends, not when the context does. When
+the context went done during such a step, the call still returns the context's error and none of
+what the step built: an `Application.GenerateContext` checks after its config returns, a chart
+render after the templates are rendered, and a bootstrap call after the resources are built.
 
 **Giving a config the context.** A config that does work a caller may want to stop implements
 `ContextApplicationConfig` next to `ApplicationConfig`:

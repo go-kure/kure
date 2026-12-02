@@ -269,8 +269,21 @@ func (g *ResourceGenerator) GenerateFromClusterContext(ctx context.Context, c *s
 // panic's text, whether or not the call would have read it: bundles merged
 // into one directory read each other's objects to check a targeted patch
 // (go-kure/kure#1245).
+//
+// GenerateFromLayout cannot be stopped: GenerateFromLayoutContext is the same
+// call with a context.
 func (g *ResourceGenerator) GenerateFromLayout(root *layout.ManifestLayout, c *stack.Cluster) ([]client.Object, error) {
-	out, _, err := g.generateFromLayout(context.Background(), root, c)
+	return g.GenerateFromLayoutContext(context.Background(), root, c)
+}
+
+// GenerateFromLayoutContext is GenerateFromLayout that a caller can stop with
+// ctx, checked before the call starts and between the units it generates. A
+// done ctx ends the call with no objects and ctx.Err(), which matches
+// errors.Is, and the caller's objects are put back as for any refusal. One
+// unit's generation is not interrupted. With context.Background() the result is
+// GenerateFromLayout's.
+func (g *ResourceGenerator) GenerateFromLayoutContext(ctx context.Context, root *layout.ManifestLayout, c *stack.Cluster) ([]client.Object, error) {
+	out, _, err := g.generateFromLayout(ctx, root, c)
 	return out, err
 }
 

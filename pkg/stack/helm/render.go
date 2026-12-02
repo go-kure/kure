@@ -53,6 +53,17 @@ func (ro renderOptions) context() context.Context {
 	return ro.ctx
 }
 
+// stopped returns the context's own error when the render's context is done,
+// and err otherwise. A request stopped in flight fails with an error of
+// Helm's or the transport's making, and it is the caller's cancel or deadline
+// that the caller must get back, as errors.Is reads it.
+func (ro renderOptions) stopped(err error) error {
+	if ctxErr := ro.context().Err(); ctxErr != nil {
+		return ctxErr
+	}
+	return err
+}
+
 // RenderOption customizes how a chart is rendered: the release identity, the
 // digest an OCI chart must match, or the version an OCI chart renders at.
 // Without options, rendering uses release "release" in namespace "default" —
@@ -236,7 +247,7 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 	}
 	result, err := client.Pull(chartURL + ":" + version)
 	if err != nil {
-		return nil, errors.Wrapf(err, "pull chart %s:%s", chartURL, version)
+		return nil, ro.stopped(errors.Wrapf(err, "pull chart %s:%s", chartURL, version))
 	}
 	// result.Manifest.Digest is the digest of the manifest bytes received:
 	// the registry client verifies the content against it while pulling.
@@ -244,7 +255,7 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 	if ro.digestSet && result.Manifest.Digest != ro.digest {
 		result, err = pullIndexChild(client, chartURL, version, result, ro.digest)
 		if err != nil {
-			return nil, err
+			return nil, ro.stopped(err)
 		}
 		versionDigest = result.Manifest.Digest
 	} else {
@@ -254,7 +265,7 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 		}
 		if child != "" {
 			if result, err = pullChild(client, chartURL, version, child, false); err != nil {
-				return nil, err
+				return nil, ro.stopped(err)
 			}
 		}
 	}
@@ -651,6 +662,11 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 	rendered, err := engine.Render(chrt, renderVals)
 	if err != nil {
 		return nil, errors.Wrap(err, "render templates")
+	}
+	// The rendering is an in-process call that cannot be stopped, so a
+	// context that went done during it is reported once it ends.
+	if err := ro.context().Err(); err != nil {
+		return nil, err
 	}
 	return assembleManifests(rendered), nil
 }

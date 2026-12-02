@@ -5,8 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"reflect"
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -275,6 +277,17 @@ func TestWorkflowEngineContext(t *testing.T) {
 		}
 		notGenerated(t, ps, 0)
 	})
+	t.Run("a done context wins over a rules error", func(t *testing.T) {
+		if _, err := we.GenerateFromClusterContext(cancelledContext(), clusterOf(probes(1)), nil); !errors.Is(err, context.Canceled) {
+			t.Errorf("GenerateFromClusterContext: error = %v, want one matching context.Canceled", err)
+		}
+		if _, err := we.CreateLayoutWithResourcesContext(cancelledContext(), clusterOf(probes(1)), nil); !errors.Is(err, context.Canceled) {
+			t.Errorf("CreateLayoutWithResourcesContext: error = %v, want one matching context.Canceled", err)
+		}
+		if _, err := we.GenerateBootstrapContext(cancelledContext(), nil, nil, nil); !errors.Is(err, context.Canceled) {
+			t.Errorf("GenerateBootstrapContext: error = %v, want one matching context.Canceled", err)
+		}
+	})
 	t.Run("rules still checked", func(t *testing.T) {
 		if _, err := we.GenerateFromClusterContext(context.Background(), clusterOf(probes(1)), nil); err == nil {
 			t.Errorf("a nil rules value was accepted")
@@ -288,6 +301,141 @@ func TestWorkflowEngineContext(t *testing.T) {
 		if _, ok := wf.(stack.ContextWorkflow); !ok {
 			t.Errorf("the flux workflow does not implement stack.ContextWorkflow")
 		}
+	})
+}
+
+// stepContext reports context.Canceled from its (after+1)th Err call on, and
+// counts the calls. Running one call under after = 0, 1, 2, ... makes each
+// check of the call fire in turn.
+type stepContext struct {
+	context.Context
+	after int64
+	calls atomic.Int64
+}
+
+func newStepContext(after int64) *stepContext {
+	return &stepContext{Context: context.Background(), after: after}
+}
+
+func (c *stepContext) Err() error {
+	if c.calls.Add(1) > c.after {
+		return context.Canceled
+	}
+	return nil
+}
+
+// sweepEveryCheck runs run once under a context that never fires, counts the
+// checks the call makes, then runs it again with each of them firing in turn.
+// Every one of those runs must fail with an error that matches
+// context.Canceled: a check whose answer is not honoured, or a step that ends
+// in success after the context is done, shows as a run that returns nil. A
+// sweep cannot see a check that is missing, so min names how many the call
+// makes: a step that cannot be interrupted is checked before it and after it.
+func sweepEveryCheck(t *testing.T, min int64, run func(ctx context.Context) error) {
+	t.Helper()
+	probe := newStepContext(math.MaxInt64)
+	if err := run(probe); err != nil {
+		t.Fatalf("the call fails without a done context: %v", err)
+	}
+	total := probe.calls.Load()
+	if total < min {
+		t.Fatalf("the call checked its context %d time(s), want at least %d", total, min)
+	}
+	for after := int64(0); after < total; after++ {
+		if err := run(newStepContext(after)); !errors.Is(err, context.Canceled) {
+			t.Errorf("with the check after %d of %d firing, error = %v, want one matching context.Canceled", after, total, err)
+		}
+	}
+}
+
+func layoutTar(t *testing.T, ml *layout.ManifestLayout) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := ml.WriteToTar(&buf); err != nil {
+		t.Fatalf("WriteToTar: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// A call stopped at any of its checks fails with the context's error, and an
+// integration stopped at any of them leaves the layout and its objects as it
+// was given, in every placement.
+func TestContextEveryCheckIsHonoured(t *testing.T) {
+	rulesFor := func(p layout.FluxPlacement) layout.LayoutRules {
+		r := layout.DefaultLayoutRules()
+		r.FluxPlacement = p
+		return r
+	}
+	placements := map[string]layout.FluxPlacement{
+		"separate":   layout.FluxSeparate,
+		"per bundle": layout.FluxIntegratedPerBundle,
+		"per layout": layout.FluxIntegratedPerLayout,
+	}
+
+	t.Run("GenerateFromClusterContext", func(t *testing.T) {
+		gen := fluxstack.NewResourceGenerator()
+		sweepEveryCheck(t, 2, func(ctx context.Context) error {
+			_, err := gen.GenerateFromClusterContext(ctx, clusterOf(probes(3)), layout.DefaultLayoutRules())
+			return err
+		})
+	})
+
+	t.Run("GenerateFromLayoutContext", func(t *testing.T) {
+		gen := fluxstack.NewResourceGenerator()
+		sweepEveryCheck(t, 2, func(ctx context.Context) error {
+			c := clusterOf(probes(3))
+			ml, err := layout.WalkCluster(c, layout.DefaultLayoutRules())
+			if err != nil {
+				t.Fatalf("WalkCluster: %v", err)
+			}
+			_, err = gen.GenerateFromLayoutContext(ctx, ml, c)
+			return err
+		})
+	})
+
+	for name, placement := range placements {
+		t.Run("CreateLayoutWithResourcesContext, "+name, func(t *testing.T) {
+			li := fluxstack.NewLayoutIntegrator(fluxstack.NewResourceGenerator())
+			sweepEveryCheck(t, 2, func(ctx context.Context) error {
+				_, err := li.CreateLayoutWithResourcesContext(ctx, clusterOf(probes(3)), rulesFor(placement))
+				return err
+			})
+		})
+
+		t.Run("IntegrateWithLayoutContext leaves the layout as given, "+name, func(t *testing.T) {
+			li := fluxstack.NewLayoutIntegrator(fluxstack.NewResourceGenerator())
+			sweepEveryCheck(t, 2, func(ctx context.Context) error {
+				c := clusterOf(probes(3))
+				ml, err := layout.WalkCluster(c, rulesFor(placement))
+				if err != nil {
+					t.Fatalf("WalkCluster: %v", err)
+				}
+				before := layoutTar(t, ml)
+				err = li.IntegrateWithLayoutContext(ctx, ml, c, rulesFor(placement))
+				if err != nil && !bytes.Equal(layoutTar(t, ml), before) {
+					t.Errorf("a stopped integration changed the layout it was given: %v", err)
+				}
+				return err
+			})
+		})
+	}
+
+	t.Run("GenerateBootstrapContext, flux-operator", func(t *testing.T) {
+		bg := fluxstack.NewBootstrapGenerator()
+		config := &stack.BootstrapConfig{Enabled: true, FluxVersion: "2.7.0", Registry: "ghcr.io/fluxcd", SourceURL: "oci://registry.example.com/fleet"}
+		sweepEveryCheck(t, 3, func(ctx context.Context) error {
+			_, err := bg.GenerateBootstrapContext(ctx, config, &stack.Node{Name: "prod"}, layout.LayoutRules{})
+			return err
+		})
+	})
+
+	t.Run("GenerateBootstrapContext, gotk", func(t *testing.T) {
+		bg := fluxstack.NewBootstrapGenerator()
+		config := &stack.BootstrapConfig{Enabled: true, FluxMode: fluxstack.ModeGotk, FluxVersion: fluxstack.GotkVersion, SourceURL: "oci://registry.example.com/fleet"}
+		sweepEveryCheck(t, 3, func(ctx context.Context) error {
+			_, err := bg.GenerateBootstrapContext(ctx, config, &stack.Node{Name: "prod"}, layout.LayoutRules{})
+			return err
+		})
 	})
 }
 

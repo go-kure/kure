@@ -60,6 +60,9 @@ func (we *WorkflowEngine) GenerateFromCluster(c *stack.Cluster, rules stack.Layo
 // GenerateFromClusterContext is GenerateFromCluster that a caller can stop with
 // ctx (ResourceGenerator.GenerateFromClusterContext).
 func (we *WorkflowEngine) GenerateFromClusterContext(ctx context.Context, c *stack.Cluster, rules stack.LayoutRulesProvider) ([]client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	layoutRules, ok := rules.(layout.LayoutRules)
 	if !ok {
 		return nil, errors.New("rules must be of type layout.LayoutRules")
@@ -91,6 +94,9 @@ func (we *WorkflowEngine) CreateLayoutWithResources(c *stack.Cluster, rules stac
 // CreateLayoutWithResourcesContext is CreateLayoutWithResources that a caller
 // can stop with ctx (LayoutIntegrator.CreateLayoutWithResourcesContext).
 func (we *WorkflowEngine) CreateLayoutWithResourcesContext(ctx context.Context, c *stack.Cluster, rules stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	layoutRules, ok := rules.(layout.LayoutRules)
 	if !ok {
 		return nil, errors.New("rules must be of type layout.LayoutRules")
@@ -112,6 +118,9 @@ func (we *WorkflowEngine) GenerateBootstrap(config *stack.BootstrapConfig, rootN
 // GenerateBootstrapContext is GenerateBootstrap that a caller can stop with ctx
 // (BootstrapGenerator.GenerateBootstrapContext).
 func (we *WorkflowEngine) GenerateBootstrapContext(ctx context.Context, config *stack.BootstrapConfig, rootNode *stack.Node, rules stack.LayoutRulesProvider) ([]client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	layoutRules, ok := rules.(layout.LayoutRules)
 	if !ok {
 		return nil, errors.New("rules must be of type layout.LayoutRules")

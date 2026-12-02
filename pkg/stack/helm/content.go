@@ -244,6 +244,16 @@ type releaseOnClose struct {
 	release func()
 }
 
+// Read releases at the end of the body as well as at Close, so a reader that
+// reads to EOF and never closes does not keep the registration alive.
+func (b *releaseOnClose) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if err != nil {
+		b.once.Do(b.release)
+	}
+	return n, err
+}
+
 func (b *releaseOnClose) Close() error {
 	err := b.ReadCloser.Close()
 	b.once.Do(b.release)
