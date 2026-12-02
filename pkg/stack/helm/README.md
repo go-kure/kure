@@ -273,7 +273,8 @@ func WithContentSource(src ContentSource) RenderOption
 // source gets, and rides on every request of an OCI registry pull, so a cancel
 // stops that pull in flight. The download of a chart from an HTTP repository
 // (Helm's getter takes no context) and the rendering of the templates run to
-// their end once started. Without it the render cannot be stopped.
+// their end once started; a render whose context went done meanwhile returns
+// ctx.Err() and no output. Without it the render cannot be stopped.
 func WithContext(ctx context.Context) RenderOption
 
 // RenderChartFromArchive renders a chart archive with no network access.

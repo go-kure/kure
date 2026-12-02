@@ -117,8 +117,9 @@ func (a *Application) Generate() ([]*client.Object, error) {
 // ctx.Err() before the first step when ctx is already done, and again before
 // the config is called, after validation. A config that implements
 // ContextApplicationConfig receives ctx and decides for itself where to stop;
-// any other config runs to the end once called, so ctx does not interrupt it.
-// With context.Background() the result is Generate's.
+// any other config runs to the end once called, so ctx does not interrupt it;
+// if ctx is done by the time it returns, GenerateContext returns ctx.Err() and
+// none of the objects. With context.Background() the result is Generate's.
 func (a *Application) GenerateContext(ctx context.Context) ([]*client.Object, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -138,8 +139,20 @@ func (a *Application) GenerateContext(ctx context.Context) ([]*client.Object, er
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	var objs []*client.Object
+	var err error
 	if cc, ok := a.Config.(ContextApplicationConfig); ok {
-		return cc.GenerateContext(ctx, a)
+		objs, err = cc.GenerateContext(ctx, a)
+	} else {
+		objs, err = a.Config.Generate(a)
 	}
-	return a.Config.Generate(a)
+	if err != nil {
+		return objs, err
+	}
+	// A config that took no context ran to its end. A context that went done
+	// meanwhile is reported now, with none of what the config built.
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
+	return objs, nil
 }

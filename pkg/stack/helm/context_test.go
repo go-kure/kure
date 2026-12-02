@@ -3,6 +3,7 @@ package helm
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"runtime"
@@ -123,6 +124,101 @@ func TestRenderChart_WithContext_SourceReceivesContext(t *testing.T) {
 	mustRender(t, fr.chartURL(), fr.tag, WithContentSource(plain))
 	if plain.lookupCtx == nil || plain.storeCtx == nil {
 		t.Errorf("a source got a nil context without WithContext")
+	}
+}
+
+// A deadline that expires while a pull is stalled returns an error that
+// matches context.DeadlineExceeded, not context.Canceled.
+func TestRenderChart_WithContext_DeadlineDuringPull(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	chartURL := "oci://" + strings.TrimPrefix(srv.URL, "http://") + "/charts/testchart"
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	_, err := RenderChart(chartURL, "0.1.0", nil, WithContext(ctx))
+	close(release)
+	srv.Close()
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("error = %v, want one matching context.DeadlineExceeded", err)
+	}
+	if errors.Is(err, context.Canceled) {
+		t.Errorf("error %v also matches context.Canceled", err)
+	}
+}
+
+// secondCheckCtx reports context.Canceled from its second Err call on.
+type secondCheckCtx struct {
+	context.Context
+	calls int
+}
+
+func (c *secondCheckCtx) Err() error {
+	c.calls++
+	if c.calls >= 2 {
+		return context.Canceled
+	}
+	return nil
+}
+
+// Rendering the templates cannot be stopped, so a context that went done during
+// it is reported once it ends: the render returns the context's error and no
+// output. The first check passes (before the render), the second (after) fires.
+func TestRenderChartFromArchive_WithContext_ReportsAStopAfterRendering(t *testing.T) {
+	ctx := &secondCheckCtx{Context: context.Background()}
+	out, err := RenderChartFromArchive(buildLabelledChartTar(t, "0.1.0"), nil, WithContext(ctx))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want one matching context.Canceled", err)
+	}
+	if out != nil {
+		t.Errorf("got %d bytes of output from a render stopped after it ran", len(out))
+	}
+	if ctx.calls != 2 {
+		t.Errorf("the render checked its context %d time(s), want 2 (before and after)", ctx.calls)
+	}
+}
+
+// recordingRT is a RoundTripper that serves a fixed body and keeps the request
+// it was given.
+type recordingRT struct{ req *http.Request }
+
+func (rt *recordingRT) RoundTrip(req *http.Request) (*http.Response, error) {
+	rt.req = req
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("body")), Request: req}, nil
+}
+
+// A response read to its end and never closed releases its hold on the
+// caller's context: the request context is cancelled and the registration
+// with the caller's context is gone.
+func TestContextTransport_ReleasesAtEOFWithoutClose(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	base := &recordingRT{}
+	tr := &contextTransport{ctx: ctx, base: base}
+
+	req, err := http.NewRequest(http.MethodGet, "http://registry.invalid/v2/", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := tr.RoundTrip(req)
+	if err != nil {
+		t.Fatalf("RoundTrip: %v", err)
+	}
+	if base.req.Context().Err() != nil {
+		t.Fatalf("the request context was done before the body was read")
+	}
+	if _, err := io.ReadAll(resp.Body); err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	if base.req.Context().Err() == nil {
+		t.Errorf("a body read to EOF and not closed still holds its request context")
 	}
 }
 

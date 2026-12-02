@@ -1323,6 +1323,9 @@ func selfCheckWithoutNamespace(k *kustv1.Kustomization) error {
 }
 
 func (p *integratedPlacement) place(l *layout.ManifestLayout, inherited sourceScope) error {
+	if err := p.context().Err(); err != nil {
+		return err
+	}
 	scope := inherited
 	bundles := l.OriginBundles()
 	if len(bundles) > 0 {
@@ -2492,6 +2495,9 @@ func effectiveNamespace(obj client.Object) string {
 func (li *LayoutIntegrator) addSeparateFluxToLayout(ctx context.Context, ml *layout.ManifestLayout, c *stack.Cluster, fileNaming layout.FileNamingMode) (map[string]bool, error) {
 	fluxResources, ix, err := li.Generator.generateFromLayout(ctx, ml, c)
 	if err != nil {
+		if stoppedBy(ctx, err) {
+			return nil, err
+		}
 		return nil, errors.ResourceValidationError("Cluster", c.Name, "flux-resources",
 			"failed to generate Flux resources", err)
 	}

@@ -131,7 +131,7 @@ func (bg *BootstrapGenerator) GenerateBootstrapContext(ctx context.Context, conf
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		return bg.generateFluxOperatorBootstrap(config, dir)
+		return reportedAfter(ctx)(bg.generateFluxOperatorBootstrap(config, dir))
 	case ModeGotk:
 		// The bootstrap Kustomization's spec.path is built with or without
 		// a SourceURL.
@@ -148,10 +148,26 @@ func (bg *BootstrapGenerator) GenerateBootstrapContext(ctx context.Context, conf
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		return bg.generateGotkBootstrap(config, rootNode, dir)
+		return reportedAfter(ctx)(bg.generateGotkBootstrap(config, rootNode, dir))
 	default:
 		return nil, errors.NewValidationError("fluxMode", config.FluxMode, "BootstrapConfig",
 			bg.SupportedBootstrapModes())
+	}
+}
+
+// reportedAfter returns a function that passes the result of a step that cannot
+// be interrupted through, except that a ctx that went done while it ran
+// replaces a success by ctx.Err(): the caller asked to stop, and is told so
+// when the step ends.
+func reportedAfter(ctx context.Context) func([]client.Object, error) ([]client.Object, error) {
+	return func(objs []client.Object, err error) ([]client.Object, error) {
+		if err != nil {
+			return objs, err
+		}
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		return objs, nil
 	}
 }
 

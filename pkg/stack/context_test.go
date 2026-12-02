@@ -155,6 +155,34 @@ func TestApplicationGenerateContextValidatorStillRuns(t *testing.T) {
 	}
 }
 
+// A config that takes no context runs to its end. A context that went done
+// while it ran is reported when it returns, with none of its objects, for an
+// application, a bundle of one and the last application of a bundle.
+func TestGenerateContextReportsACancelDuringALegacyConfig(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cfg := &countingConfig{after: cancel}
+
+	objs, err := NewApplication("app", "ns", cfg).GenerateContext(ctx)
+	if !errors.Is(err, context.Canceled) || objs != nil {
+		t.Errorf("Application: %d objects, error %v; want none and one matching context.Canceled", len(objs), err)
+	}
+
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	b := &Bundle{Name: "b", Applications: []*Application{NewApplication("a", "ns", &countingConfig{after: cancel2})}}
+	if objs, err := b.GenerateContext(ctx2); !errors.Is(err, context.Canceled) || objs != nil {
+		t.Errorf("Bundle of one: %d objects, error %v; want none and one matching context.Canceled", len(objs), err)
+	}
+}
+
+// An empty bundle checks the context too: there is no application to do it.
+func TestBundleGenerateContextEmptyBundleCancelled(t *testing.T) {
+	if _, err := (&Bundle{Name: "empty"}).GenerateContext(cancelled()); !errors.Is(err, context.Canceled) {
+		t.Errorf("error = %v, want one matching context.Canceled", err)
+	}
+}
+
 func TestBundleGenerateContextCancelledBefore(t *testing.T) {
 	cfg := &countingConfig{}
 	b := &Bundle{Name: "b", Applications: []*Application{NewApplication("a", "ns", cfg)}}
