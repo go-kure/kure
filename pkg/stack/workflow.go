@@ -1,6 +1,8 @@
 package stack
 
 import (
+	"context"
+
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/go-kure/kure/pkg/errors"
@@ -50,6 +52,24 @@ type Workflow interface {
 	// parameter must be a layout.LayoutRules value; the ArgoCD engine reads
 	// nothing from it.
 	GenerateBootstrap(*BootstrapConfig, *Node, LayoutRulesProvider) ([]client.Object, error)
+}
+
+// ContextWorkflow is an optional interface for a Workflow whose generation a
+// caller can stop with a context. Both engines kure ships implement it; find
+// it by type assertion on the Workflow, as Validator is found on an
+// ApplicationConfig. Each method is the Workflow method of the same name with
+// a context as its first argument: it returns an error matching ctx.Err()
+// under errors.Is once ctx is done, and with context.Background() it gives
+// the Workflow method's result. Stack generation checks ctx between steps; a
+// step already running is not interrupted (see pkg/stack/README.md).
+//
+// GenerateBootstrapContext checks ctx at entry and between its steps and
+// hands it to nothing else.
+type ContextWorkflow interface {
+	Workflow
+	GenerateFromClusterContext(context.Context, *Cluster, LayoutRulesProvider) ([]client.Object, error)
+	CreateLayoutWithResourcesContext(context.Context, *Cluster, LayoutRulesProvider) (ManifestLayoutResult, error)
+	GenerateBootstrapContext(context.Context, *BootstrapConfig, *Node, LayoutRulesProvider) ([]client.Object, error)
 }
 
 // NewWorkflow creates a workflow implementation based on the provider type.

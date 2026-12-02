@@ -1,0 +1,160 @@
+package helm
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Cancellation of a chart render (go-kure/kure#1336): WithContext stops
+// RenderChart between its steps and hands the context to the content source
+// and to the registry pull.
+
+type helmCtxKey struct{}
+
+// ctxSource is a memSource that records the context each call received.
+type ctxSource struct {
+	*memSource
+	lookupCtx, storeCtx context.Context
+}
+
+func (s *ctxSource) Lookup(ctx context.Context, key ContentKey) (Content, bool, error) {
+	s.lookupCtx = ctx
+	return s.memSource.Lookup(ctx, key)
+}
+
+func (s *ctxSource) Store(ctx context.Context, key ContentKey, c Content) error {
+	s.storeCtx = ctx
+	return s.memSource.Store(ctx, key, c)
+}
+
+func cancelledCtx() context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return ctx
+}
+
+func settleGoroutines(t *testing.T, before int) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for runtime.NumGoroutine() > before {
+		if time.Now().After(deadline) {
+			buf := make([]byte, 1<<20)
+			t.Fatalf("goroutines left running: %d now, %d before\n%s", runtime.NumGoroutine(), before, buf[:runtime.Stack(buf, true)])
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestRenderChart_WithContext_CancelledBeforeAnyRequest(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistryWithChart(t, "1", "0.1.0", "0.1.0", buildLabelledChartTar(t, "0.1.0"))
+
+	out, err := RenderChart(fr.chartURL(), fr.tag, nil, WithContext(cancelledCtx()))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want one matching context.Canceled", err)
+	}
+	if out != nil {
+		t.Errorf("got %d bytes from a cancelled render", len(out))
+	}
+	if n := fr.requests.Load(); n != 0 {
+		t.Errorf("a cancelled render sent %d request(s) to the registry", n)
+	}
+}
+
+func TestRenderChart_WithContext_CancelledBeforeHTTPDownload(t *testing.T) {
+	var requests int
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { requests++ }))
+	defer srv.Close()
+
+	_, err := RenderChart(srv.URL+"/testchart", "0.1.0", nil, WithContext(cancelledCtx()))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want one matching context.Canceled", err)
+	}
+	if requests != 0 {
+		t.Errorf("a cancelled render sent %d request(s) to the repository", requests)
+	}
+}
+
+func TestRenderChart_WithContext_Deadline(t *testing.T) {
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+	_, err := RenderChart("oci://registry.invalid/charts/testchart", "0.1.0", nil, WithContext(ctx))
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("error = %v, want one matching context.DeadlineExceeded", err)
+	}
+}
+
+// A render with WithContext(context.Background()) is the render without it.
+func TestRenderChart_WithContext_BackgroundEqualsPlain(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistryWithChart(t, "1", "0.1.0", "0.1.0", buildLabelledChartTar(t, "0.1.0"))
+
+	want := mustRender(t, fr.chartURL(), fr.tag)
+	got := mustRender(t, fr.chartURL(), fr.tag, WithContext(context.Background()))
+	if len(want) == 0 || string(got) != string(want) {
+		t.Errorf("WithContext(Background) render differs from the plain one:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// The content source is asked, and handed the chart, with the caller's own
+// context, not a fresh one.
+func TestRenderChart_WithContext_SourceReceivesContext(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistryWithChart(t, "1", "0.1.0", "0.1.0", buildLabelledChartTar(t, "0.1.0"))
+	src := &ctxSource{memSource: newMemSource()}
+	ctx := context.WithValue(context.Background(), helmCtxKey{}, "caller")
+
+	mustRender(t, fr.chartURL(), fr.tag, WithContext(ctx), WithContentSource(src))
+	if src.lookupCtx == nil || src.lookupCtx.Value(helmCtxKey{}) != "caller" {
+		t.Errorf("Lookup did not receive the caller's context")
+	}
+	if src.storeCtx == nil || src.storeCtx.Value(helmCtxKey{}) != "caller" {
+		t.Errorf("Store did not receive the caller's context")
+	}
+
+	// Without WithContext the source still gets a usable, non-nil context.
+	plain := &ctxSource{memSource: newMemSource()}
+	mustRender(t, fr.chartURL(), fr.tag, WithContentSource(plain))
+	if plain.lookupCtx == nil || plain.storeCtx == nil {
+		t.Errorf("a source got a nil context without WithContext")
+	}
+}
+
+// A registry that never answers is let go of when the caller cancels, and
+// nothing of the render keeps running.
+func TestRenderChart_WithContext_StopsAStalledPull(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	before := runtime.NumGoroutine()
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	chartURL := "oci://" + strings.TrimPrefix(srv.URL, "http://") + "/charts/testchart"
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	time.AfterFunc(100*time.Millisecond, cancel)
+
+	start := time.Now()
+	_, err := RenderChart(chartURL, "0.1.0", nil, WithContext(ctx))
+	took := time.Since(start)
+	close(release)
+	srv.Close()
+
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want one matching context.Canceled", err)
+	}
+	if took > 3*time.Second {
+		t.Errorf("stopping took %s", took)
+	}
+	settleGoroutines(t, before)
+}

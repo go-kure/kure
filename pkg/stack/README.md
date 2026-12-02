@@ -462,11 +462,11 @@ A caller that holds the layout may edit them as well. So:
   itself only where rendering costs more than copying, as with templates, charts and decoded YAML.
 - **No concurrency.** kure never calls `Generate` concurrently. Memoizing does not make a config
   safe for concurrent use, and a config safe for concurrent use need not memoize.
-- **Wrappers forward the optional interfaces.** kure finds `Validator`, `layout.LayoutAugmenter`
-  and `layout.LayoutIntentAugmenter` by type assertion on the config itself. A wrapper that
-  embeds the `ApplicationConfig` interface hides all three, silently: no validation, no
-  augmentation, and under flat application grouping no layout of its own. Embed the concrete
-  type, or forward each method.
+- **Wrappers forward the optional interfaces.** kure finds `Validator`, `ContextApplicationConfig`,
+  `layout.LayoutAugmenter` and `layout.LayoutIntentAugmenter` by type assertion on the config
+  itself. A wrapper that embeds the `ApplicationConfig` interface hides all four, silently: no
+  validation, no context, no augmentation, and under flat application grouping no layout of its
+  own. Embed the concrete type, or forward each method.
 
 `Application.Generate` runs `Validate` and `Generate` on every call and never augments a layout;
 only a walk does. The tests in `pkg/stack/layout/generation_contract_test.go` (walks) and
@@ -479,6 +479,61 @@ rule: it is a property of kure's code.
 To hold a config of your own to this contract, call `stacktest.AssertGeneration` from its tests
 ([Stack Test Helpers](/api-reference/stacktest/)): it fails for anything two calls share or one
 result reaches twice, and `stacktest.InterfacesOf` shows what a wrapper hides.
+
+### Stopping generation with a context
+
+A caller can stop generation with a `context.Context`. Every generation entry point has a
+variant that takes one as its first argument, and the entry point without it is that variant
+called with `context.Background()`, so a caller that passes none gets the output it always got.
+
+| Entry point | Variant that takes a context |
+|---|---|
+| `Application.Generate` | `Application.GenerateContext` |
+| `Bundle.Generate` | `Bundle.GenerateContext` |
+| `layout.WalkCluster`, `layout.WalkClusterByPackage` | `layout.WalkClusterContext`, `layout.WalkClusterByPackageContext` |
+| `stack.Workflow`: `GenerateFromCluster`, `CreateLayoutWithResources`, `GenerateBootstrap` | `stack.ContextWorkflow`: the same three names with `Context` appended |
+| Flux: `ResourceGenerator.GenerateFromCluster`, `LayoutIntegrator.CreateLayoutWithResources` and `IntegrateWithLayout`, `BootstrapGenerator.GenerateBootstrap` and `GenerateFluxInstance` | the same names with `Context` appended |
+| `helm.RenderChart` | the option `helm.WithContext` |
+
+`stack.ContextWorkflow` is an optional interface, found by type assertion on the `Workflow` as
+`Validator` is found on a config; both engines kure ships implement it, so
+`wf.(stack.ContextWorkflow)` succeeds for what `stack.NewWorkflow` returns.
+
+**The contract.** Generation checks the context before it starts and between its steps: before
+each node, bundle and application a walk renders, before each Flux Kustomization the
+reconcile-order check builds, and before the step that builds the bootstrap resources. Once the
+context is done, the call returns no objects and an error that matches the context's own error
+under `errors.Is` (`context.Canceled` or `context.DeadlineExceeded`). A call that was stopped
+leaves a layout it was integrating as the caller gave it, as every refusal does. The context also
+reaches Flux's variable substitution and, for a chart render, the content source and every request
+of an OCI registry pull.
+
+**What cannot be interrupted.** A step that has started runs to its end:
+
+- one application's `Generate`, unless its config implements `ContextApplicationConfig` and stops
+  itself;
+- a `layout.LayoutAugmenter` or `layout.LayoutIntentAugmenter` call, which take no context;
+- one kustomize build and one variable substitution of the Flux reconcile-order check;
+- the download of a chart from an HTTP repository, because Helm's HTTP getter takes no context
+  (an OCI pull is stopped in flight);
+- the rendering of a chart's templates, and the build of the bootstrap resources once started.
+
+So a generation stopped at one of these ends when the step ends, not when the context does.
+
+**Giving a config the context.** A config that does work a caller may want to stop implements
+`ContextApplicationConfig` next to `ApplicationConfig`:
+
+<!-- doc-example:excerpt the interface declaration from application.go, not a call -->
+```go
+type ContextApplicationConfig interface {
+    GenerateContext(ctx context.Context, app *Application) ([]*client.Object, error)
+}
+```
+
+`Application.GenerateContext` calls it instead of `Generate` and passes the caller's context. A
+config that implements only `ApplicationConfig` is called through `Generate`, and the context is
+checked before that call and not during it. A config forwards the context to what it calls, such
+as `helm.RenderChart(..., helm.WithContext(ctx))`.
 
 ## Fluent Builder API
 

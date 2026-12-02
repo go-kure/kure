@@ -1,6 +1,7 @@
 package fluxcd
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"regexp"
@@ -88,7 +89,24 @@ func NewBootstrapGenerator() *BootstrapGenerator {
 // included. The directory itself is asked for only where it is used, so the
 // root node's name is checked as a directory name only where it becomes a
 // path (validateRootName).
+//
+// GenerateBootstrap cannot be stopped: GenerateBootstrapContext is the same
+// call with a context.
 func (bg *BootstrapGenerator) GenerateBootstrap(config *stack.BootstrapConfig, rootNode *stack.Node, rules layout.LayoutRules) ([]client.Object, error) {
+	return bg.GenerateBootstrapContext(context.Background(), config, rootNode, rules)
+}
+
+// GenerateBootstrapContext is GenerateBootstrap that a caller can stop with
+// ctx. ctx is checked at entry and again before the step that builds the
+// resources, which is the slow one in gotk mode (it builds and parses the
+// vendored Flux bundle); it is handed to nothing, so that step, once started,
+// runs to its end. A done ctx ends the call with no objects and ctx.Err(),
+// which matches errors.Is. With context.Background() the result is
+// GenerateBootstrap's.
+func (bg *BootstrapGenerator) GenerateBootstrapContext(ctx context.Context, config *stack.BootstrapConfig, rootNode *stack.Node, rules layout.LayoutRules) ([]client.Object, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := rules.Validate(); err != nil {
 		return nil, err
 	}
@@ -110,6 +128,9 @@ func (bg *BootstrapGenerator) GenerateBootstrap(config *stack.BootstrapConfig, r
 		if err != nil {
 			return nil, err
 		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return bg.generateFluxOperatorBootstrap(config, dir)
 	case ModeGotk:
 		// The bootstrap Kustomization's spec.path is built with or without
@@ -122,6 +143,9 @@ func (bg *BootstrapGenerator) GenerateBootstrap(config *stack.BootstrapConfig, r
 		}
 		dir, err := bootstrapDir(rootNode, rules)
 		if err != nil {
+			return nil, err
+		}
+		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		return bg.generateGotkBootstrap(config, rootNode, dir)
@@ -1006,7 +1030,20 @@ func (bg *BootstrapGenerator) generateOCISource(config *stack.BootstrapConfig, r
 // GenerateBootstrap: the sync.path is the top directory of that tree, and
 // invalid rules are an error whatever config is, nil included. The directory
 // is asked for only when a sync is built (syncDir).
+//
+// GenerateFluxInstance cannot be stopped: GenerateFluxInstanceContext is the
+// same call with a context.
 func (bg *BootstrapGenerator) GenerateFluxInstance(config *stack.BootstrapConfig, rootNode *stack.Node, rules layout.LayoutRules) (*fluxv1.FluxInstance, error) {
+	return bg.GenerateFluxInstanceContext(context.Background(), config, rootNode, rules)
+}
+
+// GenerateFluxInstanceContext is GenerateFluxInstance that a caller can stop
+// with ctx, checked at entry only: the call builds one object and has no slow
+// step. A done ctx ends it with no object and ctx.Err().
+func (bg *BootstrapGenerator) GenerateFluxInstanceContext(ctx context.Context, config *stack.BootstrapConfig, rootNode *stack.Node, rules layout.LayoutRules) (*fluxv1.FluxInstance, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := rules.Validate(); err != nil {
 		return nil, err
 	}

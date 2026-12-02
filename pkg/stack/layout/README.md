@@ -374,6 +374,15 @@ Both skip an entry of an application's `Generate` result that is nil or holds no
 `(*corev1.ConfigMap)(nil)`): it holds nothing to write, so it gets no file and no
 `kustomization.yaml` entry.
 
+`WalkClusterContext(ctx, c, rules)` and `WalkClusterByPackageContext(ctx, c, rules)` are the same
+walks that a caller can stop with a context; `WalkCluster` and `WalkClusterByPackage` are them
+called with `context.Background()`. The walk checks the context before it starts and before each
+node, bundle and application it renders, and hands it to an application whose config implements
+`stack.ContextApplicationConfig`. Once the context is done the walk returns no layout and the
+context's own error (it matches `errors.Is`). One application's `Generate` that takes no context,
+a `LayoutAugmenter` call and the checks of the finished tree are not interrupted; see
+"Stopping generation with a context" in the stack package's README.
+
 ### 4. Writing System
 - **WriteManifest()**: Config-driven writing — uses `Config` to resolve file naming, kustomization mode, and directory structure
 - **WriteToDisk()**: Self-contained method on ManifestLayout — uses the layout's own `FileNaming` and `FluxPlacement` fields

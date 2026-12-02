@@ -93,6 +93,9 @@ func (p *integratedPlacement) umbrellasDoNotWait(root *layout.ManifestLayout) er
 		return nil
 	}
 	t, err := indexKustomizationTree(root, generatedMembers(p.generated))
+	if t != nil {
+		t.ctx = p.context()
+	}
 	// pre is the build of the tree as it stands, before any dependsOn is
 	// rewritten: the rewrite mutates the objects a later build reads. nil where
 	// the tree has no umbrella, or does not build as it stands.
@@ -448,6 +451,9 @@ func (p *integratedPlacement) keptNodeReadiness(root *layout.ManifestLayout) err
 		return nil
 	}
 	t, err := indexKustomizationTree(root, generatedMembers(p.generated))
+	if t != nil {
+		t.ctx = p.context()
+	}
 	if err != nil {
 		return err
 	}

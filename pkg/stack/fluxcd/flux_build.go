@@ -411,7 +411,7 @@ type substituted struct {
 // objs are as the tree's writers write them to the files Flux reads: built
 // from those files, or read through writtenObject (heldBuild). Without a
 // postBuild objs is returned as it is.
-func substituteBuild(k *kustv1.Kustomization, objs []client.Object) ([]substituted, error) {
+func substituteBuild(ctx context.Context, k *kustv1.Kustomization, objs []client.Object) ([]substituted, error) {
 	out := make([]substituted, 0, len(objs))
 	if k.Spec.PostBuild == nil {
 		for _, obj := range objs {
@@ -432,13 +432,16 @@ func substituteBuild(k *kustv1.Kustomization, objs []client.Object) ([]substitut
 	fromCluster := len(k.Spec.PostBuild.SubstituteFrom) > 0
 	always := k.GetSubstituteStrategy() == kustv1.SubstituteStrategyAlways
 	substituteWith := func(kust map[string]any, res *resource.Resource) (*resource.Resource, error) {
-		return fluxkustomize.SubstituteVariables(context.Background(), nil, unstructured.Unstructured{Object: kust}, res,
+		return fluxkustomize.SubstituteVariables(ctx, nil, unstructured.Unstructured{Object: kust}, res,
 			fluxkustomize.SubstituteWithDryRun(true), fluxkustomize.SubstituteWithAlways(always))
 	}
 	substitute := func(res *resource.Resource) (*resource.Resource, error) { return substituteWith(kust, res) }
 	kustomizeschema.Parse()
 	rf := provider.NewDefaultDepProvider().GetResourceFactory()
 	for _, obj := range objs {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		content, err := writtenContent(obj)
 		if err != nil {
 			return nil, err

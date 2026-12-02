@@ -1,6 +1,8 @@
 package fluxcd
 
 import (
+	"context"
+
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/go-kure/kure/pkg/errors"
@@ -8,8 +10,12 @@ import (
 	"github.com/go-kure/kure/pkg/stack/layout"
 )
 
-// Ensure WorkflowEngine implements the stack.Workflow interface
-var _ stack.Workflow = (*WorkflowEngine)(nil)
+// Ensure WorkflowEngine implements the stack.Workflow interface, and the
+// optional stack.ContextWorkflow
+var (
+	_ stack.Workflow        = (*WorkflowEngine)(nil)
+	_ stack.ContextWorkflow = (*WorkflowEngine)(nil)
+)
 
 // WorkflowEngine implements the stack.Workflow interface by composing
 // the specialized generator components. This provides a complete FluxCD workflow
@@ -44,12 +50,21 @@ func NewWorkflowEngine() *WorkflowEngine {
 // value: anything else, nil included, is refused rather than replaced by
 // defaults. Rules with FluxIntegratedPerLayout are refused as well: use
 // CreateLayoutWithResources for that placement.
+//
+// GenerateFromCluster cannot be stopped: GenerateFromClusterContext is the same
+// call with a context.
 func (we *WorkflowEngine) GenerateFromCluster(c *stack.Cluster, rules stack.LayoutRulesProvider) ([]client.Object, error) {
+	return we.GenerateFromClusterContext(context.Background(), c, rules)
+}
+
+// GenerateFromClusterContext is GenerateFromCluster that a caller can stop with
+// ctx (ResourceGenerator.GenerateFromClusterContext).
+func (we *WorkflowEngine) GenerateFromClusterContext(ctx context.Context, c *stack.Cluster, rules stack.LayoutRulesProvider) ([]client.Object, error) {
 	layoutRules, ok := rules.(layout.LayoutRules)
 	if !ok {
 		return nil, errors.New("rules must be of type layout.LayoutRules")
 	}
-	return we.ResourceGen.GenerateFromCluster(c, layoutRules)
+	return we.ResourceGen.GenerateFromClusterContext(ctx, c, layoutRules)
 }
 
 // LayoutIntegrator interface implementation
@@ -59,13 +74,28 @@ func (we *WorkflowEngine) IntegrateWithLayout(ml *layout.ManifestLayout, c *stac
 	return we.LayoutInteg.IntegrateWithLayout(ml, c, rules)
 }
 
+// IntegrateWithLayoutContext is IntegrateWithLayout that a caller can stop with
+// ctx (LayoutIntegrator.IntegrateWithLayoutContext).
+func (we *WorkflowEngine) IntegrateWithLayoutContext(ctx context.Context, ml *layout.ManifestLayout, c *stack.Cluster, rules layout.LayoutRules) error {
+	return we.LayoutInteg.IntegrateWithLayoutContext(ctx, ml, c, rules)
+}
+
 // CreateLayoutWithResources creates a new layout that includes Flux resources.
+//
+// CreateLayoutWithResources cannot be stopped: CreateLayoutWithResourcesContext
+// is the same call with a context.
 func (we *WorkflowEngine) CreateLayoutWithResources(c *stack.Cluster, rules stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
+	return we.CreateLayoutWithResourcesContext(context.Background(), c, rules)
+}
+
+// CreateLayoutWithResourcesContext is CreateLayoutWithResources that a caller
+// can stop with ctx (LayoutIntegrator.CreateLayoutWithResourcesContext).
+func (we *WorkflowEngine) CreateLayoutWithResourcesContext(ctx context.Context, c *stack.Cluster, rules stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
 	layoutRules, ok := rules.(layout.LayoutRules)
 	if !ok {
 		return nil, errors.New("rules must be of type layout.LayoutRules")
 	}
-	return we.LayoutInteg.CreateLayoutWithResources(c, layoutRules)
+	return we.LayoutInteg.CreateLayoutWithResourcesContext(ctx, c, layoutRules)
 }
 
 // BootstrapGenerator interface implementation
@@ -76,11 +106,17 @@ func (we *WorkflowEngine) CreateLayoutWithResources(c *stack.Cluster, rules stac
 // value, the one the tree is written with: anything else, nil included, is
 // refused rather than replaced by defaults, whatever config is.
 func (we *WorkflowEngine) GenerateBootstrap(config *stack.BootstrapConfig, rootNode *stack.Node, rules stack.LayoutRulesProvider) ([]client.Object, error) {
+	return we.GenerateBootstrapContext(context.Background(), config, rootNode, rules)
+}
+
+// GenerateBootstrapContext is GenerateBootstrap that a caller can stop with ctx
+// (BootstrapGenerator.GenerateBootstrapContext).
+func (we *WorkflowEngine) GenerateBootstrapContext(ctx context.Context, config *stack.BootstrapConfig, rootNode *stack.Node, rules stack.LayoutRulesProvider) ([]client.Object, error) {
 	layoutRules, ok := rules.(layout.LayoutRules)
 	if !ok {
 		return nil, errors.New("rules must be of type layout.LayoutRules")
 	}
-	return we.BootstrapGen.GenerateBootstrap(config, rootNode, layoutRules)
+	return we.BootstrapGen.GenerateBootstrapContext(ctx, config, rootNode, layoutRules)
 }
 
 // SupportedBootstrapModes returns the bootstrap modes supported by this engine.

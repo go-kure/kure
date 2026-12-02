@@ -257,6 +257,24 @@ not check the field itself, so such a name would be admitted and fail at reconci
 Flux-operator's multi-tenant lockdown (a default service account for every Kustomization) is a
 cluster setting outside kure.
 
+## Stopping generation with a context
+
+Each entry point has a variant that takes a `context.Context` as its first argument:
+`ResourceGenerator.GenerateFromClusterContext`, `LayoutIntegrator.CreateLayoutWithResourcesContext`
+and `IntegrateWithLayoutContext`, `BootstrapGenerator.GenerateBootstrapContext` and
+`GenerateFluxInstanceContext`, and the `WorkflowEngine` methods of the same names, which make the
+engine a `stack.ContextWorkflow`. The entry point without a context is its variant called with
+`context.Background()`.
+
+The context is checked before the call starts, by the walk (see the layout package), between the
+units a generation builds, before each Flux Kustomization the reconcile-order check builds, and,
+for the bootstrap, before the step that builds the resources. It is handed to Flux's variable
+substitution. A done context ends the call with no objects and the context's own error, which
+matches `errors.Is`, and a layout being integrated is put back as for any refusal. One kustomize
+build, one variable substitution, a `LayoutAugmenter` call and the build of the bootstrap
+resources, once started, run to their end. The full contract and its list of steps that cannot be
+interrupted are in "Stopping generation with a context" in the stack package's README.
+
 ## Validation
 
 All cluster-level entry points (`GenerateFromCluster`, `CreateLayoutWithResources`)

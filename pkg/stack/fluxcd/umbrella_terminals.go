@@ -1,6 +1,7 @@
 package fluxcd
 
 import (
+	"context"
 	"encoding/json"
 	"path"
 	"slices"
@@ -51,6 +52,10 @@ var (
 // only when readsLocalBuild says so; else its build applies nothing of the
 // tree (go-kure/kure#1062).
 type kustomizationTree struct {
+	// ctx is the caller's context for the checks that build this tree; nil
+	// means context.Background(). The builds run below newBuiltViews and
+	// reach Flux's variable substitution, so the tree carries it for them.
+	ctx    context.Context
 	root   *layout.ManifestLayout
 	kusts  []*kustv1.Kustomization
 	byKey  map[string]*kustv1.Kustomization
@@ -139,6 +144,14 @@ func generatedMembers(generated map[string]bool) memberFilter {
 	return func(l *layout.ManifestLayout) ([]*kustv1.Kustomization, error) {
 		return generatedKustomizations(l, generated)
 	}
+}
+
+// context returns the context of the checks that build t, never nil.
+func (t *kustomizationTree) context() context.Context {
+	if t.ctx == nil {
+		return context.Background()
+	}
+	return t.ctx
 }
 
 // indexKustomizationTree indexes the tree under root with the members filter

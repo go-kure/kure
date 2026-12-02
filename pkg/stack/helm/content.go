@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
+	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -76,8 +77,8 @@ type ContentSource interface {
 // with the archive, the manifest and the hosts the fetch touched. A failing
 // Lookup is a miss and a failing Store is ignored, so a source never fails a
 // render, and nothing about it changes the output except which bytes it was
-// given. kure's render takes no context, so the source gets
-// context.Background().
+// given. The source gets the context WithContext sets, or
+// context.Background() without it.
 //
 // Checks on a stored OCI copy: its manifest must not be an image index, name a
 // subject or name a manifest as its config or a layer; its config must be a
@@ -121,7 +122,7 @@ func RenderChartFromArchive(archive []byte, values map[string]any, opts ...Rende
 
 // lookup asks the source for key; an error is a miss.
 func (ro renderOptions) lookup(key ContentKey) (Content, bool) {
-	c, ok, err := ro.source.Lookup(context.Background(), key)
+	c, ok, err := ro.source.Lookup(ro.context(), key)
 	if err != nil || !ok {
 		return Content{}, false
 	}
@@ -130,7 +131,7 @@ func (ro renderOptions) lookup(key ContentKey) (Content, bool) {
 
 // store hands the source a fetched chart; its error is ignored.
 func (ro renderOptions) store(key ContentKey, c Content) {
-	_ = ro.source.Store(context.Background(), key, c)
+	_ = ro.source.Store(ro.context(), key, c)
 }
 
 // asksSourceForOCI reports whether an OCI render may be served from the
@@ -204,6 +205,49 @@ func (s *hostSet) list() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.hosts)
+}
+
+// contextTransport sends every request under ctx as well as under the
+// request's own context, so a done ctx stops a request in flight. Helm's
+// registry client takes no context, so this is where a caller's reaches its
+// requests.
+type contextTransport struct {
+	ctx  context.Context
+	base http.RoundTripper
+}
+
+func (t *contextTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if err := t.ctx.Err(); err != nil {
+		return nil, err
+	}
+	rctx, cancel := context.WithCancel(req.Context())
+	stop := context.AfterFunc(t.ctx, cancel)
+	resp, err := t.base.RoundTrip(req.Clone(rctx))
+	if err != nil {
+		stop()
+		cancel()
+		return nil, err
+	}
+	// The response body is read after RoundTrip returns, so the request's
+	// context lives until the body is closed.
+	resp.Body = &releaseOnClose{ReadCloser: resp.Body, release: func() {
+		stop()
+		cancel()
+	}}
+	return resp, nil
+}
+
+// releaseOnClose runs release once, when the body is closed.
+type releaseOnClose struct {
+	io.ReadCloser
+	once    sync.Once
+	release func()
+}
+
+func (b *releaseOnClose) Close() error {
+	err := b.ReadCloser.Close()
+	b.once.Do(b.release)
+	return err
 }
 
 // recordingTransport records the host of every request, a redirect hop
