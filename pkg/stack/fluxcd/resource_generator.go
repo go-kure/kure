@@ -374,6 +374,11 @@ func (g *ResourceGenerator) generateFromNormalizedLayout(ctx context.Context, ro
 	if err := checkReconcileOrder(kusts, nil, nil, g.AdditiveCELDependencyCheckOff); err != nil {
 		return nil, nil, err
 	}
+	// The last unit's generation cannot be stopped: a ctx that went done during
+	// it, or during the order check, is reported now.
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
 	return out, ix, nil
 }
 

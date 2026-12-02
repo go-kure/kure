@@ -168,6 +168,12 @@ func (li *LayoutIntegrator) IntegrateWithLayoutContext(ctx context.Context, ml *
 		generated, err = li.addIntegratedFluxToLayout(ctx, ml, c, rules.FluxPlacement == layout.FluxIntegratedPerLayout, deliverySources)
 	}
 	if err == nil {
+		// The last placement step cannot be stopped: a ctx that went done
+		// during it refuses the call, and the tree is put back as for any
+		// refusal. Recording what was placed is a copy in memory.
+		err = ctx.Err()
+	}
+	if err == nil {
 		err = recordFluxKustomizations(ml, generated)
 	}
 	if err != nil {

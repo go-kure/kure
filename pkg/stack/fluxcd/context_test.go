@@ -338,6 +338,7 @@ func sweepEveryCheck(t *testing.T, min int64, run func(ctx context.Context) erro
 		t.Fatalf("the call fails without a done context: %v", err)
 	}
 	total := probe.calls.Load()
+	t.Logf("the call checks its context %d time(s)", total)
 	if total < min {
 		t.Fatalf("the call checked its context %d time(s), want at least %d", total, min)
 	}
@@ -374,7 +375,7 @@ func TestContextEveryCheckIsHonoured(t *testing.T) {
 
 	t.Run("GenerateFromClusterContext", func(t *testing.T) {
 		gen := fluxstack.NewResourceGenerator()
-		sweepEveryCheck(t, 2, func(ctx context.Context) error {
+		sweepEveryCheck(t, 32, func(ctx context.Context) error {
 			_, err := gen.GenerateFromClusterContext(ctx, clusterOf(probes(3)), layout.DefaultLayoutRules())
 			return err
 		})
@@ -382,7 +383,7 @@ func TestContextEveryCheckIsHonoured(t *testing.T) {
 
 	t.Run("GenerateFromLayoutContext", func(t *testing.T) {
 		gen := fluxstack.NewResourceGenerator()
-		sweepEveryCheck(t, 2, func(ctx context.Context) error {
+		sweepEveryCheck(t, 6, func(ctx context.Context) error {
 			c := clusterOf(probes(3))
 			ml, err := layout.WalkCluster(c, layout.DefaultLayoutRules())
 			if err != nil {
@@ -396,7 +397,7 @@ func TestContextEveryCheckIsHonoured(t *testing.T) {
 	for name, placement := range placements {
 		t.Run("CreateLayoutWithResourcesContext, "+name, func(t *testing.T) {
 			li := fluxstack.NewLayoutIntegrator(fluxstack.NewResourceGenerator())
-			sweepEveryCheck(t, 2, func(ctx context.Context) error {
+			sweepEveryCheck(t, 40, func(ctx context.Context) error {
 				_, err := li.CreateLayoutWithResourcesContext(ctx, clusterOf(probes(3)), rulesFor(placement))
 				return err
 			})
@@ -404,7 +405,7 @@ func TestContextEveryCheckIsHonoured(t *testing.T) {
 
 		t.Run("IntegrateWithLayoutContext leaves the layout as given, "+name, func(t *testing.T) {
 			li := fluxstack.NewLayoutIntegrator(fluxstack.NewResourceGenerator())
-			sweepEveryCheck(t, 2, func(ctx context.Context) error {
+			sweepEveryCheck(t, 14, func(ctx context.Context) error {
 				c := clusterOf(probes(3))
 				ml, err := layout.WalkCluster(c, rulesFor(placement))
 				if err != nil {

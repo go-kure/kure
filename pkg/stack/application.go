@@ -118,8 +118,10 @@ func (a *Application) Generate() ([]*client.Object, error) {
 // the config is called, after validation. A config that implements
 // ContextApplicationConfig receives ctx and decides for itself where to stop;
 // any other config runs to the end once called, so ctx does not interrupt it;
-// if ctx is done by the time it returns, GenerateContext returns ctx.Err() and
-// none of the objects. With context.Background() the result is Generate's.
+// if ctx is done by the time it returns without an error, GenerateContext
+// returns ctx.Err() and none of the objects; an error of the config's own is
+// returned as it is, with the objects beside it. With context.Background() the
+// result is Generate's.
 func (a *Application) GenerateContext(ctx context.Context) ([]*client.Object, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

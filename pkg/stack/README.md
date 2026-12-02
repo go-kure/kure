@@ -521,9 +521,13 @@ of an OCI registry pull.
 - the rendering of a chart's templates, and the build of the bootstrap resources once started.
 
 So a generation stopped at one of these ends when the step ends, not when the context does. When
-the context went done during such a step, the call still returns the context's error and none of
-what the step built: an `Application.GenerateContext` checks after its config returns, a chart
-render after the templates are rendered, and a bootstrap call after the resources are built.
+the context went done during such a step and the step succeeded, the call still returns the
+context's error and none of what the step built: an `Application.GenerateContext` checks after
+its config returns, a chart render after the templates are rendered, a bootstrap call after the
+resources are built, a walk after its last augmenter, and a Flux or ArgoCD generation after its
+last unit. A step that failed on its own returns
+its own error as it always did, with whatever it returned beside it; that error need not match
+the context's.
 
 **Giving a config the context.** A config that does work a caller may want to stop implements
 `ContextApplicationConfig` next to `ApplicationConfig`:
