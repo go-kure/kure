@@ -207,7 +207,9 @@ func TestContextTransport_ReleasesAtEOFWithoutClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp, err := tr.RoundTrip(req)
+	// The body is read to its end and deliberately never closed: that is what
+	// the test is about.
+	resp, err := tr.RoundTrip(req) //nolint:bodyclose
 	if err != nil {
 		t.Fatalf("RoundTrip: %v", err)
 	}
