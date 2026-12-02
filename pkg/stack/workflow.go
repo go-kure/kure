@@ -59,9 +59,10 @@ type Workflow interface {
 // it by type assertion on the Workflow, as Validator is found on an
 // ApplicationConfig. Each method is the Workflow method of the same name with
 // a context as its first argument: it returns an error matching ctx.Err()
-// under errors.Is once ctx is done, and with context.Background() it gives
-// the Workflow method's result. Stack generation checks ctx between steps; a
-// step already running is not interrupted (see pkg/stack/README.md).
+// under errors.Is once ctx is done, except in the cases pkg/stack/README.md
+// lists under "What is not", and with context.Background() it gives the
+// Workflow method's result. Stack generation checks ctx between steps; a step
+// already running is not interrupted (see pkg/stack/README.md).
 //
 // GenerateBootstrapContext checks ctx at entry and between its steps and
 // hands it to nothing else.

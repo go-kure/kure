@@ -88,9 +88,10 @@ func (li *LayoutIntegrator) IntegrateWithLayout(ml *layout.ManifestLayout, c *st
 // before each build of a Flux Kustomization the reconcile-order check runs, and
 // it is handed to Flux's variable substitution. A done ctx refuses the call
 // with ctx.Err(), which matches errors.Is, and puts the tree back as it was, as
-// every refusal does. A step already running is not interrupted: one kustomize
-// build, one substitution. With context.Background() the result is
-// IntegrateWithLayout's.
+// every refusal does; a ctx that goes done during the recording of the
+// Kustomizations at the end may still end in success. A step already running
+// is not interrupted: one kustomize build, one substitution. With
+// context.Background() the result is IntegrateWithLayout's.
 func (li *LayoutIntegrator) IntegrateWithLayoutContext(ctx context.Context, ml *layout.ManifestLayout, c *stack.Cluster, rules layout.LayoutRules) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err

@@ -503,7 +503,8 @@ called with `context.Background()`, so a caller that passes none gets the output
 each node, bundle and application a walk renders, before each Flux Kustomization the
 reconcile-order check builds, and before the step that builds the bootstrap resources. Once the
 context is done, the call returns no objects and an error that matches the context's own error
-under `errors.Is` (`context.Canceled` or `context.DeadlineExceeded`). A call that was stopped
+under `errors.Is` (`context.Canceled` or `context.DeadlineExceeded`), except in the cases listed
+under "What is not" below. A call that was stopped
 leaves a layout it was integrating as the caller gave it, as every refusal does. That undo has one
 limit it always had: where an object's own annotation setter panics while the integrator takes its
 delivery annotations back, the undo is refused and the error holds both failures. The context also

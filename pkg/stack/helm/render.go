@@ -90,7 +90,10 @@ var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, e
 }
 
 // WithContext lets the caller stop the render with ctx. A done ctx makes
-// RenderChart return an error that matches ctx.Err() under errors.Is.
+// RenderChart return an error that matches ctx.Err() under errors.Is, except
+// that an error of the render's own, a failed validation of the pull say, is
+// returned as it is, and so may an error the registry client makes of a
+// stopped request (go-kure/kure#1394).
 //
 // ctx is checked before the render starts and between its steps: before the
 // chart is looked up, pulled or downloaded, and before it is rendered. It is
