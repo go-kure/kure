@@ -69,8 +69,8 @@ func (w *WorkflowEngine) GenerateFromCluster(c *stack.Cluster, rulesInterface st
 // stack.ContextApplicationConfig) and once more after it; the Applications are
 // then built in memory, which is not interrupted, and ctx is read again when
 // they are built. A done ctx ends the call with no objects and ctx.Err(), which
-// matches errors.Is. With context.Background() the result is
-// GenerateFromCluster's.
+// matches errors.Is, unless a step failed on its own first, which returns its
+// own error. With context.Background() the result is GenerateFromCluster's.
 func (w *WorkflowEngine) GenerateFromClusterContext(ctx context.Context, c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) ([]client.Object, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

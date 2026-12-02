@@ -272,9 +272,11 @@ units a generation builds, before each Flux Kustomization the reconcile-order ch
 for the bootstrap, before the step that builds the resources. It is handed to Flux's variable
 substitution. A done context ends the call with no objects and the context's own error, which
 matches `errors.Is`, and a layout being integrated is put back as for any refusal (before each
-placement of a layout, too). One kustomize
-build, one variable substitution, a `LayoutAugmenter` call and the build of the bootstrap
-resources, once started, run to their end. The full contract and its list of steps that cannot be
+placement of a layout, too), unless a step failed on its own first, which returns its own error.
+One kustomize build, one variable substitution, a `LayoutAugmenter` call and the build of the
+bootstrap resources, once started, run to their end, and a context that went done during a later
+in-memory step, such as the recording of Kustomizations at the end of an integration, may still end
+in success. The full contract and its list of steps that cannot be
 interrupted are in "Stopping generation with a context" in the stack package's README.
 
 ## Validation

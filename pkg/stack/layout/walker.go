@@ -304,10 +304,11 @@ func WalkCluster(c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
 // no layout and ctx.Err(), which matches errors.Is. The steps in between are
 // not interrupted: the rules and cluster validation, one application's
 // Generate (unless its config takes the context), a LayoutAugmenter, and the
-// checks of the finished tree. A ctx that went done during the last of them is
-// reported when the walk ends: the walk returns no layout and ctx.Err(), unless
-// it failed on its own first, which returns that error. With
-// context.Background() the walk is WalkCluster's.
+// checks of the finished tree. A ctx that went done during the last
+// application's step is reported when the walk ends: the walk returns no layout
+// and ctx.Err(), unless it failed on its own first, which returns that error,
+// and a ctx that went done during a later in-memory step may still end in a
+// layout. With context.Background() the walk is WalkCluster's.
 func WalkClusterContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
 	ml, err := walkCluster(ctx, c, rules)
 	if err != nil {
