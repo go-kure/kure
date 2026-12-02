@@ -520,14 +520,21 @@ of an OCI registry pull.
   (an OCI pull is stopped in flight);
 - the rendering of a chart's templates, and the build of the bootstrap resources once started.
 
-So a generation stopped at one of these ends when the step ends, not when the context does. When
-the context went done during such a step and the step succeeded, the call still returns the
-context's error and none of what the step built: an `Application.GenerateContext` checks after
-its config returns, a chart render after the templates are rendered, a bootstrap call after the
-resources are built, a walk after its last augmenter, and a Flux or ArgoCD generation after its
-last unit. A step that failed on its own returns
-its own error as it always did, with whatever it returned beside it; that error need not match
-the context's.
+So a generation stopped at one of these ends when the step ends, not when the context does.
+
+**What is guaranteed.** The context is checked at entry, between steps, and after the long steps
+that cannot be interrupted. When the context went done during one of those and the step succeeded,
+the call returns the context's error and none of what the step built. The checks are:
+`Application.GenerateContext` after its config returns, a chart render after the templates are
+rendered, a bootstrap call after the resources are built, a walk after its last augmenter, and a
+Flux or ArgoCD generation after its last unit.
+
+**What is not.** A step that cannot be interrupted may still end in success when the context went
+done during it, in-memory assembly included: the recording of Kustomizations at the end of an
+integration, the labels and annotations a bundle adds to its objects, and the assembly of a chart's
+rendered templates are examples. The result of such a call is complete and correct; it only came
+after the context was done. A step that failed on its own returns its own error as it always did,
+with whatever it returned beside it, and that error need not match the context's.
 
 **Giving a config the context.** A config that does work a caller may want to stop implements
 `ContextApplicationConfig` next to `ApplicationConfig`:

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"maps"
 	"net/http"
 	"net/url"
@@ -53,12 +54,19 @@ func (ro renderOptions) context() context.Context {
 	return ro.ctx
 }
 
-// stopped returns the context's own error when the render's context is done,
-// and err otherwise. A request stopped in flight fails with an error of
-// Helm's or the transport's making, and it is the caller's cancel or deadline
-// that the caller must get back, as errors.Is reads it.
+// stopped returns the context's own error when err is a request stopped by the
+// render's context, and err otherwise. A request stopped in flight fails with
+// an error of Helm's or the transport's making that wraps context.Canceled
+// (the transport cancels it) or context.DeadlineExceeded, and it is the
+// caller's own cancel or deadline that the caller must get back, as errors.Is
+// reads it. Any other error, a failed validation of the pull say, is returned
+// as it is, even when the context is done.
 func (ro renderOptions) stopped(err error) error {
-	if ctxErr := ro.context().Err(); ctxErr != nil {
+	if err == nil {
+		return nil
+	}
+	if ctxErr := ro.context().Err(); ctxErr != nil &&
+		(stderrors.Is(err, context.Canceled) || stderrors.Is(err, context.DeadlineExceeded)) {
 		return ctxErr
 	}
 	return err

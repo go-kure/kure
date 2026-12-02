@@ -3,6 +3,7 @@ package helm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -151,6 +152,53 @@ func TestRenderChart_WithContext_DeadlineDuringPull(t *testing.T) {
 	}
 	if errors.Is(err, context.Canceled) {
 		t.Errorf("error %v also matches context.Canceled", err)
+	}
+}
+
+// stopped replaces an error with the context's own only when that error is the
+// request stopping: one that wraps context.Canceled or context.DeadlineExceeded.
+// An independent failure of the pull, a pinned digest an index does not list
+// say, is returned as it is even when the context is done.
+func TestRenderOptions_Stopped(t *testing.T) {
+	independent := errors.New("pinned digest is not listed by the index")
+
+	done, cancel := context.WithCancel(context.Background())
+	cancel()
+	expired, cancelExpired := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancelExpired()
+
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		err  error
+		want error
+	}{
+		"independent error, context done":      {done, independent, independent},
+		"independent error, no context":        {nil, independent, independent},
+		"request cancelled, context done":      {done, fmt.Errorf("pull: %w", context.Canceled), context.Canceled},
+		"request cancelled, deadline expired":  {expired, fmt.Errorf("pull: %w", context.Canceled), context.DeadlineExceeded},
+		"request timed out, deadline expired":  {expired, fmt.Errorf("pull: %w", context.DeadlineExceeded), context.DeadlineExceeded},
+		"request cancelled, context still ok":  {context.Background(), fmt.Errorf("pull: %w", context.Canceled), context.Canceled},
+		"nil error stays nil, context done":    {done, nil, nil},
+		"cancel wrapped with others, done ctx": {done, errors.Join(independent, context.Canceled), context.Canceled},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := renderOptions{ctx: tc.ctx}.stopped(tc.err)
+			switch {
+			case tc.want == nil:
+				if got != nil {
+					t.Errorf("stopped = %v, want nil", got)
+				}
+			case name == "request cancelled, context still ok":
+				// The context is not done: the request's own error stays.
+				if !errors.Is(got, tc.want) {
+					t.Errorf("stopped = %v, want one matching %v", got, tc.want)
+				}
+			case !errors.Is(got, tc.want):
+				t.Errorf("stopped = %v, want one matching %v", got, tc.want)
+			case !errors.Is(tc.want, independent) && errors.Is(got, independent):
+				t.Errorf("stopped = %v keeps the independent error beside the context's", got)
+			}
+		})
 	}
 }
 
