@@ -304,9 +304,23 @@ func WalkCluster(c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
 // no layout and ctx.Err(), which matches errors.Is. The steps in between are
 // not interrupted: the rules and cluster validation, one application's
 // Generate (unless its config takes the context), a LayoutAugmenter, and the
-// checks of the finished tree. With context.Background() the walk is
-// WalkCluster's.
+// checks of the finished tree. A ctx that went done during the last of them is
+// reported when the walk ends: the walk returns no layout and ctx.Err(), unless
+// it failed on its own first, which returns that error. With
+// context.Background() the walk is WalkCluster's.
 func WalkClusterContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
+	ml, err := walkCluster(ctx, c, rules)
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return ml, nil
+}
+
+// walkCluster is WalkClusterContext before its check of the finished walk.
+func walkCluster(ctx context.Context, c *stack.Cluster, rules LayoutRules) (*ManifestLayout, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -457,6 +471,19 @@ func WalkClusterByPackage(c *stack.Cluster, rules LayoutRules) (map[string]*Mani
 // WalkClusterByPackageContext is WalkClusterByPackage that a caller can stop
 // with ctx, under the same contract as WalkClusterContext.
 func WalkClusterByPackageContext(ctx context.Context, c *stack.Cluster, rules LayoutRules) (map[string]*ManifestLayout, error) {
+	layouts, err := walkClusterByPackage(ctx, c, rules)
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return layouts, nil
+}
+
+// walkClusterByPackage is WalkClusterByPackageContext before its check of the
+// finished walk.
+func walkClusterByPackage(ctx context.Context, c *stack.Cluster, rules LayoutRules) (map[string]*ManifestLayout, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

@@ -158,6 +158,38 @@ func TestWalkClusterByPackageContext_StopsDuringWalk(t *testing.T) {
 	}
 }
 
+// cancellingAugmenter is a config whose layout augmenter cancels the context
+// and returns nil: the last uninterruptible step of a walk.
+type cancellingAugmenter struct {
+	probeConfig
+	cancel func()
+}
+
+func (a *cancellingAugmenter) AugmentLayout(*layout.ManifestLayout) error {
+	a.cancel()
+	return nil
+}
+
+// A context that went done during the last step of a walk, a layout
+// augmenter, is reported when the walk ends: no layout and the context's error.
+func TestWalkClusterContext_CancelDuringFinalAugmenter(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cluster := severalBundles(&cancellingAugmenter{cancel: cancel})
+
+	ml, err := layout.WalkClusterContext(ctx, cluster, walkRules())
+	if !errors.Is(err, context.Canceled) || ml != nil {
+		t.Errorf("WalkClusterContext: layout %v, error %v; want none and one matching context.Canceled", ml, err)
+	}
+
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	byPkg, err := layout.WalkClusterByPackageContext(ctx2, severalBundles(&cancellingAugmenter{cancel: cancel2}), walkRules())
+	if !errors.Is(err, context.Canceled) || byPkg != nil {
+		t.Errorf("WalkClusterByPackageContext: %d layouts, error %v; want none and one matching context.Canceled", len(byPkg), err)
+	}
+}
+
 func TestWalkClusterContext_Deadline(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
 	defer cancel()

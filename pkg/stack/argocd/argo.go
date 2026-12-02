@@ -67,9 +67,10 @@ func (w *WorkflowEngine) GenerateFromCluster(c *stack.Cluster, rulesInterface st
 // ctx. ctx is checked at entry, by the walk (layout.WalkClusterContext, which
 // also hands it to an application whose config implements
 // stack.ContextApplicationConfig) and once more after it; the Applications are
-// then built in memory without a check. A done ctx ends the call with no
-// objects and ctx.Err(), which matches errors.Is. With context.Background() the
-// result is GenerateFromCluster's.
+// then built in memory, which is not interrupted, and ctx is read again when
+// they are built. A done ctx ends the call with no objects and ctx.Err(), which
+// matches errors.Is. With context.Background() the result is
+// GenerateFromCluster's.
 func (w *WorkflowEngine) GenerateFromClusterContext(ctx context.Context, c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) ([]client.Object, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -85,7 +86,16 @@ func (w *WorkflowEngine) GenerateFromClusterContext(ctx context.Context, c *stac
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return w.generateFromLayout(ml, c)
+	objs, err := w.generateFromLayout(ml, c)
+	if err != nil {
+		return objs, err
+	}
+	// The Applications are built in memory with no check inside: a ctx that
+	// went done meanwhile is reported when they are built.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return objs, nil
 }
 
 // layoutRules returns the layout.LayoutRules behind a cluster-level entry
@@ -350,6 +360,21 @@ func (w *WorkflowEngine) CreateLayoutWithResources(c *stack.Cluster, rulesInterf
 // CreateLayoutWithResourcesContext is CreateLayoutWithResources that a caller
 // can stop with ctx, under the contract of GenerateFromClusterContext.
 func (w *WorkflowEngine) CreateLayoutWithResourcesContext(ctx context.Context, c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
+	res, err := w.createLayoutWithResources(ctx, c, rulesInterface)
+	if err != nil {
+		return nil, err
+	}
+	// The Applications are built in memory with no check inside: a ctx that
+	// went done meanwhile is reported when they are built.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// createLayoutWithResources is CreateLayoutWithResourcesContext before its
+// check of the finished call.
+func (w *WorkflowEngine) createLayoutWithResources(ctx context.Context, c *stack.Cluster, rulesInterface stack.LayoutRulesProvider) (stack.ManifestLayoutResult, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

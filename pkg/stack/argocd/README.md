@@ -97,7 +97,7 @@ with a `context.Context` as their first argument, which make the engine a `stack
 one call them with `context.Background()`. The context is checked at entry, by the walk (before each node, bundle and
 application, and handed to a config that implements `stack.ContextApplicationConfig`) and once after it. A done
 context ends the call with no objects and the context's own error, which matches `errors.Is`. The Applications are then
-built in memory with no further check, and a `GenerateBootstrapContext` call does no work beyond its entry check. See
+built in memory, which is not interrupted, and the context is read again when they are built; a `GenerateBootstrapContext` call does no work beyond its entry check. See
 "Stopping generation with a context" in the stack package's README for what cannot be interrupted.
 
 ## Layout Integration

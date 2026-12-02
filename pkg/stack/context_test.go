@@ -176,6 +176,45 @@ func TestGenerateContextReportsACancelDuringALegacyConfig(t *testing.T) {
 	}
 }
 
+// A config's own error is returned as it is, with the objects beside it, as
+// Generate always returned them, also when the context went done meanwhile.
+func TestGenerateContextKeepsAConfigsOwnError(t *testing.T) {
+	boom := errors.New("boom")
+	pod := kubernetes.ToClientObject(&corev1.Pod{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	for name, run := range map[string]func(*Application) ([]*client.Object, error){
+		"Generate":                   func(a *Application) ([]*client.Object, error) { return a.Generate() },
+		"GenerateContext Background": func(a *Application) ([]*client.Object, error) { return a.GenerateContext(context.Background()) },
+		"GenerateContext cancelled during": func(a *Application) ([]*client.Object, error) {
+			return a.GenerateContext(ctx)
+		},
+	} {
+		cfg := &fakeConfig{objs: []*client.Object{pod}, err: boom}
+		app := NewApplication("app", "ns", cfg)
+		if name == "GenerateContext cancelled during" {
+			app.Config = &erroringCanceller{fakeConfig: cfg, cancel: cancel}
+		}
+		objs, err := run(app)
+		if !errors.Is(err, boom) || len(objs) != 1 || objs[0] != pod {
+			t.Errorf("%s: objects %v, error %v; want the config's objects and its own error", name, objs, err)
+		}
+	}
+}
+
+// erroringCanceller cancels the context in its Generate and returns its
+// fakeConfig's objects and error.
+type erroringCanceller struct {
+	*fakeConfig
+	cancel func()
+}
+
+func (e *erroringCanceller) Generate(app *Application) ([]*client.Object, error) {
+	e.cancel()
+	return e.fakeConfig.Generate(app)
+}
+
 // An empty bundle checks the context too: there is no application to do it.
 func TestBundleGenerateContextEmptyBundleCancelled(t *testing.T) {
 	if _, err := (&Bundle{Name: "empty"}).GenerateContext(cancelled()); !errors.Is(err, context.Canceled) {
