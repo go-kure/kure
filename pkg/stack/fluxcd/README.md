@@ -268,7 +268,8 @@ engine a `stack.ContextWorkflow`. The entry point without a context is its varia
 `context.Background()`.
 
 The context is checked before the call starts, by the walk (see the layout package), between the
-units a generation builds, before each Flux Kustomization the reconcile-order check builds, and,
+units a generation builds, before each Flux Kustomization the reconcile-order check builds, after
+the build of the tree that judges the Kustomizations an integration kept and its umbrellas, and,
 for the bootstrap, before the step that builds the resources. It is handed to Flux's variable
 substitution. A done context ends the call with no objects and the context's own error, which
 matches `errors.Is`, and a layout being integrated is put back as for any refusal (before each

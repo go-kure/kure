@@ -269,7 +269,9 @@ func WithContentSource(src ContentSource) RenderOption
 
 // WithContext lets the caller stop the render with ctx. A done ctx makes
 // RenderChart return an error matching ctx.Err() under errors.Is. ctx is checked
-// before the render starts and between its steps, is the context the content
+// before the render starts and between its steps (before the index of an HTTP
+// repository is fetched, too, and RenderChartFromArchive checks it before it
+// loads the archive), is the context the content
 // source gets, and rides on every request of an OCI registry pull, so a cancel
 // stops that pull in flight. The download of a chart from an HTTP repository
 // (Helm's getter takes no context) and the rendering of the templates run to

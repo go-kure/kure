@@ -100,10 +100,10 @@ func (p *integratedPlacement) umbrellasDoNotWait(root *layout.ManifestLayout) er
 	// rewritten: the rewrite mutates the objects a later build reads. nil where
 	// the tree has no umbrella, or does not build as it stands.
 	var pre *depSnapshot
+	if err == nil && t.hasUmbrella() {
+		pre, err = p.preSnapshot(t)
+	}
 	if err == nil {
-		if t.hasUmbrella() {
-			pre = p.preSnapshot(t)
-		}
 		t.pre = pre
 		t.readExistence(p.gen.AdditiveCELDependencyCheckOff)
 		err = t.otherErr
@@ -299,12 +299,20 @@ func (p *integratedPlacement) umbrellasDoNotWait(root *layout.ManifestLayout) er
 // documented answer to that (go-kure/kure#1258). It refuses more than a
 // comparison of two builds would, since no build before the rewrite says what
 // the identities the tree builds were then.
-func (p *integratedPlacement) preSnapshot(t *kustomizationTree) *depSnapshot {
+//
+// A build that stopped because the pass's context went done is no such tree:
+// the nil snapshot would be read as one, and the caller would get a refusal
+// about the tree in place of its own stop. So the context is read after the
+// build, and its error is returned with no snapshot (go-kure/kure#1394).
+func (p *integratedPlacement) preSnapshot(t *kustomizationTree) (*depSnapshot, error) {
 	if !p.preDone {
 		p.preDone = true
 		p.pre, _ = newDepSnapshot(t, p.gen.AdditiveCELDependencyCheckOff)
 	}
-	return p.pre
+	if err := p.context().Err(); err != nil {
+		return nil, err
+	}
+	return p.pre, nil
 }
 
 // rewrittenDep is a dependsOn entry the rewrite writes onto a terminal leaf:
@@ -464,7 +472,9 @@ func (p *integratedPlacement) keptNodeReadiness(root *layout.ManifestLayout) err
 	// plain; without one, none is (go-kure/kure#1226).
 	var pre *depSnapshot
 	if !t.opaque {
-		pre = p.preSnapshot(t)
+		if pre, err = p.preSnapshot(t); err != nil {
+			return err
+		}
 	}
 	for _, c := range p.keptNodeProofs {
 		ns, _, _ := strings.Cut(c.key, "/")

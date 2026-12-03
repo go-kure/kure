@@ -24,6 +24,7 @@ import (
 	"helm.sh/helm/v4/pkg/getter"
 	"helm.sh/helm/v4/pkg/registry"
 	repov1 "helm.sh/helm/v4/pkg/repo/v1"
+	"oras.land/oras-go/v2/content"
 
 	"github.com/go-kure/kure/pkg/errors"
 )
@@ -59,14 +60,18 @@ func (ro renderOptions) context() context.Context {
 // an error of Helm's or the transport's making that wraps context.Canceled
 // (the transport cancels it) or context.DeadlineExceeded, and it is the
 // caller's own cancel or deadline that the caller must get back, as errors.Is
-// reads it. Any other error, a failed validation of the pull say, is returned
-// as it is, even when the context is done.
+// reads it. So does a stop that falls where the registry client reads one
+// byte past the end of a blob: oras-go turns that read's error into
+// content.ErrTrailingData, whatever its cause, and with the context done the
+// stop is taken to be the cause. Any other error, a failed validation of the pull say, is
+// returned as it is, even when the context is done.
 func (ro renderOptions) stopped(err error) error {
 	if err == nil {
 		return nil
 	}
 	if ctxErr := ro.context().Err(); ctxErr != nil &&
-		(stderrors.Is(err, context.Canceled) || stderrors.Is(err, context.DeadlineExceeded)) {
+		(stderrors.Is(err, context.Canceled) || stderrors.Is(err, context.DeadlineExceeded) ||
+			stderrors.Is(err, content.ErrTrailingData)) {
 		return ctxErr
 	}
 	return err
@@ -92,11 +97,15 @@ var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, e
 // WithContext lets the caller stop the render with ctx. A done ctx makes
 // RenderChart return an error that matches ctx.Err() under errors.Is, except
 // that an error of the render's own, a failed validation of the pull say, is
-// returned as it is, and so may an error the registry client makes of a
-// stopped request (go-kure/kure#1394).
+// returned as it is. The one blur is at the end of an OCI blob: the registry
+// client reports a read the stop interrupted there as trailing data, as it
+// does a blob that really has some, so with ctx done that error is reported as
+// the stop.
 //
 // ctx is checked before the render starts and between its steps: before the
-// chart is looked up, pulled or downloaded, and before it is rendered. It is
+// chart is looked up, before the index of an HTTP repository is fetched, before
+// the chart is pulled or downloaded, and before it is rendered.
+// RenderChartFromArchive checks it before it loads the archive. It is
 // handed to the content source (WithContentSource), and to every request of an
 // OCI registry pull, which a cancel therefore stops in flight. Two steps are
 // not interrupted once started: the download of a chart from an HTTP
@@ -607,6 +616,12 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		transport := recordingHTTPTransport(hosts)
 		defer transport.CloseIdleConnections()
 		getters = getter.Getters(getter.WithTransport(transport))
+	}
+	// A source that waits for the context returns its error from Lookup, which
+	// lookup reads as a miss. The index request below takes no context, so a
+	// stop is read here, before anything is fetched.
+	if err := ro.context().Err(); err != nil {
+		return nil, err
 	}
 	archiveURL, err := repov1.FindChartInRepoURL(repoURL, chartName, getters,
 		repov1.WithChartVersion(version))
