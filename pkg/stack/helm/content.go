@@ -110,6 +110,12 @@ func RenderChartFromArchive(archive []byte, values map[string]any, opts ...Rende
 	for _, opt := range opts {
 		opt(&ro)
 	}
+	// Read before the archive is loaded, as RenderChart reads it before it does
+	// anything: a stopped render returns the context's error, whatever the
+	// bytes hold.
+	if err := ro.context().Err(); err != nil {
+		return nil, err
+	}
 	if ro.digestSet || ro.digestVersion {
 		return nil, errors.New("WithDigest and WithDigestVersion are not supported for a chart archive: only an OCI chart has a manifest digest")
 	}

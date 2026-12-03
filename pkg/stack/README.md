@@ -527,15 +527,23 @@ So a generation stopped at one of these ends when the step ends, not when the co
 that cannot be interrupted. When the context went done during one of those and the step succeeded,
 the call returns the context's error and none of what the step built. The checks are:
 `Application.GenerateContext` after its config returns, a chart render after the templates are
-rendered, a bootstrap call after the resources are built, a walk after its last augmenter, and a
-Flux or ArgoCD generation after its last unit.
+rendered, a bootstrap call after the resources are built, a walk after its last augmenter, a Flux
+or ArgoCD generation after its last unit, and an integration after the build of the tree that
+judges the Kustomizations it kept and its umbrellas. A chart render also checks the context after a
+content source's lookup and before it fetches an HTTP repository's index, and
+`helm.RenderChartFromArchive` checks it before it loads the archive, so a stop there is the
+context's error whatever the repository or the archive holds.
 
 **What is not.** A step that cannot be interrupted may still end in success when the context went
 done during it, in-memory assembly included: the recording of Kustomizations at the end of an
 integration, the labels and annotations a bundle adds to its objects, and the assembly of a chart's
 rendered templates are examples. The result of such a call is complete and correct; it only came
 after the context was done. A step that failed on its own returns its own error as it always did,
-with whatever it returned beside it, and that error need not match the context's.
+with whatever it returned beside it, and that error need not match the context's. A step that
+failed because the context stopped it returns the context's error: so does an OCI blob read the
+stop interrupts at its end, where the registry client reports trailing data in place of the
+read's error. It reports the same for a blob that really has trailing data, so a trailing-data
+error that arrives once the context is done is returned as the context's error.
 
 **Giving a config the context.** A config that does work a caller may want to stop implements
 `ContextApplicationConfig` next to `ApplicationConfig`:
