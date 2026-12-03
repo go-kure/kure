@@ -411,7 +411,9 @@ jobs:
   consumer:
     name: check-consumer
     runs-on: autops-kube-kure
-    timeout-minutes: 15
+    # 25 min, not 15: a slow Go modules cache restore on the self-hosted runner pool
+    # took 11 to 13 min on its own (go-kure/kure#1377).
+    timeout-minutes: 25
     needs: [changes]
     if: needs.changes.outputs.consumer == 'true'
     steps:
@@ -761,9 +763,10 @@ jobs:
     # symbol scan of this dependency graph (10+ min, commit 700cab3) before a
     # security-job-specific build cache existed. That cache (added in this PR)
     # should make repeat runs fast, but a cold/partial cache on a large source
-    # change is the case that bit before — 15 min is headroom for that, not the
-    # expected runtime.
-    timeout-minutes: 15
+    # change is the case that bit before — the limit is headroom for that, not the
+    # expected runtime. 25 min, not 15: a slow Go modules cache restore on the self-hosted
+    # runner pool took 11 to 13 min on its own (go-kure/kure#1377).
+    timeout-minutes: 25
     needs: [changes]
     if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || needs.changes.outputs.go == 'true'
 
@@ -1132,7 +1135,9 @@ jobs:
   docs-build:
     name: docs-build
     runs-on: autops-kube-kure
-    timeout-minutes: 15
+    # 25 min, not 15: a slow Go modules cache restore on the self-hosted runner pool
+    # took 11 to 13 min on its own (go-kure/kure#1377).
+    timeout-minutes: 25
     needs: [changes]
     # Not gated on the filter for merge_group (go-kure/kure#1332): only lint, test and
     # Security skip in the queue, so the site is built for every queue entry.
