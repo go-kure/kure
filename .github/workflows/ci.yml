@@ -1058,7 +1058,7 @@ jobs:
 
     - name: Upload coverage to Codecov
       # A stalled upload ends this step, never the job: the coverage gates above stay
-      # blocking, and the 5-minute job limit no longer cancels the check (#1317).
+      # blocking, and the job limit no longer cancels the check (#1317).
       continue-on-error: true
       timeout-minutes: 2
       uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
