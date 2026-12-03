@@ -70,7 +70,7 @@ jobs:
     # and retries a push rejected because another slot's deploy landed first;
     # a slot that does not exist there fails the step.
     - name: Remove version directory
-      uses: go-kure/.github/.github/actions/deploy-docs-push@449242011c6ddbf70db16819a019d751a00b0c3b # main
+      uses: go-kure/.github/.github/actions/deploy-docs-push@2ca454e90c29f7d8c66f9b60df56eaadcf9dd011 # main
       with:
         target-path: deploy-target
         site-subdir: kure
