@@ -202,15 +202,15 @@ func TestRenderOptions_Stopped(t *testing.T) {
 	}
 }
 
-// secondCheckCtx reports context.Canceled from its second Err call on.
-type secondCheckCtx struct {
+// thirdCheckCtx reports context.Canceled from its third Err call on.
+type thirdCheckCtx struct {
 	context.Context
 	calls int
 }
 
-func (c *secondCheckCtx) Err() error {
+func (c *thirdCheckCtx) Err() error {
 	c.calls++
-	if c.calls >= 2 {
+	if c.calls >= 3 {
 		return context.Canceled
 	}
 	return nil
@@ -218,9 +218,10 @@ func (c *secondCheckCtx) Err() error {
 
 // Rendering the templates cannot be stopped, so a context that went done during
 // it is reported once it ends: the render returns the context's error and no
-// output. The first check passes (before the render), the second (after) fires.
+// output. The first check (before the archive loads) and the second (before the
+// render) pass, the third (after) fires.
 func TestRenderChartFromArchive_WithContext_ReportsAStopAfterRendering(t *testing.T) {
-	ctx := &secondCheckCtx{Context: context.Background()}
+	ctx := &thirdCheckCtx{Context: context.Background()}
 	out, err := RenderChartFromArchive(buildLabelledChartTar(t, "0.1.0"), nil, WithContext(ctx))
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("error = %v, want one matching context.Canceled", err)
@@ -228,8 +229,8 @@ func TestRenderChartFromArchive_WithContext_ReportsAStopAfterRendering(t *testin
 	if out != nil {
 		t.Errorf("got %d bytes of output from a render stopped after it ran", len(out))
 	}
-	if ctx.calls != 2 {
-		t.Errorf("the render checked its context %d time(s), want 2 (before and after)", ctx.calls)
+	if ctx.calls != 3 {
+		t.Errorf("the render checked its context %d time(s), want 3 (before the load, before the render, after it)", ctx.calls)
 	}
 }
 
