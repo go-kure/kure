@@ -64,6 +64,7 @@ var packageRoutes = []struct{ prefix, pkg string }{
 	{"go.universe.tf/metallb/", "metallb"},
 	{"github.com/prometheus-operator/", "prometheus"},
 	{"github.com/backube/volsync/", "volsync"},
+	{"github.com/mariadb-operator/", "mariadb"},
 }
 
 // memo caches the one derivation this package performs. Resolving the scopes

@@ -1,0 +1,17 @@
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: SqlJob
+metadata:
+  name: create-tables
+  namespace: databases
+spec:
+  database: app
+  dependsOn:
+    - name: create-schema
+  mariaDbRef:
+    name: mariadb
+    waitForIt: true
+  passwordSecretKeyRef:
+    key: password
+    name: mariadb-app
+  sql: CREATE TABLE IF NOT EXISTS orders (id BIGINT PRIMARY KEY);
+  username: app

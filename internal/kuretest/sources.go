@@ -48,6 +48,7 @@ var modules = map[string]source{
 	"github.com/cloudnative-pg/plugin-barman-cloud":     {Dir: "config/crd/bases"},
 	"github.com/controlplaneio-fluxcd/flux-operator":    {Dir: "config/crd/bases"},
 	"go.universe.tf/metallb":                            {Dir: "config/crd/bases"},
+	"github.com/mariadb-operator/mariadb-operator/v26":  {Dir: "config/crd/bases"},
 	"sigs.k8s.io/gateway-api":                           {Dir: "config/crd/standard"},
 	"github.com/fluxcd/helm-controller/api":             {Bundle: true},
 	"github.com/fluxcd/image-automation-controller/api": {Bundle: true},

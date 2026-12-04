@@ -1,0 +1,28 @@
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Backup
+metadata:
+  name: mariadb-backup
+  namespace: databases
+spec:
+  compression: gzip
+  databases:
+    - app
+  mariaDbRef:
+    name: mariadb
+    waitForIt: true
+  maxRetention: 720h0m0s
+  schedule:
+    cron: 0 2 * * *
+    suspend: false
+  storage:
+    s3:
+      accessKeyIdSecretKeyRef:
+        key: access-key-id
+        name: s3-creds
+      bucket: backups
+      endpoint: s3.example.com
+      prefix: logical
+      region: eu-west-1
+      secretAccessKeySecretKeyRef:
+        key: secret-access-key
+        name: s3-creds

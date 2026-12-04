@@ -6,7 +6,7 @@
 Generated from the modules this build pins. Every row names the module and
 version it was read from, so a table entry is always traceable to a pin.
 
-## Kinds (144)
+## Kinds (155)
 
 `Scope from` is what stated the scope: the kind's own `+kubebuilder:resource`
 marker, the `CustomResourceDefinition` its module ships, or the built-in table
@@ -96,6 +96,17 @@ for the kinds whose scope the API server defines.
 | `image.toolkit.fluxcd.io/v1` | `ImagePolicy` | Namespaced | `marker` | `ImagePolicy` | `github.com/fluxcd/image-reflector-controller/api@v1.3.1` |
 | `image.toolkit.fluxcd.io/v1` | `ImageRepository` | Namespaced | `marker` | `ImageRepository` | `github.com/fluxcd/image-reflector-controller/api@v1.3.1` |
 | `image.toolkit.fluxcd.io/v1` | `ImageUpdateAutomation` | Namespaced | `marker` | `ImageUpdateAutomation` | `github.com/fluxcd/image-automation-controller/api@v1.3.1` |
+| `k8s.mariadb.com/v1alpha1` | `Backup` | Namespaced | `marker` | `Backup` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `Connection` | Namespaced | `marker` | `Connection` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `Database` | Namespaced | `marker` | `Database` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `ExternalMariaDB` | Namespaced | `marker` | `ExternalMariaDB` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `Grant` | Namespaced | `marker` | `Grant` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `MariaDB` | Namespaced | `marker` | `MariaDB` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `PhysicalBackup` | Namespaced | `marker` | `PhysicalBackup` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `PointInTimeRecovery` | Namespaced | `marker` | `PointInTimeRecovery` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `Restore` | Namespaced | `marker` | `Restore` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `SqlJob` | Namespaced | `marker` | `SqlJob` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
+| `k8s.mariadb.com/v1alpha1` | `User` | Namespaced | `marker` | `User` | `github.com/mariadb-operator/mariadb-operator/v26@v26.10.2` |
 | `kustomize.toolkit.fluxcd.io/v1` | `Kustomization` | Namespaced | `marker` | `Kustomization` | `github.com/fluxcd/kustomize-controller/api@v1.10.2` |
 | `metallb.io/v1beta1` | `BFDProfile` | Namespaced | `crd` | `BFDProfile` | `go.universe.tf/metallb@v0.16.2` |
 | `metallb.io/v1beta1` | `BGPAdvertisement` | Namespaced | `crd` | `BGPAdvertisement` | `go.universe.tf/metallb@v0.16.2` |

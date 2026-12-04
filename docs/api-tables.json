@@ -904,6 +904,127 @@
       "scopeSource": "marker"
     },
     {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "Backup",
+      "goType": "Backup",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "Connection",
+      "goType": "Connection",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "Database",
+      "goType": "Database",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "ExternalMariaDB",
+      "goType": "ExternalMariaDB",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "Grant",
+      "goType": "Grant",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "MariaDB",
+      "goType": "MariaDB",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "PhysicalBackup",
+      "goType": "PhysicalBackup",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "PointInTimeRecovery",
+      "goType": "PointInTimeRecovery",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "Restore",
+      "goType": "Restore",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "SqlJob",
+      "goType": "SqlJob",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "k8s.mariadb.com",
+      "version": "v1alpha1",
+      "kind": "User",
+      "goType": "User",
+      "importPath": "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1",
+      "module": "github.com/mariadb-operator/mariadb-operator/v26",
+      "moduleVersion": "v26.10.2",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
       "group": "kustomize.toolkit.fluxcd.io",
       "version": "v1",
       "kind": "Kustomization",

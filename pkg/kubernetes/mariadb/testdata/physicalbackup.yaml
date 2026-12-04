@@ -1,0 +1,26 @@
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: PhysicalBackup
+metadata:
+  name: mariadb-physical
+  namespace: databases
+spec:
+  mariaDbRef:
+    name: mariadb
+    waitForIt: true
+  maxRetention: 2160h0m0s
+  schedule:
+    cron: 0 3 * * 0
+    suspend: false
+  storage:
+    s3:
+      accessKeyIdSecretKeyRef:
+        key: access-key-id
+        name: s3-creds
+      bucket: backups
+      endpoint: s3.example.com
+      prefix: physical
+      region: eu-west-1
+      secretAccessKeySecretKeyRef:
+        key: secret-access-key
+        name: s3-creds
+  target: Replica

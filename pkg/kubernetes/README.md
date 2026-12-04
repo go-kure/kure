@@ -695,7 +695,7 @@ tree, every path it names resolves too, and what each Flux Kustomization applies
 `TestEveryKindHasOneSource` names every registered kind as schema-backed or uncovered,
 with the reason. Schema-backed kinds are the ones whose module ships its definitions
 (cert-manager, cilium, cloudnative-pg, plugin-barman-cloud, flux-operator,
-gateway-api, metallb, volsync) or whose definitions the vendored Flux install bundle
+gateway-api, mariadb-operator, metallb, volsync) or whose definitions the vendored Flux install bundle
 carries (`internal/gotk`). Uncovered kinds have no
 definition to hold them to — the built-in kinds of `k8s.io/api`,
 `k8s.io/apiextensions-apiserver` and `k8s.io/kube-aggregator`, whose validation the
@@ -1032,6 +1032,7 @@ literal, `resource.ParseQuantity` when the text comes from configuration.
 - [cilium](/api-reference/cilium-builders/) - Cilium constructors
 - [cnpg](/api-reference/cnpg-builders/) - CloudNativePG and Barman Cloud constructors
 - [externalsecrets](/api-reference/externalsecrets-builders/) - External Secrets Operator constructors
+- [mariadb](/api-reference/mariadb-builders/) - MariaDB operator constructors (all of `k8s.mariadb.com/v1alpha1` but MaxScale)
 - [metallb](/api-reference/metallb-builders/) - MetalLB constructors
 - [prometheus](/api-reference/prometheus-builders/) - Prometheus Operator constructors
 - [volsync](/api-reference/volsync-builders/) - VolSync constructors

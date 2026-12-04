@@ -106,6 +106,15 @@ var infrastructure = []Dependency{
 		FloorModule:    "",
 	},
 	{
+		Name:           "mariadb-operator",
+		GoModule:       "github.com/mariadb-operator/mariadb-operator/v26",
+		SupportedRange: "26.10",
+		Min:            "26.10",
+		Max:            "26.10",
+		VersionBasis:   "semver",
+		FloorModule:    "",
+	},
+	{
 		Name:           "controller-runtime",
 		GoModule:       "sigs.k8s.io/controller-runtime",
 		SupportedRange: "0.22 - 0.25",

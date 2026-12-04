@@ -72,6 +72,7 @@ ENABLED_PAGES=(
 	pkg/kubernetes/cnpg/README.md
 	pkg/kubernetes/externalsecrets/README.md
 	pkg/kubernetes/fluxcd/README.md
+	pkg/kubernetes/mariadb/README.md
 	pkg/kubernetes/metallb/README.md
 	pkg/kubernetes/prometheus/README.md
 	pkg/kubernetes/volsync/README.md
