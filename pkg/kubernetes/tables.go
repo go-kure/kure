@@ -18,7 +18,7 @@ type KindInfo struct {
 	GoType        string // Go type name, without package qualifier
 	ImportPath    string // package declaring GoType
 	Module        string // module providing ImportPath
-	ModuleVersion string // the version this build pins
+	ModuleVersion string // the version this build pins; empty where Module is github.com/go-kure/kure, for a kind whose type kure holds itself
 	Namespaced    bool
 	// ScopeSource names what said so, making a wrong scope traceable to the
 	// thing that claimed it.

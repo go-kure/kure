@@ -478,7 +478,8 @@ deprecated, the remaining 23 are gated without a documented stability claim, and
 distinct status types are skipped. No CRD module kure pins uses `+featureGate` at
 all. These numbers move with the pins and are not asserted by any test; the pins
 themselves are not restated here — every generated row carries the module and
-version it was read from, and the exact build versions live in the generated
+version it was read from (a kind whose type kure holds itself names kure's own module
+with no version), and the exact build versions live in the generated
 [Compatibility Matrix](/api-reference/compatibility/). What the
 tests assert is that every reported field exists in the pinned struct, that a set of
 long-GA built-in fields is reported stable, and that the five fields named above —
