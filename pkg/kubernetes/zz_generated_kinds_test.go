@@ -16,6 +16,7 @@ import (
 	"github.com/go-kure/kure/pkg/kubernetes/mariadb"
 	"github.com/go-kure/kure/pkg/kubernetes/metallb"
 	"github.com/go-kure/kure/pkg/kubernetes/prometheus"
+	"github.com/go-kure/kure/pkg/kubernetes/victoriametrics"
 	"github.com/go-kure/kure/pkg/kubernetes/volsync"
 )
 
@@ -200,6 +201,9 @@ var generatedKinds = []generatedKind{
 	{GVK: schema.GroupVersionKind{Group: "monitoring.coreos.com", Version: "v1", Kind: "PrometheusRule"}, Namespaced: true, Create: func(name, namespace string) client.Object { return prometheus.CreatePrometheusRule(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "monitoring.coreos.com", Version: "v1", Kind: "ServiceMonitor"}, Namespaced: true, Create: func(name, namespace string) client.Object { return prometheus.CreateServiceMonitor(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "monitoring.coreos.com", Version: "v1", Kind: "ThanosRuler"}, Namespaced: true, Create: func(name, namespace string) client.Object { return prometheus.CreateThanosRuler(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMAgent"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMAgent(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMAlert"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMAlert(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMSingle"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMSingle(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "volsync.backube", Version: "v1alpha1", Kind: "ReplicationDestination"}, Namespaced: true, Create: func(name, namespace string) client.Object {
 		return volsync.CreateReplicationDestination(name, namespace)
 	}},

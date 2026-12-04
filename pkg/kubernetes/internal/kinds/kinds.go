@@ -65,6 +65,8 @@ var packageRoutes = []struct{ prefix, pkg string }{
 	{"github.com/prometheus-operator/", "prometheus"},
 	{"github.com/backube/volsync/", "volsync"},
 	{"github.com/mariadb-operator/", "mariadb"},
+	// kure's own copy of the operator's types: see the package README.
+	{"github.com/go-kure/kure/pkg/kubernetes/victoriametrics/", "victoriametrics"},
 }
 
 // memo caches the one derivation this package performs. Resolving the scopes

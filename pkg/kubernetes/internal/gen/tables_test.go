@@ -246,6 +246,26 @@ func TestRenderTablesDocStatesItsCountsAndSources(t *testing.T) {
 	if got, want := strings.Count(page, "\n| "), len(data.Kinds)+len(data.Fields)+2; got != want {
 		t.Errorf("%d table rows, want %d", got, want)
 	}
+	// A kind whose type kure holds itself comes from the main module, which
+	// has no version: its row names the module alone, never "module@".
+	if want := "| `VMSingle` | Namespaced | `marker` | `VMSingle` | `github.com/go-kure/kure` |"; !strings.Contains(page, want) {
+		t.Errorf("the page does not contain %q", want)
+	}
+	if strings.Contains(page, "@`") {
+		t.Error("the page names a module with an empty version as module@")
+	}
+}
+
+func TestModuleAt(t *testing.T) {
+	cases := []struct{ module, version, want string }{
+		{"k8s.io/api", "v0.37.3", "k8s.io/api@v0.37.3"},
+		{"github.com/go-kure/kure", "", "github.com/go-kure/kure"},
+	}
+	for _, c := range cases {
+		if got := moduleAt(c.module, c.version); got != c.want {
+			t.Errorf("moduleAt(%q, %q) = %q, want %q", c.module, c.version, got, c.want)
+		}
+	}
 }
 
 func TestGoStrings(t *testing.T) {

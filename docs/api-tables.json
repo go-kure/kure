@@ -1344,6 +1344,39 @@
       "scopeSource": "marker"
     },
     {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
+      "kind": "VMAgent",
+      "goType": "VMAgent",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
+      "kind": "VMAlert",
+      "goType": "VMAlert",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
+      "kind": "VMSingle",
+      "goType": "VMSingle",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
       "group": "policy",
       "version": "v1",
       "kind": "Eviction",
