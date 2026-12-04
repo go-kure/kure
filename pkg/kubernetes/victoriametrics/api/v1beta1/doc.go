@@ -32,8 +32,8 @@
 // One type is not copied: EmbeddedVPA is held as opaque JSON (vpa.go), because
 // its fields are the VerticalPodAutoscaler API, which kure does not link.
 //
-// The objects carry no generated deep copies: DeepCopyObject copies through the
-// JSON the type encodes (object.go). register.go adds the three kinds to a
-// scheme; the constructors are in the parent package,
-// github.com/go-kure/kure/pkg/kubernetes/victoriametrics.
+// The deep copies are the operator's generated ones, trimmed to the copied types
+// (deepcopy.go): a copy keeps every field as it is and runs no decoder.
+// register.go adds the three kinds to a scheme; the constructors are in the
+// parent package, github.com/go-kure/kure/pkg/kubernetes/victoriametrics.
 package v1beta1
