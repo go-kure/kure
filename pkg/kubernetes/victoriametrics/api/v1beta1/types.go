@@ -110,8 +110,11 @@ func (bs *BytesString) UnmarshalJSON(data []byte) error {
 }
 
 func (bs *BytesString) MarshalJSON() ([]byte, error) {
+	// An empty value writes null, which UnmarshalJSON reads back as absent. The
+	// operator's method returns no bytes here, which encoding/json refuses, so
+	// a set pointer to "" broke the encoding of the whole object: see doc.go.
 	if bs == nil || len(*bs) == 0 {
-		return nil, nil
+		return []byte("null"), nil
 	}
 	bsStr := string(*bs)
 	iv, err := strconv.ParseInt(bsStr, 10, 64)
