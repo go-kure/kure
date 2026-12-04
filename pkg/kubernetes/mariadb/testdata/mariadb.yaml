@@ -1,0 +1,29 @@
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: MariaDB
+metadata:
+  name: mariadb
+  namespace: databases
+spec:
+  database: app
+  galera:
+    agent: {}
+    config: {}
+    enabled: true
+    initContainer:
+      image: ""
+    primary: {}
+  image: docker-registry1.mariadb.com/library/mariadb:11.8.2
+  passwordSecretKeyRef:
+    generate: true
+    key: password
+    name: mariadb-app
+  replicas: 3
+  rootPasswordSecretKeyRef:
+    generate: true
+    key: password
+    name: mariadb-root
+  storage:
+    size: 10Gi
+    storageClassName: fast
+  updateStrategy: {}
+  username: app

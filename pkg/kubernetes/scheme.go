@@ -20,6 +20,7 @@ import (
 	notificationv1beta3 "github.com/fluxcd/notification-controller/api/v1beta3" //nolint:staticcheck // SA1019: still registered so v1beta3 manifests parse; constructors build v1
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"
 	sourceWatcherv1beta1 "github.com/fluxcd/source-watcher/api/v2/v1beta1"
+	mariadbv1alpha1 "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	metallbv1beta1 "go.universe.tf/metallb/api/v1beta1"
 	metallbv1beta2 "go.universe.tf/metallb/api/v1beta2"
@@ -37,6 +38,7 @@ import (
 	schedulingv1 "k8s.io/api/scheduling/v1"
 	storv1 "k8s.io/api/storage/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/serializer"
 	apiregistrationv1 "k8s.io/kube-aggregator/pkg/apis/apiregistration/v1"
@@ -57,13 +59,37 @@ type addSchemeFunc func(*runtime.Scheme) error
 // family kure builds for to Scheme: Flux (source, source-watcher, kustomize,
 // helm, notification, image and the Flux operator), cert-manager, External
 // Secrets, Gateway API, MetalLB, the Prometheus Operator, VolSync,
-// CloudNativePG, plugin-barman-cloud and Cilium. The registration is performed only once. The first non-nil error returned by
+// CloudNativePG, plugin-barman-cloud, Cilium and the MariaDB operator (all of
+// k8s.mariadb.com/v1alpha1 but MaxScale). The registration is performed only once. The first non-nil error returned by
 // any AddToScheme call is cached and returned on subsequent invocations.
 func RegisterSchemes() error {
 	registerOnce.Do(func() {
 		registerErr = registerAllSchemes()
 	})
 	return registerErr
+}
+
+// addMariaDBToScheme registers the k8s.mariadb.com/v1alpha1 kinds with their
+// list types, all but MaxScale. The upstream AddToScheme registers MaxScale too,
+// so this lists the types itself; TestScheme_MariaDBMatchesUpstreamLessMaxScale
+// fails when an upstream release adds a kind this list does not name.
+func addMariaDBToScheme(s *runtime.Scheme) error {
+	gv := mariadbv1alpha1.GroupVersion
+	s.AddKnownTypes(gv,
+		&mariadbv1alpha1.Backup{}, &mariadbv1alpha1.BackupList{},
+		&mariadbv1alpha1.Connection{}, &mariadbv1alpha1.ConnectionList{},
+		&mariadbv1alpha1.Database{}, &mariadbv1alpha1.DatabaseList{},
+		&mariadbv1alpha1.ExternalMariaDB{}, &mariadbv1alpha1.ExternalMariaDBList{},
+		&mariadbv1alpha1.Grant{}, &mariadbv1alpha1.GrantList{},
+		&mariadbv1alpha1.MariaDB{}, &mariadbv1alpha1.MariaDBList{},
+		&mariadbv1alpha1.PhysicalBackup{}, &mariadbv1alpha1.PhysicalBackupList{},
+		&mariadbv1alpha1.PointInTimeRecovery{}, &mariadbv1alpha1.PointInTimeRecoveryList{},
+		&mariadbv1alpha1.Restore{}, &mariadbv1alpha1.RestoreList{},
+		&mariadbv1alpha1.SqlJob{}, &mariadbv1alpha1.SqlJobList{},
+		&mariadbv1alpha1.User{}, &mariadbv1alpha1.UserList{},
+	)
+	metav1.AddToGroupVersion(s, gv)
+	return nil
 }
 
 // addBarmanToScheme adapts plugin-barman-cloud's AddKnownTypes, which has no
@@ -113,6 +139,7 @@ func registerAllSchemes() error {
 		cnpgv1.AddToScheme,
 		addBarmanToScheme,
 		ciliumv2.AddToScheme,
+		addMariaDBToScheme,
 	}
 
 	// Register each scheme, returning the first error

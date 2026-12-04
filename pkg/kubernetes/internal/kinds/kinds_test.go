@@ -82,6 +82,8 @@ func TestRegistered_KnownKindsAndScopes(t *testing.T) {
 		{"barmancloud.cnpg.io/ObjectStore", "cnpg", true},
 		{"external-secrets.io/ClusterSecretStore", "externalsecrets", false},
 		{"kustomize.toolkit.fluxcd.io/Kustomization", "fluxcd", true},
+		{"k8s.mariadb.com/MariaDB", "mariadb", true},
+		{"k8s.mariadb.com/ExternalMariaDB", "mariadb", true},
 		{"fluxcd.controlplane.io/FluxInstance", "fluxcd", true},
 		{"metallb.io/IPAddressPool", "metallb", true},
 		{"monitoring.coreos.com/ServiceMonitor", "prometheus", true},

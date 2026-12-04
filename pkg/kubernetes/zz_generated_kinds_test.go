@@ -13,6 +13,7 @@ import (
 	"github.com/go-kure/kure/pkg/kubernetes/cnpg"
 	"github.com/go-kure/kure/pkg/kubernetes/externalsecrets"
 	"github.com/go-kure/kure/pkg/kubernetes/fluxcd"
+	"github.com/go-kure/kure/pkg/kubernetes/mariadb"
 	"github.com/go-kure/kure/pkg/kubernetes/metallb"
 	"github.com/go-kure/kure/pkg/kubernetes/prometheus"
 	"github.com/go-kure/kure/pkg/kubernetes/volsync"
@@ -172,6 +173,17 @@ var generatedKinds = []generatedKind{
 	{GVK: schema.GroupVersionKind{Group: "fluxcd.controlplane.io", Version: "v1", Kind: "ResourceSetInputProvider"}, Namespaced: true, Create: func(name, namespace string) client.Object {
 		return fluxcd.CreateResourceSetInputProvider(name, namespace)
 	}},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Backup"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateBackup(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Connection"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateConnection(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Database"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateDatabase(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "ExternalMariaDB"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateExternalMariaDB(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Grant"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateGrant(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "MariaDB"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateMariaDB(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "PhysicalBackup"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreatePhysicalBackup(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "PointInTimeRecovery"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreatePointInTimeRecovery(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Restore"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateRestore(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "SqlJob"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateSqlJob(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "User"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateUser(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "metallb.io", Version: "v1beta1", Kind: "BFDProfile"}, Namespaced: true, Create: func(name, namespace string) client.Object { return metallb.CreateBFDProfile(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "metallb.io", Version: "v1beta1", Kind: "BGPAdvertisement"}, Namespaced: true, Create: func(name, namespace string) client.Object { return metallb.CreateBGPAdvertisement(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "metallb.io", Version: "v1beta2", Kind: "BGPPeer"}, Namespaced: true, Create: func(name, namespace string) client.Object { return metallb.CreateBGPPeer(name, namespace) }},

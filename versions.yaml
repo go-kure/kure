@@ -265,6 +265,19 @@ infrastructure:
       against the upstream diff) — build and tests pass unchanged.
       v0.16.0 changes one file of the imported api/v1 package, objectstore_types.go (verified against the upstream diff between v0.15.1 and v0.16.0): two CEL validation markers on ObjectStoreSpec.Configuration reject data or wal encryption together with s3Credentials.sseCustomerKey. No Go type or field changed, so build and tests pass unchanged. A caller that combines them is now rejected by the API server on the ObjectStore CRD, not by kure.
       The same bump moves barman-cloud to v0.7.0 (the floor this plugin requires). Its pkg/api adds only optional API: S3Credentials.SSECustomerKey, BarmanObjectStoreConfiguration.S3AddressingStyle, the zstd compression value and SecretNames helpers (verified against the upstream diff between v0.6.0 and v0.7.0). Nothing is removed or retyped, so kure's use of BarmanObjectStoreConfiguration, S3Credentials and the WAL and data configuration types is unaffected.
+  mariadb-operator:
+    go_module: "github.com/mariadb-operator/mariadb-operator/v26"
+    supported_range: "26.10"
+    notes: |
+      MariaDB operator API types (k8s.mariadb.com/v1alpha1). kure registers
+      every kind of the group except MaxScale: MariaDB, Backup, PhysicalBackup,
+      Restore, SqlJob, Database, User, Grant, Connection, PointInTimeRecovery
+      and ExternalMariaDB. The range is the pinned minor only: no other
+      release has been checked against the generated YAML.
+      The api/v1alpha1 package imports operator-internal packages (pkg/pki,
+      pkg/docker, pkg/galera/recovery, pkg/maxscale/state and others), so the
+      module adds compiled packages beyond the API types themselves. It asks
+      for k8s.io v0.36 and controller-runtime v0.24; kure's higher pins win.
   controller-runtime:
     go_module: "sigs.k8s.io/controller-runtime"
     supported_range: "0.22 - 0.25"

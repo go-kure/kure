@@ -34,6 +34,7 @@ For full Go API documentation, see [pkg.go.dev/github.com/go-kure/kure](https://
 | [MetalLB Builders](/api-reference/metallb-builders/) | MetalLB constructors (IPAddressPool, L2Advertisement) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/metallb) |
 | [Prometheus Builders](/api-reference/prometheus-builders/) | Prometheus Operator CRD constructors (ServiceMonitor, PodMonitor, PrometheusRule) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/prometheus) |
 | [VolSync Builders](/api-reference/volsync-builders/) | VolSync backup/restore CRD constructors | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/volsync) |
+| [MariaDB Builders](/api-reference/mariadb-builders/) | MariaDB operator CRD constructors (MariaDB, backups, restores, SQL objects) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/mariadb) |
 
 ## Utilities
 

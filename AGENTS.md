@@ -482,6 +482,7 @@ the map and run `bash site/scripts/gen-docs-tables.sh`.
 | `pkg/kubernetes/metallb/` | `api-reference/metallb-builders` | `guides/library-usage` |
 | `pkg/kubernetes/prometheus/` | `api-reference/prometheus-builders` | `guides/library-usage` |
 | `pkg/kubernetes/volsync/` | `api-reference/volsync-builders` | `guides/library-usage` |
+| `pkg/kubernetes/mariadb/` | `api-reference/mariadb-builders` | `guides/library-usage` |
 | `pkg/errors/` | `api-reference/errors` | — |
 | `pkg/logger/` | `api-reference/logger` | — |
 | `pkg/versions/` | `api-reference/versions` | — |

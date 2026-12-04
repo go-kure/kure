@@ -1,0 +1,13 @@
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Restore
+metadata:
+  name: mariadb-restore
+  namespace: databases
+spec:
+  backupRef:
+    name: mariadb-backup
+  database: app
+  mariaDbRef:
+    name: mariadb
+    waitForIt: true
+  restartPolicy: OnFailure
