@@ -1,0 +1,14 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAgent
+metadata:
+  name: agent
+  namespace: monitoring
+spec:
+  arbitraryFSAccessThroughSMs: {}
+  configReloaderResources: {}
+  image: {}
+  remoteWrite:
+    - url: http://vmsingle-metrics.monitoring.svc:8428/api/v1/write
+  resources: {}
+  scrapeInterval: 30s
+  selectAllByDefault: true

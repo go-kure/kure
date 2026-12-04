@@ -41,14 +41,19 @@ const builtin = "built-in kind: the apiserver validates it in Go, there is no sc
 
 // modules is the table of every module the kinds registry draws on.
 var modules = map[string]source{
-	"github.com/backube/volsync":                        {Dir: "config/crd/bases"},
-	"github.com/cert-manager/cert-manager":              {Dir: "deploy/crds"},
-	"github.com/cilium/cilium":                          {Dir: "pkg/k8s/apis/cilium.io/client/crds/v2"},
-	"github.com/cloudnative-pg/cloudnative-pg":          {Dir: "config/crd/bases"},
-	"github.com/cloudnative-pg/plugin-barman-cloud":     {Dir: "config/crd/bases"},
-	"github.com/controlplaneio-fluxcd/flux-operator":    {Dir: "config/crd/bases"},
-	"go.universe.tf/metallb":                            {Dir: "config/crd/bases"},
-	"github.com/mariadb-operator/mariadb-operator/v26":  {Dir: "config/crd/bases"},
+	"github.com/backube/volsync":                       {Dir: "config/crd/bases"},
+	"github.com/cert-manager/cert-manager":             {Dir: "deploy/crds"},
+	"github.com/cilium/cilium":                         {Dir: "pkg/k8s/apis/cilium.io/client/crds/v2"},
+	"github.com/cloudnative-pg/cloudnative-pg":         {Dir: "config/crd/bases"},
+	"github.com/cloudnative-pg/plugin-barman-cloud":    {Dir: "config/crd/bases"},
+	"github.com/controlplaneio-fluxcd/flux-operator":   {Dir: "config/crd/bases"},
+	"go.universe.tf/metallb":                           {Dir: "config/crd/bases"},
+	"github.com/mariadb-operator/mariadb-operator/v26": {Dir: "config/crd/bases"},
+	// kure's own copy of the VictoriaMetrics operator's types, read from the
+	// main module: its CRDs are the release's, pinned beside the copy. One
+	// directory per module, so a second family copied into kure would need
+	// this table keyed by import path instead.
+	"github.com/go-kure/kure":                           {Dir: "pkg/kubernetes/victoriametrics/api/v1beta1/crds"},
 	"sigs.k8s.io/gateway-api":                           {Dir: "config/crd/standard"},
 	"github.com/fluxcd/helm-controller/api":             {Bundle: true},
 	"github.com/fluxcd/image-automation-controller/api": {Bundle: true},

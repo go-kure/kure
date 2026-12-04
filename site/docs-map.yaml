@@ -88,6 +88,10 @@ packages:
     readme: pkg/kubernetes/mariadb/README.md
     guides: [guides/library-usage]
     mount: {target: api-reference/mariadb-builders.md, title: MariaDB Builders, weight: 108, group: Resource Operations, desc: "MariaDB operator CRD constructors (MariaDB, backups, restores, SQL objects)"}
+  - path: pkg/kubernetes/victoriametrics
+    readme: pkg/kubernetes/victoriametrics/README.md
+    guides: [guides/library-usage]
+    mount: {target: api-reference/victoriametrics-builders.md, title: VictoriaMetrics Builders, weight: 109, group: Resource Operations, desc: "VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert)"}
 
   # ─── Utilities ───
   - path: pkg/errors
@@ -140,6 +144,10 @@ packages:
     readme: pkg/kubernetes/README.md
     mounted: false
     reason: "Internal walk over the pinned API types recording gated and deprecated fields; documented on the Kubernetes Builders page."
+  - path: pkg/kubernetes/victoriametrics/api/v1beta1
+    readme: pkg/kubernetes/victoriametrics/api/v1beta1/README.md
+    mounted: false
+    reason: "kure's copy of the VictoriaMetrics operator's v1beta1 types; the README records what is copied and how the copy is held to the operator's CRDs, and the VictoriaMetrics Builders page introduces it."
 
 # Non-package docs mounted into the site. Not gated by code changes.
 extra_mounts:

@@ -100,6 +100,18 @@ func TestRejectsTheLocalRedirectPolicyProtocolTheCRDDoesNotAllow(t *testing.T) {
 	}
 }
 
+// The VictoriaMetrics kinds come from kure's own module; their schema is the
+// operator's CRD pinned beside the copied types, and it is read, not skipped.
+func TestRejectsAVMSingleLogLevelTheCRDDoesNotAllow(t *testing.T) {
+	findings, _, err := validateYAML([]byte("apiVersion: operator.victoriametrics.com/v1beta1\nkind: VMSingle\nmetadata:\n  name: metrics\n  namespace: monitoring\nspec:\n  logLevel: DEBUG\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != 1 || !strings.Contains(format(findings), "spec.logLevel") {
+		t.Fatalf("want one finding naming spec.logLevel, got:\n%s", format(findings))
+	}
+}
+
 func fixture(t *testing.T, name string) []finding {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", name))

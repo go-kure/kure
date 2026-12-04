@@ -35,7 +35,7 @@ upstream type. The rules, and what they mean for a caller, are the
   from the pinned upstream modules, so the [kinds table](docs/api-tables.md) states it and this
   page does not
 - CRD builders for cert-manager, Cilium, CloudNativePG, External Secrets, the MariaDB operator,
-  MetalLB, Prometheus Operator and VolSync
+  MetalLB, Prometheus Operator, VictoriaMetrics and VolSync
 - Generated kinds, scope and field-maturity tables derived from the upstream modules this build
   pins, so "what does kure support" is answered from the pins rather than from prose
 

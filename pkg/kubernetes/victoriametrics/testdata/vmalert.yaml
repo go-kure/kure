@@ -1,0 +1,15 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlert
+metadata:
+  name: alert
+  namespace: monitoring
+spec:
+  configReloaderResources: {}
+  datasource:
+    url: http://vmsingle-metrics.monitoring.svc:8428
+  evaluationInterval: 1m
+  image: {}
+  notifier:
+    url: http://alertmanager.monitoring.svc:9093
+  resources: {}
+  selectAllByDefault: true

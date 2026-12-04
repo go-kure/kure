@@ -611,7 +611,11 @@ an API bump removed it. Each kind row names the module and version it was read f
 and `ScopeSource` names what stated the scope — `ScopeSourceMarker`,
 `ScopeSourceShippedCRD` or `ScopeSourceBuiltin` — so any row is traceable to a pin,
 and a caller can tell a built-in kind from a custom resource without keeping a list
-of its own. `pkg/manifest`'s `IsNamespacedBuiltinKind` is exactly that: a scope
+of its own. The one exception to "a pin" is a kind whose Go type kure holds itself
+(the VictoriaMetrics kinds, `pkg/kubernetes/victoriametrics/api/v1beta1`): its row
+names the module `github.com/go-kure/kure` with an empty `ModuleVersion`, the site
+page prints the module alone, and the upstream release the type was copied from is
+named in that package's README and held by its CRD test. `pkg/manifest`'s `IsNamespacedBuiltinKind` is exactly that: a scope
 answer restricted to `ScopeSourceBuiltin`.
 
 The tables themselves are unexported, and `Kinds()` and `FieldMaturities()` hand back
@@ -696,7 +700,9 @@ tree, every path it names resolves too, and what each Flux Kustomization applies
 with the reason. Schema-backed kinds are the ones whose module ships its definitions
 (cert-manager, cilium, cloudnative-pg, plugin-barman-cloud, flux-operator,
 gateway-api, mariadb-operator, metallb, volsync) or whose definitions the vendored Flux install bundle
-carries (`internal/gotk`). Uncovered kinds have no
+carries (`internal/gotk`), and the VictoriaMetrics kinds, whose Go types kure holds
+itself: their definitions are the operator release's CRDs pinned beside that copy
+(`pkg/kubernetes/victoriametrics/api/v1beta1/crds`), listed under kure's own module. Uncovered kinds have no
 definition to hold them to — the built-in kinds of `k8s.io/api`,
 `k8s.io/apiextensions-apiserver` and `k8s.io/kube-aggregator`, whose validation the
 apiserver implements in Go,
@@ -1035,6 +1041,7 @@ literal, `resource.ParseQuantity` when the text comes from configuration.
 - [mariadb](/api-reference/mariadb-builders/) - MariaDB operator constructors (all of `k8s.mariadb.com/v1alpha1` but MaxScale)
 - [metallb](/api-reference/metallb-builders/) - MetalLB constructors
 - [prometheus](/api-reference/prometheus-builders/) - Prometheus Operator constructors
+- [victoriametrics](/api-reference/victoriametrics-builders/) - VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert)
 - [volsync](/api-reference/volsync-builders/) - VolSync constructors
 - [Compatibility matrix](/api-reference/compatibility/) - the dependency versions these builders are pinned to
 - [Kinds and field maturity](/api-reference/api-tables/) - the generated table of every registered kind
