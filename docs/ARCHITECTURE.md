@@ -602,7 +602,10 @@ feature-gated or deprecated are not maintained by hand. `pkg/kubernetes/internal
 upstream module sources — the `+kubebuilder:resource` markers a CRD family ships, the
 `CustomResourceDefinition` manifests in the module, and the doc comments on the API types — and the
 generator writes `zz_generated_tables.go` and `docs/api-tables.{json,md}` from what it found. Every
-row names the module and version it was read from.
+row names the module and version it was read from, except a kind whose Go type kure holds itself
+(the VictoriaMetrics kinds): its row names kure's own module, `github.com/go-kure/kure`, with an
+empty version, and the operator release the type was copied from is named in the README of
+`pkg/kubernetes/victoriametrics/api/v1beta1`.
 
 Two consequences worth stating. A dependency bump changes the tables, so `scripts/gen-builders.sh
 check` fails in CI until the regenerated files are committed; Renovate runs the generator itself

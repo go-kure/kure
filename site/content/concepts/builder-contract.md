@@ -131,8 +131,9 @@ completeness claim to wait on.
 ## Reading the maturity table
 
 [Supported kinds and field maturity](/api-reference/api-tables/) is generated from the upstream
-modules this build pins, and every row names the module and version it was read from. It has two
-tables.
+modules this build pins, and every row names the module and version it was read from; a kind whose
+Go type kure holds itself (the VictoriaMetrics kinds) names kure's own module with no version. It has
+two tables.
 
 **Kinds** answers "does kure know this kind, and is it namespaced?" The `Scope from` column says
 what settled the scope — the kind's own `+kubebuilder:resource` marker, the
