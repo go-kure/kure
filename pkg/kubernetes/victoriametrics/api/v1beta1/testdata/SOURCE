@@ -1,0 +1,10 @@
+# The CRDs pinned beside launcher's copy of the VictoriaMetrics operator's types.
+# Each file is one document of the operator's release asset crd.yaml at v0.76.0
+# (https://github.com/VictoriaMetrics/operator/releases/download/v0.76.0/crd.yaml,
+# sha256 9362fcf82df73584aa6d97651090be324475345e8e48495eedf810557f00af84), split with yq
+# as the README of the package shows. TestCRDFilesArePinned holds each file to its sha256.
+# The tag is lightweight, so its id is the commit it names.
+tag v0.76.0 459199b62bd78c30a8bda6d826ca98a07b4cc25a
+file vmagents.crd.yaml 9bba8b4aef8b5b65f59ed7d7a8abd9b6bf199a32
+file vmalerts.crd.yaml d686e0167f07fbbe6262df6b163eb8974e95fdad
+file vmsingles.crd.yaml 95e99fc9fd2ae8b1d0415d0da4639b535e3e7b10
