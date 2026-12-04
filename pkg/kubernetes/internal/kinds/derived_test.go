@@ -15,12 +15,12 @@ import (
 // used to answer for.
 //
 // A kind registered at two versions counts twice: the metallb.io BGPPeer is 2
-// of the 155 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
+// of the 158 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
 // Alert and Provider (v1 and v1beta3).
 const (
-	wantKinds      = 155
+	wantKinds      = 158
 	wantCluster    = 42
-	wantNamespaced = 113
+	wantNamespaced = 116
 )
 
 func TestBaselineCounts(t *testing.T) {
@@ -190,16 +190,26 @@ func TestUnmarkedKindsSkipsAKindMissingFromTheSource(t *testing.T) {
 }
 
 // Every kind's module and version must be resolved, or the kinds table would
-// carry blank provenance columns.
+// carry blank provenance columns. The one empty version allowed is kure's own
+// module's, for a kind whose type kure holds itself; any other module with no
+// version is a load that lost its pin.
 func TestDerivedScopesCarryModuleProvenance(t *testing.T) {
 	all, types := loadRegistered(t)
 	derived, err := DeriveScopes(all, types)
 	if err != nil {
 		t.Fatal(err)
 	}
+	mainModule := 0
 	for _, d := range derived {
+		if d.Module == MainModule && d.Version == "" {
+			mainModule++
+			continue
+		}
 		if d.Module == "" || d.Version == "" {
 			t.Errorf("%s: module/version = %q/%q, want both set", d.Key, d.Module, d.Version)
 		}
+	}
+	if mainModule != 3 {
+		t.Errorf("%d kinds come from kure's own module, want 3 (VMSingle, VMAgent, VMAlert)", mainModule)
 	}
 }

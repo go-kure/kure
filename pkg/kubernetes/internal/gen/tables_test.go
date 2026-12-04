@@ -74,7 +74,8 @@ func TestDeriveTablesCoversEveryRegisteredKind(t *testing.T) {
 		if row.Namespaced != k.Namespaced {
 			t.Errorf("%s: row says namespaced=%v, the scheme says %v", k.GVK, row.Namespaced, k.Namespaced)
 		}
-		if row.Module == "" || row.ModuleVersion == "" {
+		// kure's own module has no version; every other row names a pin.
+		if row.Module == "" || (row.ModuleVersion == "" && row.Module != kinds.MainModule) {
 			t.Errorf("%s: row names no module (%q@%q)", k.GVK, row.Module, row.ModuleVersion)
 		}
 		switch row.ScopeSource {

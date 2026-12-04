@@ -48,6 +48,11 @@ type Kind struct {
 // Key returns the group/kind key the scope lookups are indexed by ("apps/Deployment", "/Pod").
 func (k Kind) Key() string { return k.GVK.Group + "/" + k.GVK.Kind }
 
+// MainModule is kure's own module. A kind whose Go type kure holds itself (the
+// VictoriaMetrics kinds) is read from it, and the main module has no version, so
+// its provenance is this module with an empty version, the one row without a pin.
+const MainModule = "github.com/go-kure/kure"
+
 // packageRoutes maps upstream import-path prefixes to the kure package that
 // hosts the generated wrappers for their kinds.
 var packageRoutes = []struct{ prefix, pkg string }{
