@@ -128,6 +128,11 @@ which apply to kure alone: a module that requires kure resolves the version mini
 selection picks unless it carries the same directives (`docs/dependency-updates.md`,
 "Kustomize").
 
+A new entry can start at a single minor. The `mariadb-operator` range is `26.10`, the minor
+kure pins, because no other release has been checked against the YAML kure generates. `Min`
+and `Max` are then the same version, and the range widens like any other, through
+`sync-versions.sh widen`, once a later release has been assessed.
+
 ## Regenerating
 
 Never edit `versions_gen.go` by hand:
