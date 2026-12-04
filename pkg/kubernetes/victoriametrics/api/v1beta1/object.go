@@ -12,7 +12,11 @@ const GroupVersion = "operator.victoriametrics.com/v1beta1"
 
 // VMSingle is the object of the operator's VMSingle kind: its identity, its
 // metadata and the spec. The operator's own type carries a status too, which
-// launcher never writes.
+// a caller never writes.
+//
+// The scope marker is the operator's own, as kure's generator reads it.
+//
+// +kubebuilder:resource:path=vmsingles,scope=Namespaced
 type VMSingle struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
@@ -37,6 +41,8 @@ func (in *VMSingleSpec) DeepCopySpec() *VMSingleSpec {
 }
 
 // VMAgent is the object of the operator's VMAgent kind, as VMSingle is.
+//
+// +kubebuilder:resource:path=vmagents,scope=Namespaced
 type VMAgent struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
@@ -60,6 +66,8 @@ func (in *VMAgentSpec) DeepCopySpec() *VMAgentSpec {
 }
 
 // VMAlert is the object of the operator's VMAlert kind, as VMSingle is.
+//
+// +kubebuilder:resource:path=vmalerts,scope=Namespaced
 type VMAlert struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

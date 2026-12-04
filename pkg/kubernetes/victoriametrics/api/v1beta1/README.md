@@ -1,16 +1,16 @@
 # VictoriaMetrics operator types
 
-Package `v1beta1` (internal to `pkg/oam`) holds launcher's copy of the spec types of the
-VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that the `vm-*` kind
-components decode into (go-kure/launcher#1820). Today it carries `VMSingleSpec`, `VMAgentSpec`
-and `VMAlertSpec` and everything those types reach, from operator v0.76.0 (Apache-2.0, as this
-repository).
+Package `v1beta1` holds kure's copy of the spec types of the VictoriaMetrics operator's
+`operator.victoriametrics.com/v1beta1` kinds that start pods: `VMSingle`, `VMAgent` and
+`VMAlert`, with everything their specs reach, from operator v0.76.0 (Apache-2.0, as this
+repository). `AddToScheme` (`register.go`) registers the three kinds; kure's scheme calls it,
+and the constructors are in the parent package, `pkg/kubernetes/victoriametrics`.
 
-launcher does not import the operator's API module. Adding it to `go.mod` adds 25 modules and
-316 compiled packages to the build, measured against the module graph and `./...` of launcher
-at the time: the VictoriaMetrics monorepo, the AWS SDK, OpenTelemetry exporters, a Kafka
-client. The module also carries no defaulting code. So the types are copied, and a test keeps
-the copy true.
+kure does not import the operator's API module. Adding it to `go.mod` adds 25 modules and 316
+compiled packages to a build, as measured on go-kure/launcher's module graph when that copy was
+made: the VictoriaMetrics monorepo, the AWS SDK, OpenTelemetry exporters, a Kafka client. The
+module also carries no defaulting code. So the types are copied, and a test keeps the copy
+true. The copy imports nothing kure does not already require.
 
 ## What is copied, and what is not
 
@@ -22,34 +22,39 @@ the copy true.
   refuses one); `StringOrArray`'s returns on a null, which reads as absent, where the operator's
   panics; `BytesString`'s returns on a null, where the operator's writes `"0"`. Doc comments,
   validation and defaulting methods, status, and fields tagged `json:"-"` are left out.
-- The operator's predicates the build reads (`reloader.go`): whether it starts a config reloader
-  (`HasConfigReloader`) and whether it creates a ClusterRole (`CreatesClusterRBAC`), on the spec.
-- The types of Kubernetes (`corev1`, `metav1`, `networkingv1`) are the ones launcher already
+- The operator's predicates on the spec (`reloader.go`): whether it starts a config reloader
+  (`HasConfigReloader`) and whether it creates a ClusterRole (`CreatesClusterRBAC`).
+- The types of Kubernetes (`corev1`, `metav1`, `networkingv1`) are the ones kure already
   imports, not copies.
-- `Image.Reference` (`image.go`) is the operator's, because the registry and image-level
-  checks must read the string the kubelet will pull.
+- `Image.Reference` (`image.go`) is the operator's, because a check of the registry or the image
+  must read the string the kubelet will pull.
 - `EmbeddedVPA` (`vpa.go`) is held as opaque JSON: its fields are the VerticalPodAutoscaler
-  API, which launcher does not link.
+  API, which kure does not link.
 - `VMSingle`, `VMAgent` and `VMAlert` (`object.go`) are the objects: identity, metadata and
-  spec, with a JSON deep copy because the generated ones are not copied.
+  spec, with a JSON deep copy because the generated ones are not copied. Each carries the
+  operator's `+kubebuilder:resource` marker, which is where kure's generator reads its scope.
+  There are no list types and no status.
 
 ## What keeps the copy true
 
-`TestTypesMatchCRD` reads each kind's CRD from `testdata/`, one document of the release's
+`TestTypesMatchCRD` reads each kind's CRD from `crds/`, one document of the release's
 `crd.yaml` split with `yq` and pinned by digest (`TestCRDFilesArePinned`), and holds the
 json paths of the spec type to the property paths of the CRD in both directions, with the
 same JSON kind at each. The CRD leaves some nodes open (it preserves unknown fields and lists
 none below): the test states them per kind, so one the CRD opens or closes at a version bump
-fails it.
+fails it. The same CRD files back kure's schema validation of built objects in tests
+(`internal/kuretest`); they sit in `crds/` and not `testdata/` because kure's CRD reader skips
+a `testdata` directory.
 
 To add a kind, extract the closure of its spec type from the operator's source (the closure of
-the types, the JSON methods, no comments), add its CRD file and digest to the table in
-`crd_test.go`, and fix what the test names. To move to another release, take that release's
-`crd.yaml` (its digest is on the release page), split the files again, copy the types again, and
-repeat the audit of the operator's defaulting code for every kind.
+the types, the JSON methods, no comments), add its object to `object.go` and `register.go`, its
+CRD file and digest to the table in `crd_test.go` and to `crds/SOURCE`, and fix what the test
+names. To move to another release, take that release's `crd.yaml` (its digest is on the release
+page), split the files again, copy the types again, and repeat the audit of the operator's
+defaulting code for every kind.
 
 ```sh
-yq 'select(.metadata.name == "vmsingles.operator.victoriametrics.com")' crd.yaml > testdata/vmsingles.crd.yaml
+yq 'select(.metadata.name == "vmsingles.operator.victoriametrics.com")' crd.yaml > crds/vmsingles.crd.yaml
 ```
 
 The release is `https://github.com/VictoriaMetrics/operator/releases/download/v0.76.0/crd.yaml`
