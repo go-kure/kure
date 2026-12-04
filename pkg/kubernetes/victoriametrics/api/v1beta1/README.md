@@ -20,7 +20,9 @@ true. The copy imports nothing kure does not already require.
   change: it refuses an unknown key, where the operator's drops it, because `encoding/json` applies
   the strict decoder of the caller to no type that has its own method (`TLSConfig`'s already
   refuses one); `StringOrArray`'s returns on a null, which reads as absent, where the operator's
-  panics; `BytesString`'s returns on a null, where the operator's writes `"0"`. Doc comments,
+  panics; `BytesString`'s returns on a null, where the operator's writes `"0"`, and its `MarshalJSON`
+writes `null` for an empty value, where the operator's returns no bytes, which `encoding/json`
+refuses (a set pointer to `""` broke the encoding of the whole object). Doc comments,
   validation and defaulting methods, status, and fields tagged `json:"-"` are left out.
 - The operator's predicates on the spec (`reloader.go`): whether it starts a config reloader
   (`HasConfigReloader`) and whether it creates a ClusterRole (`CreatesClusterRBAC`).

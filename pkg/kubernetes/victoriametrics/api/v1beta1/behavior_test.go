@@ -56,7 +56,7 @@ func TestBytesStringUnmarshal(t *testing.T) {
 
 func TestBytesStringMarshal(t *testing.T) {
 	for in, want := range map[BytesString]string{
-		"":       "",
+		"":       "null",
 		"1024":   "1024",
 		"512MiB": `"512MiB"`,
 	} {
@@ -68,8 +68,37 @@ func TestBytesStringMarshal(t *testing.T) {
 			t.Errorf("MarshalJSON(%q) = %s, want %s", in, got, want)
 		}
 	}
-	if got, err := (*BytesString)(nil).MarshalJSON(); err != nil || got != nil {
-		t.Errorf("a nil marshals to %s, %v; want nothing", got, err)
+	if got, err := (*BytesString)(nil).MarshalJSON(); err != nil || string(got) != "null" {
+		t.Errorf("a nil marshals to %s, %v; want null", got, err)
+	}
+}
+
+// TestBytesStringEmptyInAStruct: a non-nil *BytesString pointing at "" must not
+// break the encoding of the object around it. The operator's method returns no
+// bytes there, which encoding/json refuses; the copy writes null, which its own
+// UnmarshalJSON reads back as absent.
+func TestBytesStringEmptyInAStruct(t *testing.T) {
+	in := VMAgentRemoteWriteSettings{MaxDiskUsagePerURL: ptr.To(BytesString(""))}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if string(raw) != `{"maxDiskUsagePerURL":null}` {
+		t.Errorf("marshal = %s, want {\"maxDiskUsagePerURL\":null}", raw)
+	}
+	var back VMAgentRemoteWriteSettings
+	if err := json.Unmarshal(raw, &back); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if back.MaxDiskUsagePerURL != nil && *back.MaxDiskUsagePerURL != "" {
+		t.Errorf("round trip = %q, want absent", *back.MaxDiskUsagePerURL)
+	}
+	again, err := json.Marshal(back)
+	if err != nil {
+		t.Fatalf("marshal again: %v", err)
+	}
+	if string(again) != "{}" {
+		t.Errorf("marshal after the round trip = %s, want {}", again)
 	}
 }
 
