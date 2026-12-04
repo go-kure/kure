@@ -3,7 +3,8 @@
 // constructor generator (internal/gen) and the identity test read, so the two
 // can never disagree about which kinds exist.
 //
-// Every scope is derived from the pinned upstream module sources — the
+// Every scope is derived from the pinned upstream module sources (or, for a
+// type kure holds itself, from that copy's own source in kure's module) — the
 // +kubebuilder:resource markers, the CustomResourceDefinitions the modules
 // ship, and, for the built-in modules whose scope the API server rather than a
 // generator defines, the explicit set in scope.go. Nothing here is a default:
@@ -86,7 +87,7 @@ var memo struct {
 
 // Registered returns every object kind in the scheme, sorted by package, kind,
 // group and version, each with its scope derived from the pinned upstream
-// sources. A kind is an object when its pointer type implements client.Object
+// sources, or from kure's own source for a type kure holds itself. A kind is an object when its pointer type implements client.Object
 // and not client.ObjectList; apimachinery's meta types are excluded.
 //
 // The result is memoized, and each caller gets its own copy of the slice: a
