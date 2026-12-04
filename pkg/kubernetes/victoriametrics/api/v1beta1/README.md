@@ -6,11 +6,10 @@ Package `v1beta1` holds kure's copy of the spec types of the VictoriaMetrics ope
 repository). `AddToScheme` (`register.go`) registers the three kinds; kure's scheme calls it,
 and the constructors are in the parent package, `pkg/kubernetes/victoriametrics`.
 
-kure does not import the operator's API module. Adding it to `go.mod` adds 25 modules and 316
-compiled packages to a build, as measured on go-kure/launcher's module graph when that copy was
-made: the VictoriaMetrics monorepo, the AWS SDK, OpenTelemetry exporters, a Kafka client. The
-module also carries no defaulting code. So the types are copied, and a test keeps the copy
-true. The copy imports nothing kure does not already require.
+kure does not import the operator's API module: it pulls the whole VictoriaMetrics tree, with
+the dependencies that tree needs, into the build of every consumer of kure. The module also
+carries no defaulting code. So the types are copied, and a test keeps the copy true. The copy
+imports nothing kure does not already require.
 
 ## What is copied, and what is not
 
@@ -33,9 +32,11 @@ refuses (a set pointer to `""` broke the encoding of the whole object). Doc comm
 - `EmbeddedVPA` (`vpa.go`) is held as opaque JSON: its fields are the VerticalPodAutoscaler
   API, which kure does not link.
 - `VMSingle`, `VMAgent` and `VMAlert` (`object.go`) are the objects: identity, metadata and
-  spec, with a JSON deep copy because the generated ones are not copied. Each carries the
-  operator's `+kubebuilder:resource` marker, which is where kure's generator reads its scope.
-  There are no list types and no status.
+  spec. Each carries the operator's `+kubebuilder:resource` marker, which is where kure's
+  generator reads its scope. There are no list types and no status.
+- The operator's `DeepCopyInto` and `DeepCopy` functions of every copied type (`deepcopy.go`),
+  from its `zz_generated.deepcopy.go`, trimmed to these types. A copy is structural: it keeps
+  every field as it is and runs none of the decoders above.
 
 ## What keeps the copy true
 
@@ -51,9 +52,11 @@ a `testdata` directory.
 To add a kind, extract the closure of its spec type from the operator's source (the closure of
 the types, the JSON methods, no comments), add its object to `object.go` and `register.go`, its
 CRD file and digest to the table in `crd_test.go` and to `crds/SOURCE`, and fix what the test
-names. To move to another release, take that release's `crd.yaml` (its digest is on the release
-page), split the files again, copy the types again, and repeat the audit of the operator's
-defaulting code for every kind.
+names; copy the operator's deep-copy functions of the new types into `deepcopy.go` and add the
+types to `copiedTypes` in `deepcopy_all_test.go`, which fails on a field a copy misses or shares.
+To move to another release, take that release's `crd.yaml` (its digest is on the release
+page), split the files again, copy the types and their deep-copy functions again, and repeat the
+audit of the operator's defaulting code for every kind.
 
 ```sh
 yq 'select(.metadata.name == "vmsingles.operator.victoriametrics.com")' crd.yaml > crds/vmsingles.crd.yaml
