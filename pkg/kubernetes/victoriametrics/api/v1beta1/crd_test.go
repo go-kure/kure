@@ -216,8 +216,9 @@ func typeNodes(root reflect.Type) map[string]node {
 				walk(f.Type, join(path, name), seen)
 			}
 		case reflect.Slice, reflect.Array:
-			// A []byte is one base64 string in JSON (goKind), so nothing lies below it.
-			if rt.Elem().Kind() == reflect.Uint8 {
+			// A []byte is one base64 string in JSON (goKind), so nothing lies below
+			// it. A [N]byte is an array of numbers, and is walked like any array.
+			if rt.Kind() == reflect.Slice && rt.Elem().Kind() == reflect.Uint8 {
 				return
 			}
 			walk(rt.Elem(), path+"[]", seen)
@@ -283,7 +284,8 @@ func goKind(rt reflect.Type) string {
 	case reflect.Struct, reflect.Map:
 		return "object"
 	case reflect.Slice, reflect.Array:
-		if rt.Elem().Kind() == reflect.Uint8 {
+		// encoding/json writes a []byte as a base64 string and a [N]byte as an array.
+		if rt.Kind() == reflect.Slice && rt.Elem().Kind() == reflect.Uint8 {
 			return "string"
 		}
 		return "array"

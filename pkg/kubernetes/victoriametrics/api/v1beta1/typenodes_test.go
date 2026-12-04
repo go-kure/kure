@@ -23,3 +23,21 @@ func TestTypeNodesTreatsBytesAsALeaf(t *testing.T) {
 		t.Errorf("typeNodes = %v, want %v", got, want)
 	}
 }
+
+// TestTypeNodesWalksAByteArray: only a byte slice is a string in JSON;
+// encoding/json writes a [N]byte as an array of numbers, so the reading of a
+// type must record it as an array with integer elements, or a field changed
+// from []byte to [N]byte would read the same and hide the schema difference.
+func TestTypeNodesWalksAByteArray(t *testing.T) {
+	type withArray struct {
+		Sum [2]byte `json:"sum"`
+	}
+	got := typeNodes(reflect.TypeFor[withArray]())
+	want := map[string]node{
+		"sum":   {kind: "array"},
+		"sum[]": {kind: "integer"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("typeNodes = %v, want %v", got, want)
+	}
+}
