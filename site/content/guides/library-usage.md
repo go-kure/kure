@@ -303,7 +303,11 @@ fmt.Println(namespaced, known)
 <!-- doc-example:end -->
 
 The row also carries `k.ModuleVersion`, the pinned version of that module; the example leaves it
-out of what it prints because it changes with every dependency bump.
+out of what it prints because it changes with every dependency bump. One kind of row has no pin:
+a kind whose Go type kure holds itself (the VictoriaMetrics kinds of
+`pkg/kubernetes/victoriametrics`) names the module `github.com/go-kure/kure` with an empty
+`ModuleVersion`, and the operator release its types were copied from is named in the README of
+`pkg/kubernetes/victoriametrics/api/v1beta1`.
 
 The two answer deliberately different questions. `KindFor` returns the row for one
 exact `group/version/kind`, because `GoType`, `ImportPath` and `ModuleVersion` are
