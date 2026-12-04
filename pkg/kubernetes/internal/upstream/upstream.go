@@ -27,7 +27,7 @@ type Type struct {
 	Name       string
 	Doc        string // the type's doc comment, marker lines included
 	Module     string // module path, "" for the standard library
-	Version    string // pinned module version
+	Version    string // pinned module version; "" for the main module (kure's own)
 	// ModuleDir is the module's directory in the module cache, "" when the
 	// loader reported none. It is what lets a caller read the artifacts a
 	// module ships alongside its Go source — the generated CRDs, in

@@ -487,7 +487,8 @@ the ones whose prose mentions the words about something else — claim nothing.
 
 ## 9. Where scope and maturity come from
 
-Both are derived from the pinned upstream module sources, not kept by hand beside
+Both are derived from the pinned upstream module sources (and, for the types kure
+holds itself, from that copy's own source and pinned CRDs), not kept by hand beside
 them. Five internal packages do it — four under `pkg/kubernetes/internal`, one at the
 module root — and none of them is part of the public API:
 

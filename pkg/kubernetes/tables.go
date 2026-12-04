@@ -4,7 +4,8 @@ import "strings"
 
 // KindInfo describes one object kind registered in [Scheme]: its group,
 // version and kind, the Go type that implements it, and the pinned module that
-// type came from.
+// type came from (kure's own module, with no version, for a type kure holds
+// itself).
 //
 // The values live in zz_generated_tables.go, derived from the registered
 // scheme and the upstream +kubebuilder:resource markers. They are plain
@@ -91,7 +92,8 @@ type FieldMaturity struct {
 }
 
 // Kinds returns every object kind registered in the scheme, with the pinned
-// module its Go type came from and the scope derived from that module.
+// module its Go type came from (kure's own module, with no version, for a type
+// kure holds itself) and the scope derived from that module.
 //
 // The returned slice is a copy. The table it comes from is process-global and is
 // read on every lookup, including the ones [github.com/go-kure/kure/pkg/manifest]

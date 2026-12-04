@@ -23,7 +23,8 @@ model above it carries the opinions.
   under a contract that is asserted by tests rather than described by convention
   ([Kubernetes Builders](/api-reference/kubernetes-builders/) is normative)
 - **Derived, not hand-kept**: Which kinds exist, their scope, and which of their fields are
-  feature-gated or deprecated are all read out of the pinned upstream modules
+  feature-gated or deprecated are all read out of the pinned upstream modules (or, for the few
+  types kure holds itself, out of that copy and its pinned CRDs)
 - **GitOps Agnostic**: Support for multiple GitOps tools through pluggable workflows
 - **Declarative Patching**: JSONPath-based patching system with structure preservation *(moved to go-kure/launcher)*
 
@@ -525,7 +526,8 @@ pkg/kubernetes/
 ```
 
 The `internal/` tree is where derivation lives: it reads the pinned upstream module sources and
-their `CustomResourceDefinition` manifests, and the generator writes both the wrappers and the
+their `CustomResourceDefinition` manifests (and, for the types kure holds itself, that copy's own
+source in kure's module), and the generator writes both the wrappers and the
 tables from what it finds. Nothing under `internal/` is importable by a consumer.
 
 ### Three classes of sugar, and one test that enforces them

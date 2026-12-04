@@ -278,7 +278,8 @@ See the [IO reference](/api-reference/io) for all output formats and stripping o
 ## Asking What Kure Knows About a Kind
 
 Every kind kure registers is described in a table generated from the pinned upstream
-module sources — its scope, the module and version it came from, and the fields
+module sources (and from the types kure holds itself) — its scope, the module and version it
+came from, and the fields
 upstream documents as gated, alpha, beta or deprecated. The lookups are in
 `pkg/kubernetes`, and they answer from that table rather than from a hand-kept list.
 
