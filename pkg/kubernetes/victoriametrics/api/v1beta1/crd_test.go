@@ -21,13 +21,13 @@ import (
 
 // operatorRelease is the release the types and the CRD files were taken from, and
 // releaseCRDDigest the digest of its crd.yaml, which the release lists. Each file
-// in testdata/ is one document of it, split with yq (see the README).
+// in crds/ is one document of it, split with yq (see the README).
 const (
 	operatorRelease  = "v0.76.0"
 	releaseCRDDigest = "9362fcf82df73584aa6d97651090be324475345e8e48495eedf810557f00af84"
 )
 
-// crdKinds lists each kind the package carries: the CRD file in testdata, its
+// crdKinds lists each kind the package carries: the CRD file in crds, its
 // digest (of the split file), the served version and the spec type.
 var crdKinds = []struct {
 	kind    string
@@ -110,7 +110,7 @@ func kindsAgree(a, b string) bool {
 // crdNodes reads the paths under spec of the named version of a CRD document.
 func crdNodes(t *testing.T, file, version string) map[string]node {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", file))
+	data, err := os.ReadFile(filepath.Join("crds", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,11 +376,11 @@ func TestTypesMatchCRD(t *testing.T) {
 	}
 }
 
-// TestCRDFilesArePinned holds each file in testdata to the digest the table
+// TestCRDFilesArePinned holds each file in crds to the digest the table
 // states, so a CRD cannot move without the table moving with it.
 func TestCRDFilesArePinned(t *testing.T) {
 	for _, k := range crdKinds {
-		data, err := os.ReadFile(filepath.Join("testdata", k.file))
+		data, err := os.ReadFile(filepath.Join("crds", k.file))
 		if err != nil {
 			t.Fatal(err)
 		}

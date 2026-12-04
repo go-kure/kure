@@ -1,4 +1,4 @@
-# The CRDs pinned beside launcher's copy of the VictoriaMetrics operator's types.
+# The CRDs pinned beside kure's copy of the VictoriaMetrics operator's types.
 # Each file is one document of the operator's release asset crd.yaml at v0.76.0
 # (https://github.com/VictoriaMetrics/operator/releases/download/v0.76.0/crd.yaml,
 # sha256 9362fcf82df73584aa6d97651090be324475345e8e48495eedf810557f00af84), split with yq

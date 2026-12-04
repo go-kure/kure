@@ -1,19 +1,19 @@
 // Package v1beta1 holds the Go types of the VictoriaMetrics operator's
-// operator.victoriametrics.com/v1beta1 kinds that launcher builds as components
-// (go-kure/launcher#1820), copied from github.com/VictoriaMetrics/operator/api
-// v0.76.0 (Apache-2.0, as this repository).
+// operator.victoriametrics.com/v1beta1 kinds that start pods and that kure
+// registers in its scheme: VMSingle, VMAgent and VMAlert. They are copied from
+// github.com/VictoriaMetrics/operator/api v0.76.0 (Apache-2.0, as this
+// repository).
 //
-// launcher does not import that module: it pulls the whole VictoriaMetrics
-// tree into go.mod (see pkg/oam/builtin/traits/monitoring.go). What is copied is
-// the closure of each kind's spec type: the types, their json tags and the
-// UnmarshalJSON and MarshalJSON methods that change how a value reads. Doc
-// comments, validation methods, defaulting, status and fields tagged `json:"-"`
-// are left out. The types of Kubernetes (corev1, metav1, networkingv1) are the
-// ones launcher already imports.
+// kure does not import that module: it pulls the whole VictoriaMetrics tree
+// into go.mod. What is copied is the closure of each kind's spec type: the
+// types, their json tags and the UnmarshalJSON and MarshalJSON methods that
+// change how a value reads. Doc comments, validation methods, defaulting, status
+// and fields tagged `json:"-"` are left out. The types of Kubernetes (corev1,
+// metav1, networkingv1) are the ones kure already imports.
 //
 // What keeps the copy true to the operator is TestTypesMatchCRD: for each kind
 // the json paths of these types and the property paths of the CRD in
-// testdata/, split from the release's crd.yaml and pinned by digest, must be
+// crds/, split from the release's crd.yaml and pinned by digest, must be
 // the same set, with the same JSON kind at every path. A field the operator
 // adds, drops or retypes fails that test at a version bump.
 //
@@ -22,12 +22,16 @@
 // json.Unmarshal and drops a misspelt one: encoding/json applies the strict
 // decoder of the caller to no type that has its own UnmarshalJSON, so without this
 // a typo in a relabel rule would build and lose the rule. The accepted keys are the
-// same. StringOrArray.UnmarshalJSON returns on a null, which reads as absent as
-// everywhere in launcher's decode, where the operator's takes the kind of the nil
-// value it decoded and panics. BytesString.UnmarshalJSON returns on a null too,
-// where the operator's reads it as the integer 0.
+// same. StringOrArray.UnmarshalJSON returns on a null, which reads as absent,
+// where the operator's takes the kind of the nil value it decoded and panics.
+// BytesString.UnmarshalJSON returns on a null too, where the operator's reads it
+// as the integer 0.
 //
 // One type is not copied: EmbeddedVPA is held as opaque JSON (vpa.go), because
-// its fields are the VerticalPodAutoscaler API, which launcher does not link,
-// and the kind refuses a `vpa` section where the policy bounds cpu or memory.
+// its fields are the VerticalPodAutoscaler API, which kure does not link.
+//
+// The objects carry no generated deep copies: DeepCopyObject copies through the
+// JSON the type encodes (object.go). register.go adds the three kinds to a
+// scheme; the constructors are in the parent package,
+// github.com/go-kure/kure/pkg/kubernetes/victoriametrics.
 package v1beta1

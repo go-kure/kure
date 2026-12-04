@@ -16,7 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/go-kure/launcher/pkg/errors"
+	"github.com/go-kure/kure/pkg/errors"
 )
 
 // APIServerConfig mirrors the operator's type of the same name.

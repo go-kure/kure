@@ -1,7 +1,7 @@
 package v1beta1
 
 // The predicates below are the operator's at v0.76.0, on the spec instead of the
-// object, because launcher reads a spec before any object exists.
+// object, so a caller can read a spec before any object exists.
 
 // HasAnyRule reports whether the config holds an aggregation rule or names the
 // config map that does: the operator's StreamAggrConfig.HasAnyRule at v0.76.0.
@@ -28,7 +28,7 @@ func (s *VMSingleSpec) HasConfigReloader() bool {
 // ClusterRoleBinding for the VMSingle: it does where it owns the service
 // account (serviceAccountName is empty, VMSingle.IsOwnsServiceAccount) and
 // ingestOnlyMode is false (absent reads as true), and its own watch covers every
-// namespace (factory/vmsingle/vmsingle.go and rbac.go). launcher cannot see the
+// namespace (factory/vmsingle/vmsingle.go and rbac.go). A spec cannot show the
 // operator's watch, so the answer assumes the cluster-wide one.
 func (s *VMSingleSpec) CreatesClusterRBAC() bool {
 	ingestOnly := s.IngestOnlyMode == nil || *s.IngestOnlyMode
@@ -77,7 +77,7 @@ func (s *VMAgentSpec) HasConfigReloader() bool {
 // ClusterRoleBinding for the VMAgent: it does where it owns the service account
 // (serviceAccountName is empty) and ingestOnlyMode is false (absent reads as
 // false) or a remote write names a Secret, and its own watch covers every
-// namespace (factory/vmagent/vmagent.go and rbac.go). launcher cannot see the
+// namespace (factory/vmagent/vmagent.go and rbac.go). A spec cannot show the
 // operator's watch, so the answer assumes the cluster-wide one.
 func (s *VMAgentSpec) CreatesClusterRBAC() bool {
 	ingestOnly := s.IngestOnlyMode != nil && *s.IngestOnlyMode
@@ -88,7 +88,7 @@ func (s *VMAgentSpec) CreatesClusterRBAC() bool {
 // container for the VMAlert: its VMAlert.HasConfigReloader at v0.76.0, true
 // where the VMAlert is managed, that is selectAllByDefault or a rule selector or
 // a rule namespace selector is set (VMAlert.IsUnmanaged, whose other two cases,
-// deletion and a parse error of the object's spec, launcher never builds).
+// deletion and a parse error of the object's spec, a spec alone never shows).
 func (s *VMAlertSpec) HasConfigReloader() bool {
 	return s.SelectAllByDefault || s.RuleSelector != nil || s.RuleNamespaceSelector != nil
 }
