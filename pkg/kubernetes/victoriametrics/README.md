@@ -227,7 +227,7 @@ fmt.Println(vm.APIVersion, vm.Kind, vm.Spec.Reader.SamplingPeriod)
 ```
 <!-- doc-example:end -->
 
-The operator's validation of a `VMAnomaly` requires a license (`license.acceptEULA`, `key` or `keyRef`), and the operator cannot build its configuration without `configRawYaml` or `configSecret` beside `reader` and `writer`.
+The `VMAnomaly` CRD requires `reader` and `writer`, and the operator needs a configuration in `configRawYaml` or `configSecret`. Its validation also requires a license (`license.acceptEULA`, `key` or `keyRef`).
 
 <!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMEstimator -->
 ```go
@@ -250,7 +250,7 @@ The operator changes these when it reconciles an object (file and line in the op
 - `VLCluster` `vlstorage.preStopSleepSeconds` is discarded (the same file, line 782).
 - `VTCluster` `storage.preStopSleepSeconds` is discarded (the same file, line 737).
 - `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` under the same two conditions (the same file, lines 523 to 525).
-- `VMAnomaly`: the `reader`, `writer`, `monitoring` and `server` sections of the configuration in `configRawYaml` or `configSecret` are replaced by the spec's, and only the reader's `queries` are kept. The operator fills `server` and `monitoring.pull` where unset, so what the configuration says there is never used (`internal/controller/operator/factory/vmanomaly/config/config.go:179-297`; the same defaults file, lines 451 to 465). `configSecret` is read where both are set (the same `config.go`, lines 65 to 73). A `preset` starting with `ui` in the configuration ignores the spec's `reader` and `writer` (lines 201 to 232).
+- `VMAnomaly`: the `reader`, `writer`, `monitoring` and `server` sections of the configuration in `configRawYaml` or `configSecret` are replaced by the spec's, and of these only the reader's `queries` are kept. The operator fills `server` and `monitoring.pull` where unset, so what the configuration says there is never used (`internal/controller/operator/factory/vmanomaly/config/config.go:179-297`; the same defaults file, lines 451 to 465). `configSecret` is read where both are set (the same `config.go`, lines 65 to 73). Where the configuration's `preset` starts with `ui`, only `server` is still taken from the spec this way: the operator sets its own placeholder `reader`, `writer`, `schedulers` and `models` and pull monitoring on `monitoring.pull.port`, so the spec's `reader`, `writer` and `monitoring.push` and the configuration's `queries` are not used (lines 201 to 232).
 - `VMAnomaly` with `shardCount` above 0: the variables `VMANOMALY_MEMBERS_COUNT` and `VMANOMALY_MEMBER_NUM` of the `vmanomaly` container are set by the operator, whatever `extraEnvs` says (`internal/controller/operator/factory/vmanomaly/statefulset.go:123-147`).
 - `VMEstimator` without `storage` gets one (the defaults file, lines 838 to 840).
 - Every kind that starts pods: where the operator is configured with a container registry (`VM_CONTAINERREGISTRY`), an image the object names with fewer than two `/` (`image.repository`, of each cluster component too, `configReloaderImage`, `vmBackup.image.repository`) is prefixed with that registry (the same file, lines 605, 669 and 683; `internal/controller/operator/factory/build/container.go:263-279`).

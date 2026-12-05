@@ -48,11 +48,13 @@ at v0.76.0); the types carry what a caller writes, and kure applies none of them
   `true` where `requestsLoadBalancer.enabled` is set and a `serviceSpec` is given (the same file,
   lines 523 to 525).
 - `VMAnomaly`: the `reader`, `writer`, `monitoring` and `server` sections of the configuration in
-  `configRawYaml` or `configSecret` are replaced by the spec's, and only the reader's `queries` are
-  kept. The operator fills `server` and `monitoring.pull` where unset
+  `configRawYaml` or `configSecret` are replaced by the spec's, and of these only the reader's
+  `queries` are kept. The operator fills `server` and `monitoring.pull` where unset
   (`internal/controller/operator/factory/vmanomaly/config/config.go:179-297`; the defaults file,
   lines 451 to 465). `configSecret` is read where both are set (the same `config.go`, lines 65 to
-  73). A `preset` starting with `ui` ignores the spec's `reader` and `writer` (lines 201 to 232).
+  73). Where the configuration's `preset` starts with `ui`, the operator sets its own placeholder
+  `reader`, `writer`, `schedulers` and `models` and pull monitoring only, so the spec's `reader`,
+  `writer` and `monitoring.push` and the configuration's `queries` are not used (lines 201 to 232).
 - `VMAnomaly` with `shardCount` above 0: the operator sets the `vmanomaly` container's
   `VMANOMALY_MEMBERS_COUNT` and `VMANOMALY_MEMBER_NUM`, whatever `extraEnvs` says
   (`internal/controller/operator/factory/vmanomaly/statefulset.go:123-147`).
