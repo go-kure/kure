@@ -11,9 +11,9 @@ make help
 # Quick development cycle (lint, vet, short tests, tool pins, generated builders)
 make check
 
-# The local CI checks (CI also runs `make check-go-version`, enforces the coverage thresholds and
-# the rendered-site link check, and runs the forbidden-terms, action-pins, pin-impact, doc-gate and
-# Analyze Changes jobs)
+# The local CI checks (CI also runs `make check-go-version`, enforces the coverage thresholds
+# (locally: `mise run check-coverage`) and the rendered-site link check, and runs the
+# forbidden-terms, action-pins, pin-impact, doc-gate and Analyze Changes jobs)
 make ci
 ```
 
@@ -306,10 +306,12 @@ For the full dependency update process (review, bundling, version tracking), see
 - `tools` - Install development tools
 
 ### Testing
-- `test` - Run all tests
+- `test` - Run all tests, writing the coverage profile `coverage/coverage.out`
 - `test-short` - Run short tests only
 - `test-race` - Run tests with race detection
 - `test-coverage` - Run tests with coverage report
+- `check-coverage` - Check that profile against CI's thresholds (`scripts/check-coverage.sh`); runs
+  no test itself, while `mise run check-coverage` runs `test` first
 - `test-benchmark` - Run benchmark tests
 - `test-integration` - Run integration tests
 - `test-fuzz` - Fuzz target of the Makefile. It points at `./pkg/patch/...`, which no longer exists, so it fails
@@ -333,7 +335,7 @@ For the full dependency update process (review, bundling, version tracking), see
 ### CI/CD
 - `check` - Quick code quality check (lint, vet, short tests, tool pins, generated builders)
 - `precommit` - Fast pre-commit checks (see Pre-commit Workflow)
-- `ci` - The local CI checks (CI also runs `make check-go-version`, enforces the coverage thresholds and the rendered-site link check, and runs the `forbidden-terms`, `action-pins`, `pin-impact`, `doc-gate` and `Analyze Changes` jobs)
+- `ci` - The local CI checks (CI also runs `make check-go-version`, enforces the coverage thresholds (`check-coverage`) and the rendered-site link check, and runs the `forbidden-terms`, `action-pins`, `pin-impact`, `doc-gate` and `Analyze Changes` jobs)
 
 ### Release
 No target releases or previews a release: run the **Release** workflow, with **Dry run** ticked for
@@ -354,25 +356,24 @@ assignment instead, as in `make test TEST_PACKAGES=./pkg/errors/`:
 - `GO` - Go command (default: `go`)
 - `TEST_PACKAGES` - Package pattern the test targets run (default: `./...`)
 - `BUILD_DIR`, `OUTPUT_DIR`, `COVERAGE_DIR` - directories `clean` removes (`bin`, `out`,
-  `coverage`); `COVERAGE_DIR` is also where `test-coverage` writes its profile and HTML report
+  `coverage`); `COVERAGE_DIR` is also where `test` and `test-coverage` write the profile
+  (`test-coverage` adds an HTML report)
 
-`COVERAGE_THRESHOLD` (`Makefile:30`) is **defined and never referenced** — setting it changes
-nothing. It also disagrees with the gate that does run: it reads `80`, while the `coverage-check` CI
-job (`.github/workflows/ci.yml`) hardcodes `90` for both total and per-package coverage.
-Treat 90 as the number that matters.
+The coverage thresholds are not Makefile variables: they are set in `scripts/check-coverage.sh`,
+which CI's `coverage-check` job and `check-coverage` both run (90% total and 90% per package).
 
 ## Development Tips
 
 ### Testing Strategy
 - Use `make test-short` for quick feedback during development
-- Use `make test-coverage` to check coverage before PRs
+- Use `mise run check-coverage` to check coverage before PRs (`mise run verify` includes it)
 - Use `make test-race` to catch concurrency issues
 - Use `make check` for quick pre-commit validation
 - Refresh a golden fixture with `-update` (Golden fixtures and schema validation, above); the
   helper refuses to write one the pinned schema rejects
 
 ### Code Quality
-- CI gates test coverage — see the `COVERAGE_THRESHOLD` note above for the number that applies
+- CI gates test coverage — see the `scripts/check-coverage.sh` note above for the numbers
 - All code must pass golangci-lint checks
 - Code must be properly formatted with `go fmt`
 - Modules must be tidy

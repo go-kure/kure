@@ -120,9 +120,9 @@ mise run tidy
 mise run check
 # or: make check
 
-# Run all checks (tidy, lint, test, pins, generated builders, offline docs checks)
+# Run all checks (tidy, lint, test, coverage, pins, generated builders, offline docs checks)
 mise run verify
-# or: make precommit
+# or: make precommit (no coverage check)
 ```
 
 ## Memory Notes
