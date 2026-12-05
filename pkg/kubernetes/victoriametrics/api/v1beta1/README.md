@@ -43,9 +43,9 @@ refuses (a set pointer to `""` broke the encoding of the whole object). Doc comm
 `TestTypesMatchCRD` reads each kind's CRD from `crds/`, one document of the release's
 `crd.yaml` split with `yq` and pinned by digest (`TestCRDFilesArePinned`), and holds the
 json paths of the spec type to the property paths of the CRD in both directions, with the
-same JSON kind at each. The CRD leaves some nodes open (it preserves unknown fields and lists
-none below): the test states them per kind, so one the CRD opens or closes at a version bump
-fails it. The same CRD files back kure's schema validation of built objects in tests
+same JSON kind at each. The CRD leaves some nodes open (it preserves unknown fields there, and
+may still list some): the test states, per kind, the open nodes below which the types go further
+than the CRD lists, so one the CRD opens or closes at a version bump fails it. The same CRD files back kure's schema validation of built objects in tests
 (`internal/kuretest`); they sit in `crds/` and not `testdata/` because kure's CRD reader skips
 a `testdata` directory.
 

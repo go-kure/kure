@@ -128,9 +128,9 @@ const (
 //  3. A custom resource takes its scope from crdScopes when a CRD in the same
 //     context defines it. That definition governs even for a kind kure
 //     registers: the CRD names the scope the target cluster will actually
-//     serve, while kure's table only says what the module pinned at build time
-//     declared, and a consumer shipping a different release of that operator is
-//     entitled to differ.
+//     serve, while kure's table only says what the module pinned at build time,
+//     or the copy of a type kure holds, declared, and a consumer shipping a
+//     different release of that operator is entitled to differ.
 //  4. Failing that, a kind kure registers falls back to the table.
 //  5. Anything else is ScopeUnknown, which callers fail closed on rather than
 //     guess.

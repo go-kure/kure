@@ -36,8 +36,9 @@ var crdKinds = []struct {
 	version string
 	spec    reflect.Type
 	// openInCRD is the sorted list of the paths the CRD leaves open (it
-	// preserves unknown fields and lists none): the types are typed there, as
-	// the operator's are, and what they hold is the operator's, not the CRD's.
+	// preserves unknown fields there, and may still list some) below which the
+	// types have paths the CRD does not list: the types are typed there, as the
+	// operator's are, and what those paths hold is the operator's, not the CRD's.
 	openInCRD []string
 	// held names the paths the CRD describes and the types hold opaque, with
 	// the reason.
@@ -84,8 +85,8 @@ var crdKinds = []struct {
 // the node is opaque (a value read as a whole: a quantity, a free-form object).
 type node struct {
 	kind string
-	// open is set on a CRD node that preserves unknown fields and lists none:
-	// the CRD says nothing of what is below it.
+	// open is set on a CRD node that preserves unknown fields: what the CRD
+	// lists below it, if anything, need not be all there is.
 	open bool
 }
 
