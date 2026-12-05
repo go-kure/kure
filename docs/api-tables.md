@@ -9,7 +9,7 @@ whose Go type kure holds itself names the `github.com/go-kure/kure` module with
 no version; its package README names the upstream release the type was copied
 from.
 
-## Kinds (168)
+## Kinds (170)
 
 `Scope from` is what stated the scope: the kind's own `+kubebuilder:resource`
 marker, the `CustomResourceDefinition` its module ships, or the built-in table
@@ -146,8 +146,10 @@ for the kinds whose scope the API server defines.
 | `operator.victoriametrics.com/v1beta1` | `VMAlert` | Namespaced | `marker` | `VMAlert` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1beta1` | `VMAlertmanager` | Namespaced | `marker` | `VMAlertmanager` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1beta1` | `VMAlertmanagerConfig` | Namespaced | `crd` | `VMAlertmanagerConfig` | `github.com/go-kure/kure` |
+| `operator.victoriametrics.com/v1` | `VMAnomaly` | Namespaced | `marker` | `VMAnomaly` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1beta1` | `VMAuth` | Namespaced | `crd` | `VMAuth` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1beta1` | `VMCluster` | Namespaced | `marker` | `VMCluster` | `github.com/go-kure/kure` |
+| `operator.victoriametrics.com/v1` | `VMEstimator` | Namespaced | `marker` | `VMEstimator` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1beta1` | `VMSingle` | Namespaced | `marker` | `VMSingle` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1` | `VTAgent` | Namespaced | `marker` | `VTAgent` | `github.com/go-kure/kure` |
 | `operator.victoriametrics.com/v1` | `VTCluster` | Namespaced | `crd` | `VTCluster` | `github.com/go-kure/kure` |

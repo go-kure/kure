@@ -102,6 +102,33 @@ var crdCopy = typecopytest.Copy{
 			},
 			Held: clusterHeld("insert", "select", "storage"),
 		},
+		{
+			Kind: "VMAnomaly", File: "vmanomalies.crd.yaml", Version: "v1",
+			SHA256: "be61bbc393a6f97899215e95c77a9e50dce7e5401427bd477144dc8e771a06bc",
+			Spec:   reflect.TypeFor[VMAnomalySpec](),
+			OpenInCRD: []string{
+				"affinity", "claimTemplates[].metadata", "containers[]", "dnsConfig", "extraEnvs[]", "initContainers[]",
+				"livenessProbe", "readinessProbe", "securityContext", "serviceScrapeSpec", "startupProbe",
+				"topologySpreadConstraints[]", "volumes[]",
+			},
+			Held: singleHeld,
+		},
+		{
+			Kind: "VMEstimator", File: "vmestimators.crd.yaml", Version: "v1",
+			SHA256: "16a125777398005961f60b0d96b033b7cb23979733c4db91776a7c8629e49c13",
+			Spec:   reflect.TypeFor[VMEstimatorSpec](),
+			OpenInCRD: []string{
+				"select.affinity", "select.containers[]", "select.dnsConfig", "select.extraEnvs[]", "select.hpa",
+				"select.initContainers[]", "select.livenessProbe", "select.readinessProbe", "select.securityContext",
+				"select.serviceScrapeSpec", "select.serviceSpec.spec", "select.startupProbe",
+				"select.topologySpreadConstraints[]", "select.volumes[]", "storage.affinity", "storage.containers[]",
+				"storage.dnsConfig", "storage.extraEnvs[]", "storage.initContainers[]", "storage.livenessProbe",
+				"storage.readinessProbe", "storage.securityContext", "storage.serviceScrapeSpec",
+				"storage.serviceSpec.spec", "storage.startupProbe", "storage.topologySpreadConstraints[]",
+				"storage.volumes[]",
+			},
+			Held: clusterHeld("select", "storage"),
+		},
 	},
 }
 

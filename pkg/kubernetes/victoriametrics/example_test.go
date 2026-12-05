@@ -104,6 +104,26 @@ func ExampleCreateVTCluster() {
 	// Output: 7d 2
 }
 
+func ExampleCreateVMAnomaly() {
+	vm := victoriametrics.CreateVMAnomaly("anomaly", "monitoring")
+	vm.Spec.ConfigRawYaml = "schedulers: {}"
+	vm.Spec.Reader = &vmv1.VMAnomalyReadersSpec{
+		DatasourceURL:  "http://vmsingle-metrics.monitoring.svc:8428",
+		SamplingPeriod: "1m",
+	}
+	vm.Spec.Writer = &vmv1.VMAnomalyWritersSpec{DatasourceURL: "http://vmsingle-metrics.monitoring.svc:8428"}
+	fmt.Println(vm.APIVersion, vm.Kind, vm.Spec.Reader.SamplingPeriod)
+	// Output: operator.victoriametrics.com/v1 VMAnomaly 1m
+}
+
+func ExampleCreateVMEstimator() {
+	vm := victoriametrics.CreateVMEstimator("estimator", "monitoring")
+	vm.Spec.Streams = []vmv1.VMEstimatorStream{{Interval: "5m", GroupBy: []string{"job"}}}
+	vm.Spec.Select = &vmv1.VMEstimatorSelect{}
+	fmt.Println(len(vm.Spec.Streams), vm.Spec.HasConfigReloader())
+	// Output: 1 true
+}
+
 func ExampleCreateVMAlertmanager() {
 	vm := victoriametrics.CreateVMAlertmanager("alertmanager", "monitoring")
 	vm.Spec.ReplicaCount = ptr.To[int32](2)

@@ -1,6 +1,7 @@
 // Package v1 holds the Go types of the VictoriaMetrics operator's
 // operator.victoriametrics.com/v1 kinds that start pods and that kure registers
-// in its scheme: VLSingle, VLAgent, VLCluster, VTSingle, VTAgent and VTCluster.
+// in its scheme: VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster,
+// VMAnomaly and VMEstimator.
 // They are copied from github.com/VictoriaMetrics/operator/api v0.76.0
 // (Apache-2.0, as this repository), as package v1beta1's are: the closure of
 // each kind's spec type, with json tags and the one UnmarshalJSON method that

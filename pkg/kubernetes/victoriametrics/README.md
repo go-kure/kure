@@ -2,7 +2,7 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/go-kure/kure/pkg/kubernetes/victoriametrics.svg)](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics)
 
-The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads; and for its `operator.victoriametrics.com/v1` kinds that start pods (`VLSingle`, `VLAgent`, `VLCluster`, `VTSingle`, `VTAgent` and `VTCluster`). It is the entry point for building those objects in kure.
+The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads; and for its `operator.victoriametrics.com/v1` kinds that start pods (`VLSingle`, `VLAgent`, `VLCluster`, `VTSingle`, `VTAgent`, `VTCluster`, `VMAnomaly` and `VMEstimator`). It is the entry point for building those objects in kure.
 
 ## Overview
 
@@ -47,6 +47,8 @@ See the [Kubernetes Builders](/api-reference/kubernetes-builders/) page for the 
 | `VTSingle` | A single-node VictoriaTraces database |
 | `VTAgent` | A trace agent that writes to remote storage |
 | `VTCluster` | A clustered trace database |
+| `VMAnomaly` | An anomaly detector that reads series and writes anomaly scores (an enterprise component: it needs a license) |
+| `VMEstimator` | A cardinality estimator: storage nodes, and optional select nodes that merge their estimates |
 
 ## VMSingle
 
@@ -168,7 +170,7 @@ fmt.Println(len(vl.Spec.RemoteWrite), vl.Spec.CreatesClusterRBAC())
 ```
 <!-- doc-example:end -->
 
-`CreatesClusterRBAC` is true for a `VLAgent` that collects container logs (`k8sCollector.enabled`) under a service account the operator owns; it assumes an operator that watches every namespace, which a spec cannot show. The operator starts no config reloader for any `v1` kind, and creates a ClusterRole for none of the others.
+`CreatesClusterRBAC` is true for a `VLAgent` that collects container logs (`k8sCollector.enabled`) under a service account the operator owns; it assumes an operator that watches every namespace, which a spec cannot show. The operator starts no config reloader for the VictoriaLogs and VictoriaTraces kinds, and creates a ClusterRole for no other `v1` kind.
 
 <!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVLCluster -->
 ```go
@@ -208,6 +210,36 @@ fmt.Println(vt.Spec.Storage.RetentionPeriod, *vt.Spec.Storage.ReplicaCount)
 ```
 <!-- doc-example:end -->
 
+## VMAnomaly and VMEstimator
+
+These are `v1` kinds too, in the types subpackage `api/v1`.
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMAnomaly -->
+```go
+vm := victoriametrics.CreateVMAnomaly("anomaly", "monitoring")
+vm.Spec.ConfigRawYaml = "schedulers: {}"
+vm.Spec.Reader = &vmv1.VMAnomalyReadersSpec{
+    DatasourceURL:  "http://vmsingle-metrics.monitoring.svc:8428",
+    SamplingPeriod: "1m",
+}
+vm.Spec.Writer = &vmv1.VMAnomalyWritersSpec{DatasourceURL: "http://vmsingle-metrics.monitoring.svc:8428"}
+fmt.Println(vm.APIVersion, vm.Kind, vm.Spec.Reader.SamplingPeriod)
+```
+<!-- doc-example:end -->
+
+The operator's validation of a `VMAnomaly` requires a license (`license.acceptEULA`, `key` or `keyRef`), and the operator cannot build its configuration without `configRawYaml` or `configSecret` beside `reader` and `writer`.
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMEstimator -->
+```go
+vm := victoriametrics.CreateVMEstimator("estimator", "monitoring")
+vm.Spec.Streams = []vmv1.VMEstimatorStream{{Interval: "5m", GroupBy: []string{"job"}}}
+vm.Spec.Select = &vmv1.VMEstimatorSelect{}
+fmt.Println(len(vm.Spec.Streams), vm.Spec.HasConfigReloader())
+```
+<!-- doc-example:end -->
+
+A `VMEstimator` needs `streams` or `streamsConfigMap`, not both. `HasConfigReloader` is true for every one: the operator creates the storage section where it is unset, and the storage pod runs a reloader.
+
 ## Values the operator overrides
 
 The operator changes these when it reconciles an object (file and line in the operator repository at v0.76.0). kure applies none of them: an object keeps what the caller writes.
@@ -218,11 +250,14 @@ The operator changes these when it reconciles an object (file and line in the op
 - `VLCluster` `vlstorage.preStopSleepSeconds` is discarded (the same file, line 782).
 - `VTCluster` `storage.preStopSleepSeconds` is discarded (the same file, line 737).
 - `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` under the same two conditions (the same file, lines 523 to 525).
+- `VMAnomaly`: the `reader`, `writer`, `monitoring` and `server` sections of the configuration in `configRawYaml` or `configSecret` are replaced by the spec's, and only the reader's `queries` are kept. The operator fills `server` and `monitoring.pull` where unset, so what the configuration says there is never used (`internal/controller/operator/factory/vmanomaly/config/config.go:179-297`; the same defaults file, lines 451 to 465). `configSecret` is read where both are set (the same `config.go`, lines 65 to 73). A `preset` starting with `ui` in the configuration ignores the spec's `reader` and `writer` (lines 201 to 232).
+- `VMAnomaly` with `shardCount` above 0: the variables `VMANOMALY_MEMBERS_COUNT` and `VMANOMALY_MEMBER_NUM` of the `vmanomaly` container are set by the operator, whatever `extraEnvs` says (`internal/controller/operator/factory/vmanomaly/statefulset.go:123-147`).
+- `VMEstimator` without `storage` gets one (the defaults file, lines 838 to 840).
 - Every kind that starts pods: where the operator is configured with a container registry (`VM_CONTAINERREGISTRY`), an image the object names with fewer than two `/` (`image.repository`, of each cluster component too, `configReloaderImage`, `vmBackup.image.repository`) is prefixed with that registry (the same file, lines 605, 669 and 683; `internal/controller/operator/factory/build/container.go:263-279`).
 
 ## Encoded output
 
-`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster`, `VLCluster` or `VTCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset.
+`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster`, `VLCluster` or `VTCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset. A `VMAnomaly` `writer` likewise encodes `metricFormat` with an empty `__name__` and `for`, which the operator reads as unset.
 
 ## Related Packages
 

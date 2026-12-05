@@ -25,6 +25,20 @@ func TestVLAgentCreatesClusterRBAC(t *testing.T) {
 	}
 }
 
+// TestVMEstimatorHasConfigReloader: the operator creates the storage section
+// where it is unset, and the storage pod always runs a reloader.
+func TestVMEstimatorHasConfigReloader(t *testing.T) {
+	for name, spec := range map[string]VMEstimatorSpec{
+		"empty":           {},
+		"storage written": {Storage: &VMEstimatorStorage{}},
+		"select only":     {Select: &VMEstimatorSelect{}},
+	} {
+		if !spec.HasConfigReloader() {
+			t.Errorf("%s: HasConfigReloader() = false, want true", name)
+		}
+	}
+}
+
 // TestFieldsListString: the operator's decoder takes a string whose content
 // decodes into a []string, the strings "null" and "[null]" included, and refuses
 // any other, a JSON null value and an empty string included; an unset field is
@@ -73,12 +87,14 @@ func TestAddToScheme(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]reflect.Type{
-		"VLSingle":  reflect.TypeFor[VLSingle](),
-		"VLAgent":   reflect.TypeFor[VLAgent](),
-		"VLCluster": reflect.TypeFor[VLCluster](),
-		"VTSingle":  reflect.TypeFor[VTSingle](),
-		"VTAgent":   reflect.TypeFor[VTAgent](),
-		"VTCluster": reflect.TypeFor[VTCluster](),
+		"VLSingle":    reflect.TypeFor[VLSingle](),
+		"VLAgent":     reflect.TypeFor[VLAgent](),
+		"VLCluster":   reflect.TypeFor[VLCluster](),
+		"VTSingle":    reflect.TypeFor[VTSingle](),
+		"VTAgent":     reflect.TypeFor[VTAgent](),
+		"VTCluster":   reflect.TypeFor[VTCluster](),
+		"VMAnomaly":   reflect.TypeFor[VMAnomaly](),
+		"VMEstimator": reflect.TypeFor[VMEstimator](),
 	}
 	for kind, typ := range want {
 		gvk := schema.GroupVersionKind{Group: SchemeGroupVersion.Group, Version: SchemeGroupVersion.Version, Kind: kind}
@@ -104,7 +120,9 @@ func TestAddToScheme(t *testing.T) {
 // TestObjectCopies: an object copies to an equal object that shares nothing
 // with it, a spec copy likewise, and a nil copies to nil.
 func TestObjectCopies(t *testing.T) {
-	for _, obj := range []runtime.Object{&VLSingle{}, &VLAgent{}, &VLCluster{}, &VTSingle{}, &VTAgent{}, &VTCluster{}} {
+	for _, obj := range []runtime.Object{
+		&VLSingle{}, &VLAgent{}, &VLCluster{}, &VTSingle{}, &VTAgent{}, &VTCluster{}, &VMAnomaly{}, &VMEstimator{},
+	} {
 		name := reflect.TypeOf(obj).Elem().Name()
 		got := obj.DeepCopyObject()
 		if got == obj || !reflect.DeepEqual(got, obj) {

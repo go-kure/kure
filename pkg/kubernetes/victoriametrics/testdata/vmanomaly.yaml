@@ -1,0 +1,21 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VMAnomaly
+metadata:
+  name: anomaly
+  namespace: monitoring
+spec:
+  configRawYaml: 'schedulers: {}'
+  image: {}
+  license:
+    keyRef:
+      key: key
+      name: vm-license
+  reader:
+    datasourceURL: http://vmsingle-metrics.monitoring.svc:8428
+    samplingPeriod: 1m
+  resources: {}
+  writer:
+    datasourceURL: http://vmsingle-metrics.monitoring.svc:8428
+    metricFormat:
+      __name__: ""
+      for: ""
