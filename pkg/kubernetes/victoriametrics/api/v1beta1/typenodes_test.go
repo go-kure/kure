@@ -15,16 +15,16 @@ func TestTypeNodesReadsEveryTagShape(t *testing.T) {
 	type shapes struct {
 		Embedded `json:",inline"`
 		Skipped  string `json:"-"`
-		Dash     string `json:"-,"`
+		Dash     string `json:"-,"` //nolint:staticcheck // SA5008: the odd tag is what this test reads
 		Named    string `json:"named,omitempty"`
 		Bare     string
 		Options  string `json:",omitempty"`
 	}
 	type dashOmitted struct {
-		Dash string `json:"-,omitempty"`
+		Dash string `json:"-,omitempty"` //nolint:staticcheck // SA5008: as above
 	}
 	type embedsDash struct {
-		Embedded `json:"-,"`
+		Embedded `json:"-,"` //nolint:staticcheck // SA5008: as above
 	}
 	type skipsEmbedded struct {
 		Embedded `json:"-"`
