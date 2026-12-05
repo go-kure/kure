@@ -202,8 +202,8 @@ func typeNodes(root reflect.Type) map[string]node {
 			seen = append(slices.Clone(seen), rt)
 			for i := range rt.NumField() {
 				f := rt.Field(i)
-				name, inline := jsonName(f)
-				if name == "-" {
+				name, inline, skip := jsonName(f)
+				if skip {
 					continue
 				}
 				if inline {
@@ -239,8 +239,8 @@ func walkInline(ft reflect.Type, path string, seen []reflect.Type, walk func(ref
 	}
 	for i := range ft.NumField() {
 		f := ft.Field(i)
-		name, inline := jsonName(f)
-		if name == "-" {
+		name, inline, skip := jsonName(f)
+		if skip {
 			continue
 		}
 		if inline {
@@ -253,27 +253,28 @@ func walkInline(ft reflect.Type, path string, seen []reflect.Type, walk func(ref
 	}
 }
 
-// jsonName is the json name of a field and whether it is flattened into its
-// parent: an embedded struct whose tag gives no name.
-func jsonName(f reflect.StructField) (name string, inline bool) {
+// jsonName is the json name of a field, whether it is flattened into its
+// parent (an embedded struct whose tag gives no name) and whether encoding/json
+// leaves it out, which only the whole tag "-" does: "-," names the field "-".
+func jsonName(f reflect.StructField) (name string, inline, skip bool) {
 	tag := f.Tag.Get("json")
-	name, _, _ = strings.Cut(tag, ",")
-	if name == "-" && tag == "-" {
-		return "-", false
+	if tag == "-" {
+		return "", false, true
 	}
+	name, _, _ = strings.Cut(tag, ",")
 	if name == "" && f.Anonymous {
 		t := f.Type
 		for t.Kind() == reflect.Pointer {
 			t = t.Elem()
 		}
 		if t.Kind() == reflect.Struct {
-			return "", true
+			return "", true, false
 		}
 	}
 	if name == "" {
 		name = f.Name
 	}
-	return name, false
+	return name, false, false
 }
 
 func goKind(rt reflect.Type) string {
