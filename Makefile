@@ -114,9 +114,14 @@ test-coverage: $(COVERAGE_DIR) ## Run tests with coverage report
 	@echo "$(COLOR_GREEN)Coverage report generated: $(COVERAGE_DIR)/coverage.html$(COLOR_RESET)"
 
 # Reads the profile `make test` (or `make test-coverage`) wrote; it runs no test
-# itself. `mise run check-coverage` runs `test` first.
+# itself. `mise run check-coverage` runs `test` first. A narrowed TEST_PACKAGES is
+# refused: that run's profile holds only part of the packages the gate is about.
 .PHONY: check-coverage
 check-coverage: ## Check the last test run's coverage profile against CI's thresholds
+	@if [ "$(TEST_PACKAGES)" != "./..." ]; then \
+		echo "check-coverage needs every package; TEST_PACKAGES is $(TEST_PACKAGES)"; \
+		exit 1; \
+	fi
 	bash scripts/check-coverage-test.sh
 	bash scripts/check-coverage.sh $(COVERAGE_DIR)/coverage.out
 

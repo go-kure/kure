@@ -56,9 +56,10 @@ expect_output() {
     FAILED=1
 }
 
-write_profile at-threshold.out a 100 0 b 90 10
+# Total and both packages exactly at the threshold.
+write_profile at-threshold.out a 90 10 b 90 10
 expect at-threshold 0 "All packages meet the per-package coverage threshold." at-threshold.out
-expect_output at-threshold 'coverage=95.0'
+expect_output at-threshold 'coverage=90.0'
 expect_output at-threshold 'threshold=90%'
 
 write_profile low-package.out a 1000 0 b 89 11
@@ -76,5 +77,14 @@ expect missing-profile 1 "Coverage artifact not available" no-such-profile.out
 
 echo 'not a coverage profile' > invalid.out
 expect invalid-profile 1 "Coverage profile is invalid" invalid.out
+
+: > empty.out
+expect empty-profile 1 "Test coverage 0.0% is below required threshold of 90%" empty.out
+
+# A stand-in `go` whose report ends in no number: no real profile produces one.
+mkdir stub
+printf '#!/bin/sh\necho "total: (statements) n/a"\n' > stub/go
+chmod +x stub/go
+PATH="$FIXTURE/stub:$PATH" expect unparsable-total 1 "Could not parse total coverage" at-threshold.out
 
 exit "$FAILED"
