@@ -5,7 +5,54 @@ import (
 	"testing"
 )
 
-// TestTypeNodesTreatsBytesAsALeaf: encoding/json writes a []byte as one
+// TestTypeNodesReadsEveryTagShape: only the whole tag "-" removes a field.
+// encoding/json writes a field tagged "-," under the key "-", so the reading of
+// a type must record it, or a CRD that lacks it would not be reported.
+func TestTypeNodesReadsEveryTagShape(t *testing.T) {
+	type Embedded struct {
+		Inner string `json:"inner"`
+	}
+	type shapes struct {
+		Embedded `json:",inline"`
+		Skipped  string `json:"-"`
+		Dash     string `json:"-,"`
+		Named    string `json:"named,omitempty"`
+		Bare     string
+		Options  string `json:",omitempty"`
+	}
+	type dashOmitted struct {
+		Dash string `json:"-,omitempty"`
+	}
+	type embedsDash struct {
+		Embedded `json:"-,"`
+	}
+	type skipsEmbedded struct {
+		Embedded `json:"-"`
+	}
+	for _, tc := range []struct {
+		name string
+		typ  reflect.Type
+		want map[string]node
+	}{
+		{"shapes", reflect.TypeFor[shapes](), map[string]node{
+			"inner": {kind: "string"}, "-": {kind: "string"}, "named": {kind: "string"},
+			"Bare": {kind: "string"}, "Options": {kind: "string"},
+		}},
+		{"dash with an option", reflect.TypeFor[dashOmitted](), map[string]node{"-": {kind: "string"}}},
+		{"embedded under the name dash", reflect.TypeFor[embedsDash](), map[string]node{
+			"-": {kind: "object"}, "-.inner": {kind: "string"},
+		}},
+		{"embedded and skipped", reflect.TypeFor[skipsEmbedded](), map[string]node{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := typeNodes(tc.typ); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("typeNodes = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestTypeNodesTreatsBytesAsALeaf:encoding/json writes a []byte as one
 // base64 string, so the fidelity test's reading of a type must stop there, as
 // goKind already does, and record no element path below it.
 func TestTypeNodesTreatsBytesAsALeaf(t *testing.T) {
