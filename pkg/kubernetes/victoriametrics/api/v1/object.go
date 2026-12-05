@@ -144,3 +144,47 @@ func (in *VTCluster) DeepCopyObject() runtime.Object {
 func (in *VTClusterSpec) DeepCopySpec() *VTClusterSpec {
 	return in.DeepCopy()
 }
+
+// VMAnomaly is the object of the operator's VMAnomaly kind, as VLSingle is.
+//
+// +kubebuilder:resource:path=vmanomalies,scope=Namespaced
+type VMAnomaly struct {
+	metav1.TypeMeta   `json:",inline"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
+	Spec              VMAnomalySpec `json:"spec,omitempty"`
+}
+
+// DeepCopyObject implements runtime.Object, as VLSingle's does.
+func (in *VMAnomaly) DeepCopyObject() runtime.Object {
+	if c := in.DeepCopy(); c != nil {
+		return c
+	}
+	return nil
+}
+
+// DeepCopySpec returns a copy of the spec that shares nothing with it.
+func (in *VMAnomalySpec) DeepCopySpec() *VMAnomalySpec {
+	return in.DeepCopy()
+}
+
+// VMEstimator is the object of the operator's VMEstimator kind, as VLSingle is.
+//
+// +kubebuilder:resource:path=vmestimators,scope=Namespaced
+type VMEstimator struct {
+	metav1.TypeMeta   `json:",inline"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
+	Spec              VMEstimatorSpec `json:"spec,omitempty"`
+}
+
+// DeepCopyObject implements runtime.Object, as VLSingle's does.
+func (in *VMEstimator) DeepCopyObject() runtime.Object {
+	if c := in.DeepCopy(); c != nil {
+		return c
+	}
+	return nil
+}
+
+// DeepCopySpec returns a copy of the spec that shares nothing with it.
+func (in *VMEstimatorSpec) DeepCopySpec() *VMEstimatorSpec {
+	return in.DeepCopy()
+}

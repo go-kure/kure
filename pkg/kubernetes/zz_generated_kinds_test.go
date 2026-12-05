@@ -212,8 +212,10 @@ var generatedKinds = []generatedKind{
 	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMAlertmanagerConfig"}, Namespaced: true, Create: func(name, namespace string) client.Object {
 		return victoriametrics.CreateVMAlertmanagerConfig(name, namespace)
 	}},
+	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1", Kind: "VMAnomaly"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMAnomaly(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMAuth"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMAuth(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMCluster"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMCluster(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1", Kind: "VMEstimator"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMEstimator(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1beta1", Kind: "VMSingle"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVMSingle(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1", Kind: "VTAgent"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVTAgent(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "operator.victoriametrics.com", Version: "v1", Kind: "VTCluster"}, Namespaced: true, Create: func(name, namespace string) client.Object { return victoriametrics.CreateVTCluster(name, namespace) }},

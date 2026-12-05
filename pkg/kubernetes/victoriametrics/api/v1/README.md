@@ -2,7 +2,8 @@
 
 Package `v1` holds kure's copy of the spec types of the VictoriaMetrics operator's
 `operator.victoriametrics.com/v1` kinds that start pods: `VLSingle`, `VLAgent`, `VLCluster`,
-`VTSingle`, `VTAgent` and `VTCluster`, from operator v0.76.0 (Apache-2.0, as this repository).
+`VTSingle`, `VTAgent`, `VTCluster`, `VMAnomaly` and `VMEstimator`, from operator v0.76.0
+(Apache-2.0, as this repository).
 `AddToScheme` (`register.go`) registers them; kure's scheme calls it, and the constructors are in
 the parent package, `pkg/kubernetes/victoriametrics`.
 
@@ -18,8 +19,10 @@ consumer's build.
   decodes into a list of strings, and refuses any other, an empty string and a JSON `null` value
   included. The strings `"null"` and `"[null]"` decode and are accepted. An unset field is left
   out of an encoding, so what kure builds decodes again.
-- One predicate, `CreatesClusterRBAC` on `VLAgentSpec` (`rbac.go`). The operator starts no config
-  reloader for any of these kinds, and creates a ClusterRole for `VLAgent` alone.
+- Two predicates: `CreatesClusterRBAC` on `VLAgentSpec` (`rbac.go`) and `HasConfigReloader` on
+  `VMEstimatorSpec` (`reloader.go`). Among these kinds the operator starts a config reloader for
+  `VMEstimator` alone, and creates a ClusterRole for `VLAgent` alone.
+- The operator's `Validate` rules are not copied.
 - The objects (`object.go`): identity, metadata and spec. Each carries the operator's
   `+kubebuilder:resource` marker, which is where kure's generator reads its scope, where the
   operator's type has one; `VLCluster` and `VTCluster` have none, and their scope is read from the
@@ -30,7 +33,8 @@ consumer's build.
 
 `TestTypesMatchCRD` and `TestCRDFilesArePinned` hold each spec type to its CRD in `crds/` and each
 CRD file to its digest, and `TestDeepCopyEveryType` the deep copies; the checks are shared with
-`v1beta1` (`internal/typecopytest`). The one path not compared is `vpa`, held as opaque JSON.
+`v1beta1` (`internal/typecopytest`). The one path not compared is `vpa`, of each component too,
+held as opaque JSON.
 
 ## Values the operator overrides
 
@@ -43,10 +47,21 @@ at v0.76.0); the types carry what a caller writes, and kure applies none of them
 - `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to
   `true` where `requestsLoadBalancer.enabled` is set and a `serviceSpec` is given (the same file,
   lines 523 to 525).
-- All six kinds: where the operator is configured with a container registry
+- `VMAnomaly`: the `reader`, `writer`, `monitoring` and `server` sections of the configuration in
+  `configRawYaml` or `configSecret` are replaced by the spec's, and only the reader's `queries` are
+  kept. The operator fills `server` and `monitoring.pull` where unset
+  (`internal/controller/operator/factory/vmanomaly/config/config.go:179-297`; the defaults file,
+  lines 451 to 465). `configSecret` is read where both are set (the same `config.go`, lines 65 to
+  73). A `preset` starting with `ui` ignores the spec's `reader` and `writer` (lines 201 to 232).
+- `VMAnomaly` with `shardCount` above 0: the operator sets the `vmanomaly` container's
+  `VMANOMALY_MEMBERS_COUNT` and `VMANOMALY_MEMBER_NUM`, whatever `extraEnvs` says
+  (`internal/controller/operator/factory/vmanomaly/statefulset.go:123-147`).
+- `VMEstimator` without `storage` gets one (the defaults file, lines 838 to 840).
+- All eight kinds: where the operator is configured with a container registry
   (`VM_CONTAINERREGISTRY`), an `image.repository` with fewer than two `/`, of each cluster
   component too, is prefixed with that registry (the same file, line 605;
-  `internal/controller/operator/factory/build/container.go:263-279`).
+  `internal/controller/operator/factory/build/container.go:263-279`); `VMEstimator`
+  `storage.configReloaderImage` likewise (line 669).
 
 A move to another operator release repeats the audit of the operator's defaulting code for these
-six kinds: the predicate and the list above rest on it.
+eight kinds: the predicates and the list above rest on it.

@@ -11,7 +11,11 @@ var copiedTypes = []any{
 	&OAuth2{}, &OTLPGRPCSpec{}, &SyslogServerSpec{}, &SyslogTCPListener{}, &SyslogUDPListener{}, &TLSConfig{},
 	&TLSServerConfig{}, &VLAgent{}, &VLAgentK8sCollector{}, &VLAgentRemoteWriteSettings{},
 	&VLAgentRemoteWriteSpec{}, &VLAgentSpec{}, &VLCluster{}, &VLClusterSpec{}, &VLInsert{}, &VLSelect{},
-	&VLSingle{}, &VLSingleSpec{}, &VLStorage{}, &VLStorageNode{}, &VTAgent{}, &VTAgentRemoteWriteSettings{},
+	&VLSingle{}, &VLSingleSpec{}, &VLStorage{}, &VLStorageNode{}, &VMAnomaly{}, &VMAnomalyHTTPClientSpec{},
+	&VMAnomalyMonitoringPullSpec{}, &VMAnomalyMonitoringPushSpec{}, &VMAnomalyMonitoringSpec{},
+	&VMAnomalyReadersSpec{}, &VMAnomalyServerSpec{}, &VMAnomalySpec{}, &VMAnomalyVMWriterMetricFormatSpec{},
+	&VMAnomalyWritersSpec{}, &VMEstimator{}, &VMEstimatorSelect{}, &VMEstimatorSpec{}, &VMEstimatorStorage{},
+	&VMEstimatorStream{}, &VTAgent{}, &VTAgentRemoteWriteSettings{},
 	&VTAgentRemoteWriteSpec{}, &VTAgentSpec{}, &VTCluster{}, &VTClusterSpec{}, &VTInsert{}, &VTSelect{},
 	&VTSingle{}, &VTSingleSpec{}, &VTStorage{}, &VTStorageNode{},
 }

@@ -1,0 +1,18 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VMEstimator
+metadata:
+  name: estimator
+  namespace: monitoring
+spec:
+  select:
+    image: {}
+    resources: {}
+  storage:
+    configReloaderResources: {}
+    image: {}
+    replicaCount: 2
+    resources: {}
+  streams:
+    - group_by:
+        - job
+      interval: 5m

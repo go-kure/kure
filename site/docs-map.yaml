@@ -91,7 +91,7 @@ packages:
   - path: pkg/kubernetes/victoriametrics
     readme: pkg/kubernetes/victoriametrics/README.md
     guides: [guides/library-usage]
-    mount: {target: api-reference/victoriametrics-builders.md, title: VictoriaMetrics Builders, weight: 109, group: Resource Operations, desc: "VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster)"}
+    mount: {target: api-reference/victoriametrics-builders.md, title: VictoriaMetrics Builders, weight: 109, group: Resource Operations, desc: "VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster, VMAnomaly, VMEstimator)"}
 
   # ─── Utilities ───
   - path: pkg/errors

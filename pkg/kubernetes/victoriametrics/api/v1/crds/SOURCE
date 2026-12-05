@@ -8,6 +8,8 @@ tag v0.76.0 459199b62bd78c30a8bda6d826ca98a07b4cc25a
 file vlagents.crd.yaml 4f34f3fe444f6b9f041fb5c1dba4b34963be7a89
 file vlclusters.crd.yaml b8512e28691a6106823d82c5174b533bf76af99b
 file vlsingles.crd.yaml d5686e9865955d3e9d60341a0bc4e96a7e45d409
+file vmanomalies.crd.yaml cecaab1214df1a8f856f8e5ea7158e739b6addd6
+file vmestimators.crd.yaml 70b26189628cc20b268538c3f71871225e86ecbc
 file vtagents.crd.yaml bf251154d25a5738c16ea17cebc30b58a3a855b4
 file vtclusters.crd.yaml d1ba3dc0e6640dd123461ab0e8431f0e6b4fd63f
 file vtsingles.crd.yaml 49f846db7f91c53a1e2ff561cc4d958677e2a9fe

@@ -1422,6 +1422,17 @@
     },
     {
       "group": "operator.victoriametrics.com",
+      "version": "v1",
+      "kind": "VMAnomaly",
+      "goType": "VMAnomaly",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
       "version": "v1beta1",
       "kind": "VMAuth",
       "goType": "VMAuth",
@@ -1437,6 +1448,17 @@
       "kind": "VMCluster",
       "goType": "VMCluster",
       "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1",
+      "kind": "VMEstimator",
+      "goType": "VMEstimator",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1",
       "module": "github.com/go-kure/kure",
       "moduleVersion": "",
       "namespaced": true,

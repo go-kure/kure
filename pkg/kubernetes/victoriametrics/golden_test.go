@@ -95,6 +95,29 @@ func TestGolden_VTCluster(t *testing.T) {
 	kuretest.Golden(t, "vtcluster.yaml", vt)
 }
 
+func TestGolden_VMAnomaly(t *testing.T) {
+	vm := victoriametrics.CreateVMAnomaly("anomaly", "monitoring")
+	vm.Spec.License = &vmv1beta1.License{KeyRef: &corev1.SecretKeySelector{
+		LocalObjectReference: corev1.LocalObjectReference{Name: "vm-license"}, Key: "key",
+	}}
+	vm.Spec.ConfigRawYaml = "schedulers: {}"
+	vm.Spec.Reader = &vmv1.VMAnomalyReadersSpec{
+		DatasourceURL:  "http://vmsingle-metrics.monitoring.svc:8428",
+		SamplingPeriod: "1m",
+	}
+	vm.Spec.Writer = &vmv1.VMAnomalyWritersSpec{DatasourceURL: "http://vmsingle-metrics.monitoring.svc:8428"}
+	kuretest.Golden(t, "vmanomaly.yaml", vm)
+}
+
+func TestGolden_VMEstimator(t *testing.T) {
+	vm := victoriametrics.CreateVMEstimator("estimator", "monitoring")
+	vm.Spec.Streams = []vmv1.VMEstimatorStream{{Interval: "5m", GroupBy: []string{"job"}}}
+	vm.Spec.Storage = &vmv1.VMEstimatorStorage{}
+	vm.Spec.Storage.ReplicaCount = ptr.To[int32](2)
+	vm.Spec.Select = &vmv1.VMEstimatorSelect{}
+	kuretest.Golden(t, "vmestimator.yaml", vm)
+}
+
 func TestGolden_VMAlertmanager(t *testing.T) {
 	vm := victoriametrics.CreateVMAlertmanager("alertmanager", "monitoring")
 	vm.Spec.ReplicaCount = ptr.To[int32](2)

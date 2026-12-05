@@ -35,7 +35,7 @@ For full Go API documentation, see [pkg.go.dev/github.com/go-kure/kure](https://
 | [Prometheus Builders](/api-reference/prometheus-builders/) | Prometheus Operator CRD constructors (ServiceMonitor, PodMonitor, PrometheusRule) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/prometheus) |
 | [VolSync Builders](/api-reference/volsync-builders/) | VolSync backup/restore CRD constructors | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/volsync) |
 | [MariaDB Builders](/api-reference/mariadb-builders/) | MariaDB operator CRD constructors (MariaDB, backups, restores, SQL objects) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/mariadb) |
-| [VictoriaMetrics Builders](/api-reference/victoriametrics-builders/) | VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics) |
+| [VictoriaMetrics Builders](/api-reference/victoriametrics-builders/) | VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster, VMAnomaly, VMEstimator) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics) |
 
 ## Utilities
 

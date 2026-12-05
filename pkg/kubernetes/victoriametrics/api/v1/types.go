@@ -7,6 +7,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/go-kure/kure/pkg/errors"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
@@ -440,6 +441,282 @@ type VLStorage struct {
 // VLStorageNode mirrors the operator's type of the same name.
 type VLStorageNode struct {
 	Addr string `json:"addr"`
+}
+
+// VMAnomalyHTTPClientSpec mirrors the operator's type of the same name.
+type VMAnomalyHTTPClientSpec struct {
+	HealthPath string `json:"healthPath,omitempty" yaml:"health_path,omitempty"`
+
+	Timeout string `json:"timeout,omitempty" yaml:"timeout,omitempty"`
+
+	TenantID string `json:"tenantID,omitempty" yaml:"tenant_id,omitempty"`
+
+	BasicAuth *vmv1beta1.BasicAuth `json:"basicAuth,omitempty" yaml:"-"`
+
+	TLSConfig *vmv1beta1.TLSConfig `json:"tlsConfig,omitempty" yaml:"-"`
+
+	BearerAuth *vmv1beta1.BearerAuth `json:"bearer,omitempty" yaml:"-"`
+}
+
+// VMAnomalyMonitoringPullSpec mirrors the operator's type of the same name.
+type VMAnomalyMonitoringPullSpec struct {
+	Port string `json:"port"`
+}
+
+// VMAnomalyMonitoringPushSpec mirrors the operator's type of the same name.
+type VMAnomalyMonitoringPushSpec struct {
+	URL string `json:"url" yaml:"url"`
+
+	PushFrequency string `json:"pushFrequency,omitempty" yaml:"push_frequency,omitempty"`
+
+	ExtraLabels map[string]string `json:"extraLabels,omitempty" yaml:"extra_labels,omitempty"`
+
+	VMAnomalyHTTPClientSpec `json:",inline" yaml:",inline"`
+}
+
+// VMAnomalyMonitoringSpec mirrors the operator's type of the same name.
+type VMAnomalyMonitoringSpec struct {
+	Pull *VMAnomalyMonitoringPullSpec `json:"pull,omitempty" yaml:"pull,omitempty"`
+
+	Push *VMAnomalyMonitoringPushSpec `json:"push,omitempty" yaml:"push,omitempty"`
+}
+
+// VMAnomalyReadersSpec mirrors the operator's type of the same name.
+type VMAnomalyReadersSpec struct {
+	Class string `json:"class,omitempty" yaml:"class,omitempty"`
+
+	DatasourceURL string `json:"datasourceURL" yaml:"datasource_url,omitempty"`
+
+	SamplingPeriod string `json:"samplingPeriod" yaml:"sampling_period,omitempty"`
+
+	QueryRangePath string `json:"queryRangePath,omitempty" yaml:"query_range_path,omitempty"`
+
+	ExtraFilters []string `json:"extraFilters,omitempty" yaml:"extra_filters,omitempty"`
+
+	FetchTimeout string `json:"fetchTimeout,omitempty" yaml:"fetch_timeout,omitempty"`
+
+	ProcessingTimeout string `json:"processingTimeout,omitempty" yaml:"processing_timeout,omitempty"`
+
+	QueryFromLastSeenTimestamp bool `json:"queryFromLastSeenTimestamp,omitempty" yaml:"query_from_last_seen_timestamp,omitempty"`
+
+	QueryLastSeenMaxLookback string `json:"queryLastSeenMaxLookback,omitempty" yaml:"query_last_seen_max_lookback,omitempty"`
+
+	LatencyOffset string `json:"latencyOffset,omitempty" yaml:"latency_offset,omitempty"`
+
+	Offset string `json:"offset,omitempty" yaml:"offset,omitempty"`
+
+	MaxPointsPerQuery int `json:"maxPointsPerQuery,omitempty" yaml:"max_points_per_query,omitempty"`
+
+	SeriesProcessingBatchSize int `json:"seriesProcessingBatchSize,omitempty" yaml:"series_processing_batch_size,omitempty"`
+
+	Workers int `json:"workers,omitempty" yaml:"workers,omitempty"`
+
+	Timezone string `json:"tz,omitempty" yaml:"tz,omitempty"`
+
+	DataRange []string `json:"dataRange,omitempty" yaml:"data_range,omitempty"`
+
+	VMAnomalyHTTPClientSpec `json:",inline" yaml:",inline"`
+}
+
+// VMAnomalyServerSpec mirrors the operator's type of the same name.
+type VMAnomalyServerSpec struct {
+	Addr string `json:"addr,omitempty" yaml:"addr,omitempty"`
+
+	Port string `json:"port,omitempty" yaml:"port,omitempty"`
+
+	PathPrefix string `json:"pathPrefix,omitempty" yaml:"path_prefix,omitempty"`
+
+	MaxConcurrentTasks int `json:"maxConcurrentTasks,omitempty" yaml:"max_concurrent_tasks,omitempty"`
+
+	UIDefaultState string `json:"uiDefaultState,omitempty" yaml:"ui_default_state,omitempty"`
+
+	UseReaderConnectionSettings bool `json:"useReaderConnectionSettings,omitempty" yaml:"use_reader_connection_settings,omitempty"`
+
+	TLSConfig *vmv1beta1.TLSConfig `json:"tlsConfig,omitempty" yaml:"-"`
+}
+
+// VMAnomalySpec mirrors the operator's type of the same name.
+type VMAnomalySpec struct {
+	ComponentVersion string `json:"componentVersion,omitempty"`
+
+	PodMetadata *vmv1beta1.EmbeddedObjectMetadata `json:"podMetadata,omitempty"`
+
+	ManagedMetadata *vmv1beta1.ManagedObjectsMetadata `json:"managedMetadata,omitempty"`
+
+	LogLevel string `json:"logLevel,omitempty"`
+
+	ServiceScrapeSpec *vmv1beta1.VMServiceScrapeSpec `json:"serviceScrapeSpec,omitempty"`
+
+	ShardCount *int32 `json:"shardCount,omitempty"`
+
+	PodDisruptionBudget *vmv1beta1.EmbeddedPodDisruptionBudgetSpec `json:"podDisruptionBudget,omitempty"`
+
+	VPA *vmv1beta1.EmbeddedVPA `json:"vpa,omitempty"`
+
+	NetworkPolicy *vmv1beta1.EmbeddedNetworkPolicy `json:"networkPolicy,omitempty"`
+
+	ConfigRawYaml string `json:"configRawYaml,omitempty"`
+
+	ConfigSecret *corev1.SecretKeySelector `json:"configSecret,omitempty"`
+
+	Reader *VMAnomalyReadersSpec `json:"reader"`
+
+	Writer *VMAnomalyWritersSpec `json:"writer"`
+
+	Storage *vmv1beta1.StorageSpec `json:"storage,omitempty"`
+
+	PersistentVolumeClaimRetentionPolicy *appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy `json:"persistentVolumeClaimRetentionPolicy,omitempty"`
+
+	RollingUpdateStrategy appsv1.StatefulSetUpdateStrategyType `json:"rollingUpdateStrategy,omitempty"`
+
+	ClaimTemplates []corev1.PersistentVolumeClaim `json:"claimTemplates,omitempty"`
+
+	Monitoring *VMAnomalyMonitoringSpec `json:"monitoring,omitempty"`
+
+	Server *VMAnomalyServerSpec `json:"server,omitempty"`
+
+	SelectAllByDefault bool `json:"selectAllByDefault,omitempty"`
+
+	ConfigSelector *metav1.LabelSelector `json:"configSelector,omitempty"`
+
+	ConfigNamespaceSelector *metav1.LabelSelector `json:"configNamespaceSelector,omitempty"`
+
+	License *vmv1beta1.License `json:"license,omitempty"`
+
+	ServiceAccountName string `json:"serviceAccountName,omitempty"`
+
+	UseLegacyNaming bool `json:"useLegacyNaming,omitempty"`
+
+	vmv1beta1.CommonAppsParams `json:",inline,omitempty"`
+}
+
+// VMAnomalyVMWriterMetricFormatSpec mirrors the operator's type of the same
+// name.
+type VMAnomalyVMWriterMetricFormatSpec struct {
+	Name string `json:"__name__" yaml:"__name__"`
+
+	For string `json:"for" yaml:"for"`
+
+	ExtraLabels map[string]string `json:"extraLabels,omitempty" yaml:"extra_labels,omitempty"`
+}
+
+// VMAnomalyWritersSpec mirrors the operator's type of the same name.
+type VMAnomalyWritersSpec struct {
+	DatasourceURL string `json:"datasourceURL" yaml:"datasource_url,omitempty"`
+
+	MetricFormat VMAnomalyVMWriterMetricFormatSpec `json:"metricFormat,omitempty" yaml:"metric_format,omitempty"`
+
+	ConnectionRetryAttempts int `json:"connectionRetryAttempts,omitempty" yaml:"connection_retry_attempts,omitempty"`
+
+	BatchMaxSeries int `json:"batchMaxSeries,omitempty" yaml:"batch_max_series,omitempty"`
+
+	BatchMaxBytes int `json:"batchMaxBytes,omitempty" yaml:"batch_max_bytes,omitempty"`
+
+	MetricPrefixCacheMaxEntries *int `json:"metricPrefixCacheMaxEntries,omitempty" yaml:"metric_prefix_cache_max_entries,omitempty"`
+
+	VMAnomalyHTTPClientSpec `json:",inline,omitempty" yaml:",inline,omitempty"`
+}
+
+// VMEstimatorSelect mirrors the operator's type of the same name.
+type VMEstimatorSelect struct {
+	PodMetadata *vmv1beta1.EmbeddedObjectMetadata `json:"podMetadata,omitempty"`
+
+	LogFormat string `json:"logFormat,omitempty"`
+
+	LogLevel string `json:"logLevel,omitempty"`
+
+	ServiceSpec *vmv1beta1.AdditionalServiceSpec `json:"serviceSpec,omitempty"`
+
+	ServiceScrapeSpec *vmv1beta1.VMServiceScrapeSpec `json:"serviceScrapeSpec,omitempty"`
+
+	PodDisruptionBudget *vmv1beta1.EmbeddedPodDisruptionBudgetSpec `json:"podDisruptionBudget,omitempty"`
+
+	HPA *vmv1beta1.EmbeddedHPA `json:"hpa,omitempty"`
+
+	VPA *vmv1beta1.EmbeddedVPA `json:"vpa,omitempty"`
+
+	NetworkPolicy *vmv1beta1.EmbeddedNetworkPolicy `json:"networkPolicy,omitempty"`
+
+	UpdateStrategy *appsv1.DeploymentStrategyType `json:"updateStrategy,omitempty"`
+
+	RollingUpdate *appsv1.RollingUpdateDeployment `json:"rollingUpdate,omitempty"`
+
+	vmv1beta1.CommonAppsParams `json:",inline"`
+}
+
+// VMEstimatorSpec mirrors the operator's type of the same name.
+type VMEstimatorSpec struct {
+	ComponentVersion string `json:"componentVersion,omitempty"`
+
+	ClusterDomainName string `json:"clusterDomainName,omitempty"`
+
+	ImagePullSecrets []corev1.LocalObjectReference `json:"imagePullSecrets,omitempty"`
+
+	ServiceAccountName string `json:"serviceAccountName,omitempty"`
+
+	ManagedMetadata *vmv1beta1.ManagedObjectsMetadata `json:"managedMetadata,omitempty"`
+
+	UseStrictSecurity *bool `json:"useStrictSecurity,omitempty"`
+
+	Paused bool `json:"paused,omitempty"`
+
+	Streams []VMEstimatorStream `json:"streams,omitempty"`
+
+	StreamsConfigMap *corev1.ConfigMapKeySelector `json:"streamsConfigMap,omitempty"`
+
+	Storage *VMEstimatorStorage `json:"storage,omitempty"`
+
+	Select *VMEstimatorSelect `json:"select,omitempty"`
+}
+
+// VMEstimatorStorage mirrors the operator's type of the same name.
+type VMEstimatorStorage struct {
+	PodMetadata *vmv1beta1.EmbeddedObjectMetadata `json:"podMetadata,omitempty"`
+
+	LogFormat string `json:"logFormat,omitempty"`
+
+	LogLevel string `json:"logLevel,omitempty"`
+
+	ServiceSpec *vmv1beta1.AdditionalServiceSpec `json:"serviceSpec,omitempty"`
+
+	ServiceScrapeSpec *vmv1beta1.VMServiceScrapeSpec `json:"serviceScrapeSpec,omitempty"`
+
+	PodDisruptionBudget *vmv1beta1.EmbeddedPodDisruptionBudgetSpec `json:"podDisruptionBudget,omitempty"`
+
+	VPA *vmv1beta1.EmbeddedVPA `json:"vpa,omitempty"`
+
+	NetworkPolicy *vmv1beta1.EmbeddedNetworkPolicy `json:"networkPolicy,omitempty"`
+
+	RollingUpdateStrategy appsv1.StatefulSetUpdateStrategyType `json:"rollingUpdateStrategy,omitempty"`
+
+	RollingUpdateStrategyBehavior *vmv1beta1.StatefulSetUpdateStrategyBehavior `json:"rollingUpdateStrategyBehavior,omitempty"`
+
+	vmv1beta1.CommonAppsParams `json:",inline"`
+
+	vmv1beta1.CommonConfigReloaderParams `json:",inline"`
+}
+
+// VMEstimatorStream mirrors the operator's type of the same name.
+type VMEstimatorStream struct {
+	Interval string `json:"interval,omitempty" yaml:"interval,omitempty"`
+
+	CalculateChurn bool `json:"calculate_churn,omitempty" yaml:"calculate_churn,omitempty"`
+
+	Filter string `json:"filter,omitempty" yaml:"filter,omitempty"`
+
+	GroupBy []string `json:"group_by,omitempty" yaml:"group_by,omitempty"`
+
+	GroupLimit int32 `json:"group_limit,omitempty" yaml:"group_limit,omitempty"`
+
+	Buckets int32 `json:"buckets,omitempty" yaml:"buckets,omitempty"`
+
+	HLLPrecision int32 `json:"hll_precision,omitempty" yaml:"hll_precision,omitempty"`
+
+	HLLSparse *bool `json:"hll_sparse,omitempty" yaml:"hll_sparse,omitempty"`
+
+	Labels map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
+
+	MinCardinality int64 `json:"min_cardinality,omitempty" yaml:"min_cardinality,omitempty"`
 }
 
 // VTAgentRemoteWriteSettings mirrors the operator's type of the same name.
