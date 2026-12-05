@@ -1043,7 +1043,7 @@ literal, `resource.ParseQuantity` when the text comes from configuration.
 - [mariadb](/api-reference/mariadb-builders/) - MariaDB operator constructors (all of `k8s.mariadb.com/v1alpha1` but MaxScale)
 - [metallb](/api-reference/metallb-builders/) - MetalLB constructors
 - [prometheus](/api-reference/prometheus-builders/) - Prometheus Operator constructors
-- [victoriametrics](/api-reference/victoriametrics-builders/) - VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert)
+- [victoriametrics](/api-reference/victoriametrics-builders/) - VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster)
 - [volsync](/api-reference/volsync-builders/) - VolSync constructors
 - [Compatibility matrix](/api-reference/compatibility/) - the dependency versions these builders are pinned to
 - [Kinds and field maturity](/api-reference/api-tables/) - the generated table of every registered kind

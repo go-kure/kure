@@ -1368,6 +1368,50 @@
     {
       "group": "operator.victoriametrics.com",
       "version": "v1beta1",
+      "kind": "VMAlertmanager",
+      "goType": "VMAlertmanager",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
+      "kind": "VMAlertmanagerConfig",
+      "goType": "VMAlertmanagerConfig",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "crd"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
+      "kind": "VMAuth",
+      "goType": "VMAuth",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "crd"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
+      "kind": "VMCluster",
+      "goType": "VMCluster",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1beta1",
       "kind": "VMSingle",
       "goType": "VMSingle",
       "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",

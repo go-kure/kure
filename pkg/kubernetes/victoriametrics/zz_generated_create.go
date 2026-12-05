@@ -19,6 +19,26 @@ func CreateVMAlert(name, namespace string) *victoriametricsv1beta1.VMAlert {
 	return kubernetes.Create[victoriametricsv1beta1.VMAlert](name, namespace)
 }
 
+// CreateVMAlertmanager returns a operator.victoriametrics.com/v1beta1 VMAlertmanager carrying TypeMeta and identity only.
+func CreateVMAlertmanager(name, namespace string) *victoriametricsv1beta1.VMAlertmanager {
+	return kubernetes.Create[victoriametricsv1beta1.VMAlertmanager](name, namespace)
+}
+
+// CreateVMAlertmanagerConfig returns a operator.victoriametrics.com/v1beta1 VMAlertmanagerConfig carrying TypeMeta and identity only.
+func CreateVMAlertmanagerConfig(name, namespace string) *victoriametricsv1beta1.VMAlertmanagerConfig {
+	return kubernetes.Create[victoriametricsv1beta1.VMAlertmanagerConfig](name, namespace)
+}
+
+// CreateVMAuth returns a operator.victoriametrics.com/v1beta1 VMAuth carrying TypeMeta and identity only.
+func CreateVMAuth(name, namespace string) *victoriametricsv1beta1.VMAuth {
+	return kubernetes.Create[victoriametricsv1beta1.VMAuth](name, namespace)
+}
+
+// CreateVMCluster returns a operator.victoriametrics.com/v1beta1 VMCluster carrying TypeMeta and identity only.
+func CreateVMCluster(name, namespace string) *victoriametricsv1beta1.VMCluster {
+	return kubernetes.Create[victoriametricsv1beta1.VMCluster](name, namespace)
+}
+
 // CreateVMSingle returns a operator.victoriametrics.com/v1beta1 VMSingle carrying TypeMeta and identity only.
 func CreateVMSingle(name, namespace string) *victoriametricsv1beta1.VMSingle {
 	return kubernetes.Create[victoriametricsv1beta1.VMSingle](name, namespace)

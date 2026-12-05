@@ -1,0 +1,14 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlertmanagerConfig
+metadata:
+  name: routes
+  namespace: monitoring
+spec:
+  receivers:
+    - name: team
+      webhook_configs:
+        - url: http://hooks.monitoring.svc/alerts
+  route:
+    group_by:
+      - alertname
+    receiver: team

@@ -5,6 +5,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/utils/ptr"
 
 	"github.com/go-kure/kure/pkg/kubernetes/victoriametrics"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
@@ -51,4 +52,39 @@ func ExampleCreateVMAlert() {
 	vm.Spec.EvaluationInterval = "1m"
 	fmt.Println(vm.Spec.Datasource.URL)
 	// Output: http://vmsingle-metrics.monitoring.svc:8428
+}
+
+func ExampleCreateVMAlertmanager() {
+	vm := victoriametrics.CreateVMAlertmanager("alertmanager", "monitoring")
+	vm.Spec.ReplicaCount = ptr.To[int32](2)
+	vm.Spec.SelectAllByDefault = true
+	fmt.Println(*vm.Spec.ReplicaCount, vm.Spec.HasConfigReloader())
+	// Output: 2 true
+}
+
+func ExampleCreateVMAlertmanagerConfig() {
+	vm := victoriametrics.CreateVMAlertmanagerConfig("routes", "monitoring")
+	vm.Spec.Route = &vmv1beta1.Route{Receiver: "team"}
+	vm.Spec.Receivers = []vmv1beta1.Receiver{{
+		Name:           "team",
+		WebhookConfigs: []vmv1beta1.WebhookConfig{{URL: ptr.To("http://hooks.monitoring.svc/alerts")}},
+	}}
+	fmt.Println(vm.Spec.Route.Receiver, len(vm.Spec.Receivers))
+	// Output: team 1
+}
+
+func ExampleCreateVMAuth() {
+	vm := victoriametrics.CreateVMAuth("auth", "monitoring")
+	vm.Spec.ConfigSecret = "auth-config"
+	fmt.Println(vm.Spec.HasConfigReloader())
+	// Output: false
+}
+
+func ExampleCreateVMCluster() {
+	vm := victoriametrics.CreateVMCluster("cluster", "monitoring")
+	vm.Spec.RetentionPeriod = "30d"
+	vm.Spec.VMStorage = &vmv1beta1.VMStorage{}
+	vm.Spec.VMStorage.ReplicaCount = ptr.To[int32](2)
+	fmt.Println(vm.Spec.RetentionPeriod, *vm.Spec.VMStorage.ReplicaCount)
+	// Output: 30d 2
 }

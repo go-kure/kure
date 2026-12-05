@@ -15,12 +15,12 @@ import (
 // used to answer for.
 //
 // A kind registered at two versions counts twice: the metallb.io BGPPeer is 2
-// of the 158 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
+// of the 162 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
 // Alert and Provider (v1 and v1beta3).
 const (
-	wantKinds      = 158
+	wantKinds      = 162
 	wantCluster    = 42
-	wantNamespaced = 116
+	wantNamespaced = 120
 )
 
 func TestBaselineCounts(t *testing.T) {
@@ -209,7 +209,7 @@ func TestDerivedScopesCarryModuleProvenance(t *testing.T) {
 			t.Errorf("%s: module/version = %q/%q, want both set", d.Key, d.Module, d.Version)
 		}
 	}
-	if mainModule != 3 {
-		t.Errorf("%d kinds come from kure's own module, want 3 (VMSingle, VMAgent, VMAlert)", mainModule)
+	if mainModule != 7 {
+		t.Errorf("%d kinds come from kure's own module, want 7 (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster)", mainModule)
 	}
 }
