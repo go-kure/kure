@@ -47,14 +47,18 @@ at v0.76.0); the types carry what a caller writes, and kure applies none of them
 - `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to
   `true` where `requestsLoadBalancer.enabled` is set and a `serviceSpec` is given (the same file,
   lines 523 to 525).
-- `VMAnomaly`: the `reader`, `writer`, `monitoring` and `server` sections of the configuration in
-  `configRawYaml` or `configSecret` are replaced by the spec's, and of these only the reader's
-  `queries` are kept. The operator fills `server` and `monitoring.pull` where unset
-  (`internal/controller/operator/factory/vmanomaly/config/config.go:179-297`; the defaults file,
-  lines 451 to 465). `configSecret` is read where both are set (the same `config.go`, lines 65 to
-  73). Where the configuration's `preset` starts with `ui`, the operator sets its own placeholder
-  `reader`, `writer`, `schedulers` and `models` and pull monitoring only, so the spec's `reader`,
-  `writer` and `monitoring.push` and the configuration's `queries` are not used (lines 201 to 232).
+- `VMAnomaly`: the operator rewrites the configuration in `configRawYaml` or `configSecret`
+  (`configSecret` is read where both are set), and what it replaces depends on that
+  configuration's `preset`
+  (`internal/controller/operator/factory/vmanomaly/config/config.go:65-73` and `179-297`). Under
+  every preset the `server` section comes from the spec and the `monitoring` section is replaced;
+  the operator fills the spec's `server` and `monitoring.pull` where unset (the defaults file,
+  lines 451 to 465).
+  - Preset not starting with `ui`: `reader`, `writer` and `monitoring` come from the spec, and of
+    the configuration's `reader` only `queries` are kept.
+  - Preset starting with `ui`: the operator sets its own placeholder `reader`, `writer`,
+    `schedulers` and `models`, and pull monitoring on `monitoring.pull.port`. The spec's `reader`,
+    `writer` and `monitoring.push`, and the configuration's `queries`, are not used.
 - `VMAnomaly` with `shardCount` above 0: the operator sets the `vmanomaly` container's
   `VMANOMALY_MEMBERS_COUNT` and `VMANOMALY_MEMBER_NUM`, whatever `extraEnvs` says
   (`internal/controller/operator/factory/vmanomaly/statefulset.go:123-147`).
