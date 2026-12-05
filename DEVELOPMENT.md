@@ -306,13 +306,12 @@ For the full dependency update process (review, bundling, version tracking), see
 - `tools` - Install development tools
 
 ### Testing
-- `test` - Run all tests, writing the coverage profile `coverage/coverage.out`
+- `test` - Run all tests
 - `test-short` - Run short tests only
 - `test-race` - Run tests with race detection
 - `test-coverage` - Run tests with coverage report
-- `check-coverage` - Check that profile against CI's thresholds (`scripts/check-coverage.sh`); runs
-  no test itself, while `mise run check-coverage` runs `test` first. Refuses a narrowed
-  `TEST_PACKAGES`, whose profile holds only part of the packages
+- `check-coverage` - Run the tests of every package with coverage (`TEST_PACKAGES` does not narrow
+  it) and check the profile against CI's thresholds (`scripts/check-coverage.sh`)
 - `test-benchmark` - Run benchmark tests
 - `test-integration` - Run integration tests
 - `test-fuzz` - Fuzz target of the Makefile. It points at `./pkg/patch/...`, which no longer exists, so it fails
@@ -357,7 +356,7 @@ assignment instead, as in `make test TEST_PACKAGES=./pkg/errors/`:
 - `GO` - Go command (default: `go`)
 - `TEST_PACKAGES` - Package pattern the test targets run (default: `./...`)
 - `BUILD_DIR`, `OUTPUT_DIR`, `COVERAGE_DIR` - directories `clean` removes (`bin`, `out`,
-  `coverage`); `COVERAGE_DIR` is also where `test` and `test-coverage` write the profile
+  `coverage`); `COVERAGE_DIR` is also where `test-coverage` and `check-coverage` write the profile
   (`test-coverage` adds an HTML report)
 
 The coverage thresholds are not Makefile variables: they are set in `scripts/check-coverage.sh`,
