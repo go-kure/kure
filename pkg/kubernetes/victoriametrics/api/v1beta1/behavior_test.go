@@ -311,7 +311,68 @@ func TestVMAlertHasConfigReloader(t *testing.T) {
 	}
 }
 
-// TestDeepCopyAgentAndAlert: the same copy guarantee as TestDeepCopy, for the
+func TestVMAlertmanagerHasConfigReloader(t *testing.T) {
+	for name, spec := range map[string]VMAlertmanagerSpec{
+		"empty":                 {},
+		"a config secret":       {ConfigSecret: "own-config"},
+		"a raw config":          {ConfigRawYaml: "route: {}"},
+		"select all by default": {SelectAllByDefault: true},
+	} {
+		if !spec.HasConfigReloader() {
+			t.Errorf("%s: HasConfigReloader() = false, want true", name)
+		}
+	}
+}
+
+func TestVMAuthHasConfigReloader(t *testing.T) {
+	secretRef := &corev1.SecretKeySelector{Key: "config.yaml"}
+	for name, tc := range map[string]struct {
+		spec VMAuthSpec
+		want bool
+	}{
+		"the operator writes the config": {VMAuthSpec{}, true},
+		"secretRef":                      {VMAuthSpec{ExternalConfig: ExternalConfig{SecretRef: secretRef}}, false},
+		"localPath":                      {VMAuthSpec{ExternalConfig: ExternalConfig{LocalPath: "/etc/auth.yaml"}}, false},
+		// The operator turns configSecret into secretRef before it builds the pod.
+		"configSecret": {VMAuthSpec{ConfigSecret: "own-config"}, false},
+	} {
+		if got := tc.spec.HasConfigReloader(); got != tc.want {
+			t.Errorf("%s: HasConfigReloader() = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+// TestHTTPConfigUnmarshal: the operator's decoder of a receiver's HTTP config
+// refuses an unknown key, reads a null as nothing and keeps a decoded value
+// through an encoding.
+func TestHTTPConfigUnmarshal(t *testing.T) {
+	var c HTTPConfig
+	if err := json.Unmarshal([]byte(`{"proxyURL":"http://proxy","bearer_token_file":"/token"}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(&c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var again HTTPConfig
+	if err := json.Unmarshal(encoded, &again); err != nil {
+		t.Fatalf("decode %s: %v", encoded, err)
+	}
+	if !reflect.DeepEqual(again, c) {
+		t.Errorf("after an encoding: %+v, want %+v", again, c)
+	}
+	var none HTTPConfig
+	if err := json.Unmarshal([]byte(`null`), &none); err != nil || !reflect.DeepEqual(none, HTTPConfig{}) {
+		t.Errorf("null decoded to %+v, %v; want the zero value", none, err)
+	}
+	for _, bad := range []string{`{"proxyUrl2":"x"}`, `[]`, `"x"`} {
+		if err := json.Unmarshal([]byte(bad), &HTTPConfig{}); err == nil {
+			t.Errorf("%s decoded with no error", bad)
+		}
+	}
+}
+
+// TestDeepCopyAgentAndAlert:the same copy guarantee as TestDeepCopy, for the
 // other two objects.
 func TestDeepCopyAgentAndAlert(t *testing.T) {
 	agent := &VMAgent{Spec: VMAgentSpec{RemoteWrite: []VMAgentRemoteWriteSpec{{URL: "http://vm"}}}}

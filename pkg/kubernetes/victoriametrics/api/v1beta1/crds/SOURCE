@@ -7,4 +7,8 @@
 tag v0.76.0 459199b62bd78c30a8bda6d826ca98a07b4cc25a
 file vmagents.crd.yaml 9bba8b4aef8b5b65f59ed7d7a8abd9b6bf199a32
 file vmalerts.crd.yaml d686e0167f07fbbe6262df6b163eb8974e95fdad
+file vmalertmanagerconfigs.crd.yaml 559a0eec6060bfc3d4562bb2bcfbf22f2ebfdcfc
+file vmalertmanagers.crd.yaml 1ff51d67f68d31a7145f4d450d195b10256d5468
+file vmauths.crd.yaml 91bb245c99084c7ea8b617a54a7d8551cb3d943d
+file vmclusters.crd.yaml 69e2f1d767d8509a2b27b190271d3c163de42318
 file vmsingles.crd.yaml 95e99fc9fd2ae8b1d0415d0da4639b535e3e7b10

@@ -28,6 +28,25 @@ var copiedTypes = []any{
 	&VMAgentRemoteWriteSpec{}, &VMAgentSpec{}, &VMAlert{}, &VMAlertDatasourceSpec{}, &VMAlertNotifierSpec{},
 	&VMAlertRemoteReadSpec{}, &VMAlertRemoteWriteSpec{}, &VMAlertSpec{}, &VMBackup{}, &VMRestore{},
 	&VMRestoreOnStartConfig{}, &VMScrapeParams{}, &VMServiceScrapeSpec{}, &VMSingle{}, &VMSingleSpec{},
+
+	// What the VMAlertmanager, VMAlertmanagerConfig, VMAuth and VMCluster kinds add.
+	&CRDRef{}, &Certs{}, &ConfigMapKeyReference{}, &DiscordConfig{}, &EmailConfig{}, &EmbeddedHTTPRoute{},
+	&EmbeddedIngress{}, &ExternalConfig{}, &HTTPConfig{}, &HTTPHeaderConfig{}, &ImageConfig{}, &IncidentioConfig{},
+	&InhibitRule{}, &JiraConfig{}, &LinkConfig{}, &MSTeamsConfig{}, &MSTeamsV2Config{}, &MattermostAttachment{},
+	&MattermostConfig{}, &MattermostField{}, &MattermostPriority{}, &MattermostProps{}, &NamespacedName{},
+	&OpsGenieConfig{}, &OpsGenieConfigResponder{}, &PagerDutyConfig{}, &ProxyConfig{}, &PushoverConfig{}, &QueryArg{},
+	&Receiver{}, &RocketchatAttachmentAction{}, &RocketchatAttachmentField{}, &RocketchatConfig{}, &Route{},
+	&SNSConfig{}, &Sigv4Config{}, &SlackAction{}, &SlackConfig{}, &SlackConfirmationField{}, &SlackField{},
+	&StaticRef{}, &TLSClientConfig{}, &TLSServerConfig{}, &TargetRef{}, &TargetRefBasicAuth{}, &TelegramConfig{},
+	&TimeInterval{}, &TimeIntervals{}, &TimeRange{}, &URLMapCommon{}, &UnauthorizedAccessConfigURLMap{},
+	&VMAlertmanager{}, &VMAlertmanagerConfig{}, &VMAlertmanagerConfigSpec{}, &VMAlertmanagerEventRecorder{},
+	&VMAlertmanagerEventRecorderFileOutput{}, &VMAlertmanagerEventRecorderKafkaOutput{},
+	&VMAlertmanagerEventRecorderWebhookOutput{}, &VMAlertmanagerGossipConfig{}, &VMAlertmanagerHTTPConfig{},
+	&VMAlertmanagerSpec{}, &VMAlertmanagerTracingConfig{}, &VMAlertmanagerWebConfig{}, &VMAuth{},
+	&VMAuthLoadBalancer{}, &VMAuthLoadBalancerSpec{}, &VMAuthSpec{}, &VMAuthUnauthorizedUserAccessSpec{},
+	&VMCluster{}, &VMClusterDiscovery{}, &VMClusterSpec{}, &VMInsert{}, &VMSelect{}, &VMStorage{}, &VMStorageNode{},
+	&VMUserAccessLog{}, &VMUserAccessLogFilters{}, &VMUserConfigOptions{}, &VMUserIPFilters{}, &VictorOpsConfig{},
+	&WebexConfig{}, &WebhookConfig{}, &WechatConfig{},
 }
 
 // TestDeepCopyListIsComplete: a type deepcopy.go copies that the list above
