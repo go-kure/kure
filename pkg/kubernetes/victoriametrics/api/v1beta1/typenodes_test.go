@@ -52,7 +52,25 @@ func TestTypeNodesReadsEveryTagShape(t *testing.T) {
 	}
 }
 
-// TestTypeNodesTreatsBytesAsALeaf:encoding/json writes a []byte as one
+// TestTypeNodesDoesNotGuessAtOddTags: encoding/json writes a name with
+// punctuation by rules of its own, and the ",string" option writes a scalar as
+// a string. The reading follows neither, so such a field must show as one the
+// CRD cannot match, never under a name or a kind it may not have. The types are
+// built with reflect because the linters reject such tags in source.
+func TestTypeNodesDoesNotGuessAtOddTags(t *testing.T) {
+	for _, tag := range []reflect.StructTag{
+		`json:"bad\\name"`, `json:"it's"`, "json:\"a\\\"b\"", `json:"a b"`, `json:"'-'"`, `json:"count,string"`, `json:",string"`,
+	} {
+		typ := reflect.StructOf([]reflect.StructField{{Name: "Count", Type: reflect.TypeFor[int](), Tag: tag}})
+		got := typeNodes(typ)
+		want := map[string]node{"unreadable tag " + tag.Get("json"): {kind: "integer"}}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: typeNodes = %v, want %v", tag, got, want)
+		}
+	}
+}
+
+// TestTypeNodesTreatsBytesAsALeaf: encoding/json writes a []byte as one
 // base64 string, so the fidelity test's reading of a type must stop there, as
 // goKind already does, and record no element path below it.
 func TestTypeNodesTreatsBytesAsALeaf(t *testing.T) {
