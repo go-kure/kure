@@ -8,7 +8,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
-// TestAddToScheme: the three kinds register under the operator's group and
+// TestAddToScheme: the package's kinds register under the operator's group and
 // version, each as its own Go type, and nothing else of this package does.
 func TestAddToScheme(t *testing.T) {
 	if got := SchemeGroupVersion.String(); got != GroupVersion {
@@ -22,6 +22,11 @@ func TestAddToScheme(t *testing.T) {
 		"VMSingle": reflect.TypeFor[VMSingle](),
 		"VMAgent":  reflect.TypeFor[VMAgent](),
 		"VMAlert":  reflect.TypeFor[VMAlert](),
+
+		"VMAlertmanager":       reflect.TypeFor[VMAlertmanager](),
+		"VMAlertmanagerConfig": reflect.TypeFor[VMAlertmanagerConfig](),
+		"VMAuth":               reflect.TypeFor[VMAuth](),
+		"VMCluster":            reflect.TypeFor[VMCluster](),
 	}
 	for kind, typ := range want {
 		gvk := schema.GroupVersionKind{Group: SchemeGroupVersion.Group, Version: SchemeGroupVersion.Version, Kind: kind}

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -40,7 +41,10 @@ var crdKinds = []struct {
 	// types have paths the CRD does not list: the types are typed there, as the
 	// operator's are, and what those paths hold is the operator's, not the CRD's.
 	openInCRD []string
-	// held names the paths the CRD describes and the types hold opaque, with
+	// unlisted is the sorted list of the spec's own fields the CRD does not
+	// list, for a kind whose CRD leaves the spec itself open.
+	unlisted []string
+	// held names the paths at and below which the two are not compared, with
 	// the reason.
 	held map[string]string
 }{
@@ -78,6 +82,77 @@ var crdKinds = []struct {
 			"topologySpreadConstraints[]", "volumes[]",
 		},
 		held: map[string]string{"vpa": "EmbeddedVPA is held as opaque JSON (vpa.go)"},
+	},
+	{
+		kind: "VMAlertmanager", file: "vmalertmanagers.crd.yaml", version: "v1beta1",
+		sha256: "8b4aa4a5647a48322abfd0fb85222f27fa293c0c71a5be634671ec4ff25e7624",
+		spec:   reflect.TypeFor[VMAlertmanagerSpec](),
+		openInCRD: []string{
+			"affinity", "claimTemplates[].metadata", "containers[]", "dnsConfig", "eventRecorder.webhookOutputs[].httpConfig.oauth2.tls_config",
+			"extraEnvs[]", "initContainers[]", "livenessProbe", "readinessProbe", "securityContext", "serviceScrapeSpec",
+			"serviceSpec.spec", "startupProbe", "topologySpreadConstraints[]", "volumes[]",
+		},
+		held: map[string]string{"vpa": "EmbeddedVPA is held as opaque JSON (vpa.go)"},
+	},
+	{
+		kind: "VMAlertmanagerConfig", file: "vmalertmanagerconfigs.crd.yaml", version: "v1beta1",
+		sha256: "d37c37907a7ffba8165c88eb88b1e3fbc99273e0483fcdac6748a1063973eba3",
+		spec:   reflect.TypeFor[VMAlertmanagerConfigSpec](),
+		openInCRD: []string{
+			"receivers[].discord_configs[].http_config.oauth2.tls_config", "receivers[].incidentio_configs[].http_config",
+			"receivers[].jira_configs[].http_config", "receivers[].mattermost_configs[].http_config",
+			"receivers[].msteams_configs[].http_config.oauth2.tls_config", "receivers[].msteamsv2_configs[].http_config",
+			"receivers[].opsgenie_configs[].http_config", "receivers[].pagerduty_configs[].http_config",
+			"receivers[].pushover_configs[].http_config", "receivers[].rocketchat_configs[].http_config",
+			"receivers[].slack_configs[].http_config", "receivers[].sns_configs[].http_config.oauth2.tls_config",
+			"receivers[].telegram_configs[].http_config", "receivers[].victorops_configs[].http_config.oauth2.tls_config",
+			"receivers[].webex_configs[].http_config.oauth2.tls_config", "receivers[].webhook_configs[].http_config",
+			"receivers[].wechat_configs[].http_config.oauth2.tls_config",
+		},
+	},
+	{
+		kind: "VMAuth", file: "vmauths.crd.yaml", version: "v1beta1",
+		sha256: "99eeba737cee36e61072cf9179efad24a55b8d430fbfba09712a0d99aeb078c1",
+		spec:   reflect.TypeFor[VMAuthSpec](),
+		openInCRD: []string{
+			"affinity", "containers[]", "dnsConfig", "extraEnvs[]", "initContainers[]", "livenessProbe", "readinessProbe",
+			"securityContext", "serviceScrapeSpec", "serviceSpec.spec", "startupProbe", "topologySpreadConstraints[]",
+			"unauthorizedAccessConfig", "volumes[]",
+		},
+		unlisted: []string{
+			"access_log", "default_url", "discover_backend_ips", "drop_src_path_prefix_parts", "dump_request_on_errors",
+			"headers", "ip_filters", "load_balancing_policy", "max_concurrent_requests", "response_headers",
+			"retry_status_codes", "tlsConfig",
+		},
+		held: map[string]string{"vpa": "EmbeddedVPA is held as opaque JSON (vpa.go)"},
+	},
+	{
+		kind: "VMCluster", file: "vmclusters.crd.yaml", version: "v1beta1",
+		sha256: "029a4ae870d765d9f8ae178995530df66b7e0c780b98592cfc7d3f8dd35f8b4f",
+		spec:   reflect.TypeFor[VMClusterSpec](),
+		openInCRD: []string{
+			"requestsLoadBalancer.spec", "vminsert.affinity", "vminsert.containers[]", "vminsert.dnsConfig",
+			"vminsert.extraEnvs[]", "vminsert.hpa", "vminsert.initContainers[]", "vminsert.livenessProbe",
+			"vminsert.readinessProbe", "vminsert.securityContext", "vminsert.serviceScrapeSpec", "vminsert.serviceSpec.spec",
+			"vminsert.startupProbe", "vminsert.topologySpreadConstraints[]", "vminsert.volumes[]", "vmselect.affinity",
+			"vmselect.containers[]", "vmselect.dnsConfig", "vmselect.extraEnvs[]", "vmselect.hpa",
+			"vmselect.initContainers[]", "vmselect.livenessProbe", "vmselect.readinessProbe", "vmselect.securityContext",
+			"vmselect.serviceScrapeSpec", "vmselect.serviceSpec.spec", "vmselect.startupProbe",
+			"vmselect.topologySpreadConstraints[]", "vmselect.volumes[]", "vmstorage.affinity",
+			"vmstorage.claimTemplates[]", "vmstorage.containers[]", "vmstorage.dnsConfig", "vmstorage.extraEnvs[]",
+			"vmstorage.initContainers[]", "vmstorage.livenessProbe", "vmstorage.readinessProbe", "vmstorage.securityContext",
+			"vmstorage.serviceScrapeSpec", "vmstorage.serviceSpec.spec", "vmstorage.startupProbe",
+			"vmstorage.storage.volumeClaimTemplate", "vmstorage.topologySpreadConstraints[]", "vmstorage.volumes[]",
+		},
+		held: map[string]string{
+			"vminsert.vpa":  "EmbeddedVPA is held as opaque JSON (vpa.go)",
+			"vmselect.vpa":  "EmbeddedVPA is held as opaque JSON (vpa.go)",
+			"vmstorage.vpa": "EmbeddedVPA is held as opaque JSON (vpa.go)",
+			// An upstream gap at v0.76.0: the item is a bare object, so the API
+			// server drops whatever is set in a vmselect claim template. The
+			// operator's type, and so this copy, still holds a whole claim.
+			"vmselect.claimTemplates[]": "the CRD lists no property of the item and preserves none",
+		},
 	},
 }
 
@@ -137,10 +212,11 @@ func crdNodes(t *testing.T, file, version string) map[string]node {
 			if kind == "" {
 				kind = anyKind
 			}
-			if path != "" {
-				// A node that preserves unknown fields passes whatever else is
-				// written below it, and the CRD describes only what it lists.
-				open := s.XPreserveUnknownFields != nil && *s.XPreserveUnknownFields
+			// A node that preserves unknown fields passes whatever else is
+			// written below it, and the CRD describes only what it lists. The
+			// spec itself, the path "", is recorded only where it is open.
+			open := s.XPreserveUnknownFields != nil && *s.XPreserveUnknownFields
+			if path != "" || open {
 				out[path] = node{kind: kind, open: open}
 			}
 			for name, p := range s.Properties {
@@ -340,8 +416,9 @@ func TestTypesMatchCRD(t *testing.T) {
 			}
 			var problems []string
 			typedBelowOpen := map[string]bool{}
+			unlisted := map[string]bool{}
 			for path, n := range crd {
-				if held(path) {
+				if path == "" || held(path) {
 					continue
 				}
 				m, ok := typ[path]
@@ -366,7 +443,20 @@ func TestTypesMatchCRD(t *testing.T) {
 					typedBelowOpen[parent] = true
 					continue
 				}
+				// Below an open spec, a whole field of it may be unlisted;
+				// the names are stated per kind.
+				top := path
+				if i := strings.IndexAny(path, ".[{"); i >= 0 {
+					top = path[:i]
+				}
+				if _, listed := crd[top]; !listed && crd[""].open {
+					unlisted[top] = true
+					continue
+				}
 				problems = append(problems, "in the type, not in the CRD: "+path)
+			}
+			if got := slices.Sorted(maps.Keys(unlisted)); !slices.Equal(got, k.unlisted) {
+				problems = append(problems, fmt.Sprintf("the spec fields the CRD does not list changed:\n got  %q\n want %q", got, k.unlisted))
 			}
 			var typed []string
 			for p := range typedBelowOpen {
