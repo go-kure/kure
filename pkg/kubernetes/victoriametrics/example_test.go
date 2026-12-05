@@ -8,6 +8,7 @@ import (
 	"k8s.io/utils/ptr"
 
 	"github.com/go-kure/kure/pkg/kubernetes/victoriametrics"
+	vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 )
 
@@ -52,6 +53,55 @@ func ExampleCreateVMAlert() {
 	vm.Spec.EvaluationInterval = "1m"
 	fmt.Println(vm.Spec.Datasource.URL)
 	// Output: http://vmsingle-metrics.monitoring.svc:8428
+}
+
+func ExampleCreateVLSingle() {
+	vl := victoriametrics.CreateVLSingle("logs", "monitoring")
+	vl.Spec.RetentionPeriod = "30d"
+	fmt.Println(vl.APIVersion, vl.Kind, vl.Spec.RetentionPeriod)
+	// Output: operator.victoriametrics.com/v1 VLSingle 30d
+}
+
+func ExampleCreateVLAgent() {
+	vl := victoriametrics.CreateVLAgent("logagent", "monitoring")
+	vl.Spec.RemoteWrite = []vmv1.VLAgentRemoteWriteSpec{
+		{URL: "http://vlsingle-logs.monitoring.svc:9428/internal/insert"},
+	}
+	vl.Spec.K8sCollector.Enabled = true
+	fmt.Println(len(vl.Spec.RemoteWrite), vl.Spec.CreatesClusterRBAC())
+	// Output: 1 true
+}
+
+func ExampleCreateVLCluster() {
+	vl := victoriametrics.CreateVLCluster("logcluster", "monitoring")
+	vl.Spec.VLStorage = &vmv1.VLStorage{RetentionPeriod: "30d"}
+	vl.Spec.VLStorage.ReplicaCount = ptr.To[int32](2)
+	fmt.Println(vl.Spec.VLStorage.RetentionPeriod, *vl.Spec.VLStorage.ReplicaCount)
+	// Output: 30d 2
+}
+
+func ExampleCreateVTSingle() {
+	vt := victoriametrics.CreateVTSingle("traces", "monitoring")
+	vt.Spec.RetentionPeriod = "7d"
+	fmt.Println(vt.APIVersion, vt.Kind, vt.Spec.RetentionPeriod)
+	// Output: operator.victoriametrics.com/v1 VTSingle 7d
+}
+
+func ExampleCreateVTAgent() {
+	vt := victoriametrics.CreateVTAgent("traceagent", "monitoring")
+	vt.Spec.RemoteWrite = []vmv1.VTAgentRemoteWriteSpec{
+		{URL: "http://vtsingle-traces.monitoring.svc:10428/internal/insert"},
+	}
+	fmt.Println(len(vt.Spec.RemoteWrite))
+	// Output: 1
+}
+
+func ExampleCreateVTCluster() {
+	vt := victoriametrics.CreateVTCluster("tracecluster", "monitoring")
+	vt.Spec.Storage = &vmv1.VTStorage{RetentionPeriod: "7d"}
+	vt.Spec.Storage.ReplicaCount = ptr.To[int32](2)
+	fmt.Println(vt.Spec.Storage.RetentionPeriod, *vt.Spec.Storage.ReplicaCount)
+	// Output: 7d 2
 }
 
 func ExampleCreateVMAlertmanager() {

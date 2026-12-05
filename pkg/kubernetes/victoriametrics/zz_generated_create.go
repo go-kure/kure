@@ -4,10 +4,26 @@
 package victoriametrics
 
 import (
+	victoriametricsv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
 	victoriametricsv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 
 	"github.com/go-kure/kure/pkg/kubernetes"
 )
+
+// CreateVLAgent returns a operator.victoriametrics.com/v1 VLAgent carrying TypeMeta and identity only.
+func CreateVLAgent(name, namespace string) *victoriametricsv1.VLAgent {
+	return kubernetes.Create[victoriametricsv1.VLAgent](name, namespace)
+}
+
+// CreateVLCluster returns a operator.victoriametrics.com/v1 VLCluster carrying TypeMeta and identity only.
+func CreateVLCluster(name, namespace string) *victoriametricsv1.VLCluster {
+	return kubernetes.Create[victoriametricsv1.VLCluster](name, namespace)
+}
+
+// CreateVLSingle returns a operator.victoriametrics.com/v1 VLSingle carrying TypeMeta and identity only.
+func CreateVLSingle(name, namespace string) *victoriametricsv1.VLSingle {
+	return kubernetes.Create[victoriametricsv1.VLSingle](name, namespace)
+}
 
 // CreateVMAgent returns a operator.victoriametrics.com/v1beta1 VMAgent carrying TypeMeta and identity only.
 func CreateVMAgent(name, namespace string) *victoriametricsv1beta1.VMAgent {
@@ -42,4 +58,19 @@ func CreateVMCluster(name, namespace string) *victoriametricsv1beta1.VMCluster {
 // CreateVMSingle returns a operator.victoriametrics.com/v1beta1 VMSingle carrying TypeMeta and identity only.
 func CreateVMSingle(name, namespace string) *victoriametricsv1beta1.VMSingle {
 	return kubernetes.Create[victoriametricsv1beta1.VMSingle](name, namespace)
+}
+
+// CreateVTAgent returns a operator.victoriametrics.com/v1 VTAgent carrying TypeMeta and identity only.
+func CreateVTAgent(name, namespace string) *victoriametricsv1.VTAgent {
+	return kubernetes.Create[victoriametricsv1.VTAgent](name, namespace)
+}
+
+// CreateVTCluster returns a operator.victoriametrics.com/v1 VTCluster carrying TypeMeta and identity only.
+func CreateVTCluster(name, namespace string) *victoriametricsv1.VTCluster {
+	return kubernetes.Create[victoriametricsv1.VTCluster](name, namespace)
+}
+
+// CreateVTSingle returns a operator.victoriametrics.com/v1 VTSingle carrying TypeMeta and identity only.
+func CreateVTSingle(name, namespace string) *victoriametricsv1.VTSingle {
+	return kubernetes.Create[victoriametricsv1.VTSingle](name, namespace)
 }

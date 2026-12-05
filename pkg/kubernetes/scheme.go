@@ -44,6 +44,7 @@ import (
 	apiregistrationv1 "k8s.io/kube-aggregator/pkg/apis/apiregistration/v1"
 	gwapiv1 "sigs.k8s.io/gateway-api/apis/v1"
 
+	vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 )
 
@@ -63,7 +64,8 @@ type addSchemeFunc func(*runtime.Scheme) error
 // Secrets, Gateway API, MetalLB, the Prometheus Operator, VolSync,
 // CloudNativePG, plugin-barman-cloud, Cilium, the MariaDB operator (all of
 // k8s.mariadb.com/v1alpha1 but MaxScale) and the VictoriaMetrics operator
-// (kure's own copy of its types, pkg/kubernetes/victoriametrics/api/v1beta1).
+// (kure's own copy of its types, pkg/kubernetes/victoriametrics/api/v1beta1
+// and api/v1).
 // The registration is performed only once. The first non-nil error returned by
 // any AddToScheme call is cached and returned on subsequent invocations.
 func RegisterSchemes() error {
@@ -145,6 +147,7 @@ func registerAllSchemes() error {
 		ciliumv2.AddToScheme,
 		addMariaDBToScheme,
 		vmv1beta1.AddToScheme,
+		vmv1.AddToScheme,
 	}
 
 	// Register each scheme, returning the first error

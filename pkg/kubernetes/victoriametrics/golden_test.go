@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-kure/kure/internal/kuretest"
 	"github.com/go-kure/kure/pkg/kubernetes/victoriametrics"
+	vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 )
 
@@ -47,6 +48,51 @@ func TestGolden_VMAlert(t *testing.T) {
 	vm.Spec.EvaluationInterval = "1m"
 	vm.Spec.SelectAllByDefault = true
 	kuretest.Golden(t, "vmalert.yaml", vm)
+}
+
+func TestGolden_VLSingle(t *testing.T) {
+	vl := victoriametrics.CreateVLSingle("logs", "monitoring")
+	vl.Spec.RetentionPeriod = "30d"
+	vl.Spec.ReplicaCount = ptr.To[int32](1)
+	kuretest.Golden(t, "vlsingle.yaml", vl)
+}
+
+func TestGolden_VLAgent(t *testing.T) {
+	vl := victoriametrics.CreateVLAgent("logagent", "monitoring")
+	vl.Spec.RemoteWrite = []vmv1.VLAgentRemoteWriteSpec{{URL: "http://vlsingle-logs.monitoring.svc:9428/internal/insert"}}
+	vl.Spec.K8sCollector.Enabled = true
+	kuretest.Golden(t, "vlagent.yaml", vl)
+}
+
+func TestGolden_VLCluster(t *testing.T) {
+	vl := victoriametrics.CreateVLCluster("logcluster", "monitoring")
+	vl.Spec.VLStorage = &vmv1.VLStorage{RetentionPeriod: "30d"}
+	vl.Spec.VLStorage.ReplicaCount = ptr.To[int32](2)
+	vl.Spec.VLSelect = &vmv1.VLSelect{}
+	vl.Spec.VLInsert = &vmv1.VLInsert{}
+	kuretest.Golden(t, "vlcluster.yaml", vl)
+}
+
+func TestGolden_VTSingle(t *testing.T) {
+	vt := victoriametrics.CreateVTSingle("traces", "monitoring")
+	vt.Spec.RetentionPeriod = "7d"
+	vt.Spec.ReplicaCount = ptr.To[int32](1)
+	kuretest.Golden(t, "vtsingle.yaml", vt)
+}
+
+func TestGolden_VTAgent(t *testing.T) {
+	vt := victoriametrics.CreateVTAgent("traceagent", "monitoring")
+	vt.Spec.RemoteWrite = []vmv1.VTAgentRemoteWriteSpec{{URL: "http://vtsingle-traces.monitoring.svc:10428/internal/insert"}}
+	kuretest.Golden(t, "vtagent.yaml", vt)
+}
+
+func TestGolden_VTCluster(t *testing.T) {
+	vt := victoriametrics.CreateVTCluster("tracecluster", "monitoring")
+	vt.Spec.Storage = &vmv1.VTStorage{RetentionPeriod: "7d"}
+	vt.Spec.Storage.ReplicaCount = ptr.To[int32](2)
+	vt.Spec.Select = &vmv1.VTSelect{}
+	vt.Spec.Insert = &vmv1.VTInsert{}
+	kuretest.Golden(t, "vtcluster.yaml", vt)
 }
 
 func TestGolden_VMAlertmanager(t *testing.T) {

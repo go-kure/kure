@@ -1,0 +1,11 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VTSingle
+metadata:
+  name: traces
+  namespace: monitoring
+spec:
+  image: {}
+  replicaCount: 1
+  resources: {}
+  retentionPeriod: 7d
+  storageMetadata: {}
