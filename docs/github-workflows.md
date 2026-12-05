@@ -125,7 +125,7 @@ every group, as on a push.
 | `forbidden-terms` | `forbidden-terms` | 2 min | — | Runs the canonical full-tree downstream-reference guard on every workflow event and verifies the vendored release guard and release guide against `go-kure/.github` at a ref derived from the guard action's own pin (go-kure/kure#813) |
 | `test` | `test` | 60 min | changes | Unit tests with race detection and coverage; `go test -timeout 30m` bounds each test binary, and the 60 min job limit covers that plus the `-race` compile on a cold build cache, the two cache restores and the cache saves |
 | `security` | `Security` | 25 min | changes | govulncheck (`-scan symbol`, v1.10.0), gated on reachable advisories via the canonical `govulncheck-gate` action from `go-kure/.github` — blocking, not informational; the accepted-risk entry (`GO-2026-5377`) carries its justification inline in `ci.yml`. The 25 min limit leaves room for a slow Go modules cache restore, which took 11 to 13 min on the self-hosted runner pool (go-kure/kure#1377) |
-| `coverage-check` | `Coverage Check` | 10 min | test | Two separate gates — 90% total coverage, and 90% on each individual package — plus Codecov upload and PR comment. The upload cannot fail the job: it stops after 2 min and a failure there is ignored, so a stalled upload does not hit the job's 10 min limit |
+| `coverage-check` | `Coverage Check` | 10 min | test | Two separate gates — 90% total coverage, and 90% on each individual package — run by `scripts/check-coverage.sh` after its self-test, plus Codecov upload and PR comment. The upload cannot fail the job: it stops after 2 min and a failure there is ignored, so a stalled upload does not hit the job's 10 min limit |
 | `consumer` | `check-consumer` | 25 min | changes | Builds a throwaway module that imports kure, with none of kure's `replace` directives, and fails if its module graph holds `sigs.k8s.io/structured-merge-diff/v7` or if the selected `k8s.io/kube-openapi` is not the one kure requires — `scripts/check-consumer.sh` (go-kure/kure#1316). Runs on a PR only when `go.mod`, `go.sum`, the script or the workflow changed. The 25 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377) |
 | `build` | `build` | 1 min | changes, validate, test, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer | Aggregation gate (`if: ${{ !cancelled() }}`, so it does not run in a run that concurrency cancelled) — fails if any required job failed; `changes` and `forbidden-terms` must report success and may not be skipped |
 | `analyze-changes` | `Analyze Changes` | 5 min | - | Changed files analysis, line counts against the PR's own base branch (for example `main` or a `release/vX.Y` branch), breaking change warnings (PR only) |
@@ -142,6 +142,8 @@ every group, as on a push.
 - Coverage Threshold (per-package): `90%` — checked separately for every package, and a single
   package below it fails the job even when the total passes. Packages whose import path contains
   `/examples/` are exempt.
+- Both thresholds are set in `scripts/check-coverage.sh`, which `mise run check-coverage` (part of
+  `mise run verify`) runs on a local profile; `scripts/check-coverage-test.sh` pins its verdicts
 
 ### Features
 
@@ -613,7 +615,7 @@ There is **one** Go test job, and it runs `go test` inline rather than through a
 | Job | Command | Uses Makefile? |
 |-----|---------|----------------|
 | `test` | `go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 30m ./...`, tee'd to a `test-log` artifact (the `Run tests` step of `ci.yml`) | `make deps` only |
-| `coverage-check` | no tests; downloads the `coverage` artifact and thresholds it with `go tool cover -func` | - |
+| `coverage-check` | no tests; downloads the `coverage` artifact and runs `scripts/check-coverage.sh` on it | - (the script is the one `make check-coverage` runs) |
 
 That single command produces the race check and the coverage profile together, so there is no
 separate race or coverage test run. **Nothing under `.github/workflows/` invokes `make test`,
@@ -629,9 +631,10 @@ nothing about whether any of them passes.
 
 | Target | Command | Invoked by CI? | In precommit? |
 |--------|---------|----------------|---------------|
-| `test` | `go test -timeout 30m ./...` | - (CI runs its own inline `go test`) | ✅ |
+| `test` | `go test -coverprofile=... -covermode=atomic -timeout 30m ./...` | - (CI runs its own inline `go test`) | ✅ |
 | `test-race` | `go test -race -timeout 30m ./...` | - (the inline command already carries `-race`) | - |
 | `test-coverage` | `go test -coverprofile=... ./...` | - (the inline command already writes the profile) | - |
+| `check-coverage` | `bash scripts/check-coverage-test.sh`, then `bash scripts/check-coverage.sh coverage/coverage.out` | - (CI runs both scripts directly, not via `make`) | - |
 | `test-integration` | `go test -tags=integration -timeout 5m ./...` | - | - |
 | `vuln` | `govulncheck ./...` | - (CI runs the canonical `govulncheck-gate` action instead) | - |
 | `versions-test` | `bash scripts/test/run-tests.sh` | - (CI runs the script directly, not via `make`) | ✅ |
@@ -642,7 +645,7 @@ Both are local aggregate targets. **Neither is what CI runs** — the pipeline c
 targets and its own inline commands, so `make ci` passing locally is not the pipeline passing, and
 the pipeline passing is not `make ci` passing.
 
-| Target | Tasks (`Makefile:358`, `:361`) | Use Case |
+| Target | Tasks (`Makefile:368`, `:371`) | Use Case |
 |--------|-------|----------|
 | `precommit` | fmt, tidy, lint, test, check-tool-versions, check-govulncheck-docs, versions-test, check-builders, check-docs | Local pre-commit gate. Dominated by `test`: `pkg/kubernetes/internal/gen` alone runs ~1 minute |
 | `ci` | deps, fmt, tidy, lint, vet, test, test-race, test-coverage, test-integration, vuln, check-tool-versions, check-govulncheck-docs, versions-test, check-builders, check-docs | Local superset — runs the race, coverage and integration passes `precommit` skips |

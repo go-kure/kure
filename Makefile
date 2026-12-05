@@ -27,7 +27,6 @@ COVERAGE_DIR := coverage
 # not a typical one. It has the same value as the -timeout of the test job in ci.yml.
 TEST_TIMEOUT ?= 30m
 TEST_PACKAGES := ./...
-COVERAGE_THRESHOLD := 80
 
 # Linting configuration
 GOLANGCI_LINT_VERSION := v2.15.0
@@ -89,9 +88,9 @@ deps-upgrade: ## Upgrade all dependencies to latest versions
 # =============================================================================
 
 .PHONY: test
-test: ## Run all tests
+test: $(COVERAGE_DIR) ## Run all tests, writing the coverage profile check-coverage reads
 	@echo "$(COLOR_YELLOW)Running tests...$(COLOR_RESET)"
-	$(GO) test -timeout $(TEST_TIMEOUT) $(TEST_PACKAGES)
+	$(GO) test -coverprofile=$(COVERAGE_DIR)/coverage.out -covermode=atomic -timeout $(TEST_TIMEOUT) $(TEST_PACKAGES)
 	@echo "$(COLOR_GREEN)All tests passed$(COLOR_RESET)"
 
 .PHONY: test-short
@@ -113,6 +112,13 @@ test-coverage: $(COVERAGE_DIR) ## Run tests with coverage report
 	$(GO) tool cover -html=$(COVERAGE_DIR)/coverage.out -o $(COVERAGE_DIR)/coverage.html
 	$(GO) tool cover -func=$(COVERAGE_DIR)/coverage.out | tail -1
 	@echo "$(COLOR_GREEN)Coverage report generated: $(COVERAGE_DIR)/coverage.html$(COLOR_RESET)"
+
+# Reads the profile `make test` (or `make test-coverage`) wrote; it runs no test
+# itself. `mise run check-coverage` runs `test` first.
+.PHONY: check-coverage
+check-coverage: ## Check the last test run's coverage profile against CI's thresholds
+	bash scripts/check-coverage-test.sh
+	bash scripts/check-coverage.sh $(COVERAGE_DIR)/coverage.out
 
 .PHONY: test-benchmark
 test-benchmark: ## Run benchmark tests

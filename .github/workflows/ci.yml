@@ -981,80 +981,14 @@ jobs:
         name: coverage
         path: coverage/
 
+    # The gate is scripts/check-coverage.sh, which `mise run verify` runs too, so
+    # the two cannot drift; the thresholds are set there.
+    - name: Self-test the coverage check
+      run: bash scripts/check-coverage-test.sh
+
     - name: Check coverage threshold
       id: coverage
-      run: |
-        if [ ! -f coverage/coverage.out ]; then
-          echo "::error::Coverage artifact not available"
-          exit 1
-        fi
-        if ! COVERAGE_REPORT=$(go tool cover -func=coverage/coverage.out); then
-          echo "::error::Coverage profile is invalid"
-          exit 1
-        fi
-        COVERAGE=$(printf '%s\n' "$COVERAGE_REPORT" | awk 'END { gsub(/%/, "", $3); print $3 }')
-        if ! [[ "$COVERAGE" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
-          echo "::error::Could not parse total coverage from coverage profile"
-          exit 1
-        fi
-        THRESHOLD=90
-        PKG_THRESHOLD=90
-        echo "coverage=$COVERAGE" >> $GITHUB_OUTPUT
-        echo "Current coverage: ${COVERAGE}%"
-        echo "Required threshold: ${THRESHOLD}%"
-
-        if [ "${COVERAGE%.*}" -lt "$THRESHOLD" ]; then
-          echo "::error::Test coverage ${COVERAGE}% is below required threshold of ${THRESHOLD}%"
-          exit 1
-        else
-          echo "::notice::Test coverage ${COVERAGE}% meets required threshold"
-        fi
-
-        # Per-package coverage check — fail if any non-examples package is below PKG_THRESHOLD
-        echo ""
-        echo "Checking per-package coverage (threshold: ${PKG_THRESHOLD}%)..."
-        awk '
-        NR == 1 { next }
-        {
-          split($1, a, ":")
-          file = a[1]
-          n = split(file, parts, "/")
-          pkg = ""
-          for (i = 1; i < n; i++) {
-            if (i > 1) pkg = pkg "/"
-            pkg = pkg parts[i]
-          }
-          total_stmts[pkg] += $2
-          if ($3 > 0) covered_stmts[pkg] += $2
-        }
-        END {
-          for (pkg in total_stmts) {
-            if (total_stmts[pkg] > 0) {
-              pct = int(covered_stmts[pkg] / total_stmts[pkg] * 100)
-              print pkg " " pct
-            }
-          }
-        }
-        ' coverage/coverage.out | sort > /tmp/pkg_coverage.txt
-
-        FAILED=0
-        while read pkg pct; do
-          case "$pkg" in
-            */examples/*) continue ;;
-          esac
-          if [ "$pct" -lt "$PKG_THRESHOLD" ]; then
-            echo "::error::Package ${pkg} coverage ${pct}% is below per-package threshold of ${PKG_THRESHOLD}%"
-            FAILED=1
-          else
-            echo "  ${pkg}: ${pct}%"
-          fi
-        done < /tmp/pkg_coverage.txt
-
-        if [ "$FAILED" -eq 1 ]; then
-          echo "::error::One or more packages are below the per-package coverage threshold of ${PKG_THRESHOLD}%"
-          exit 1
-        fi
-        echo "All packages meet the per-package coverage threshold."
+      run: bash scripts/check-coverage.sh coverage/coverage.out
 
     - name: Upload coverage to Codecov
       # A stalled upload ends this step, never the job: the coverage gates above stay
@@ -1078,7 +1012,7 @@ jobs:
 
           **Total Coverage:** ${{ steps.coverage.outputs.coverage }}%
 
-          Coverage threshold: 90%
+          Coverage threshold: ${{ steps.coverage.outputs.threshold }}
 
   # =============================================================================
   # Stage 4: Build Gate (parallel with coverage-check)
