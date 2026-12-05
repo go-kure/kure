@@ -29,7 +29,7 @@ refuses (a set pointer to `""` broke the encoding of the whole object). Doc comm
   (`HasConfigReloader`: `VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager` and `VMAuth`) and
   whether it creates a ClusterRole (`CreatesClusterRBAC`: `VMSingle` and `VMAgent`; the operator
   creates none for the others). `VMAuth`'s reads `configSecret` as the operator does after it
-  has turned it into `secretRef`.
+  has turned it into `externalConfig.secretRef`.
 - The types of Kubernetes and of the Gateway API are the ones kure already imports, not copies.
 - `Image.Reference` (`image.go`) is the operator's, because a check of the registry or the image
   must read the string the kubelet will pull.
@@ -67,10 +67,10 @@ at v0.76.0); the types carry what a caller writes, and kure applies none of them
 
 - `VMCluster` `vmstorage.preStopSleepSeconds` is discarded
   (`internal/controller/operator/factory/build/defaults.go:555`).
-- `VMCluster` `requestsLoadBalancer.spec.additionalServiceSpec.useAsDefault` is forced to `true`
+- `VMCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true`
   (the same file, lines 523 to 525).
-- `VMAuth` `configSecret` becomes `secretRef` with the key `config.yaml` (the same file, lines
-  318 to 326).
+- `VMAuth` `configSecret` becomes `externalConfig.secretRef` with the key `config.yaml` (the same
+  file, lines 318 to 326).
 
 To add a kind, extract the closure of its spec type from the operator's source (the closure of
 the types, the JSON methods, no comments), add its object to `object.go` and `register.go`, its

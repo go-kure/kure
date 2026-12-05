@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"unicode"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -333,12 +334,18 @@ func walkInline(ft reflect.Type, path string, seen []reflect.Type, walk func(ref
 // jsonName is the json name of a field, whether it is flattened into its
 // parent (an embedded struct whose tag gives no name) and whether encoding/json
 // leaves it out, which only the whole tag "-" does: "-," names the field "-".
+// A tag it cannot vouch for, a name with punctuation other than "-" and "_" or
+// the ",string" option, yields a name no CRD lists, so it shows as a difference.
 func jsonName(f reflect.StructField) (name string, inline, skip bool) {
 	tag := f.Tag.Get("json")
 	if tag == "-" {
 		return "", false, true
 	}
-	name, _, _ = strings.Cut(tag, ",")
+	name, options, _ := strings.Cut(tag, ",")
+	odd := func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsDigit(c) && c != '_' && c != '-' }
+	if strings.ContainsFunc(name, odd) || slices.Contains(strings.Split(options, ","), "string") {
+		return "unreadable tag " + tag, false, false
+	}
 	if name == "" && f.Anonymous {
 		t := f.Type
 		for t.Kind() == reflect.Pointer {

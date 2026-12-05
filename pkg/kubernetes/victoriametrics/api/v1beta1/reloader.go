@@ -102,9 +102,9 @@ func (s *VMAlertmanagerSpec) HasConfigReloader() bool {
 
 // HasConfigReloader reports whether the operator starts a config-reloader
 // container for the VMAuth: it does where it writes the auth config itself, that
-// is neither secretRef, configSecret nor localPath is set
-// (factory/vmauth/vmauth.go at v0.76.0). configSecret counts because the
-// operator turns it into secretRef before it builds the pod
+// is neither externalConfig.secretRef, configSecret nor externalConfig.localPath
+// is set (factory/vmauth/vmauth.go at v0.76.0). configSecret counts because the
+// operator turns it into externalConfig.secretRef before it builds the pod
 // (factory/build/defaults.go), so its VMAuth.HasConfigReloader, read on a spec
 // as written, would answer true there.
 func (s *VMAuthSpec) HasConfigReloader() bool {

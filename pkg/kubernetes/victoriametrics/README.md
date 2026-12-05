@@ -122,7 +122,7 @@ fmt.Println(vm.Spec.HasConfigReloader())
 ```
 <!-- doc-example:end -->
 
-`HasConfigReloader` is true where the operator writes the auth config itself: none of `secretRef`, `configSecret` and `localPath` is set. The `VMAuth` CRD leaves the spec itself open, so the API server does not check the inline user options (`default_url`, `ip_filters`, `headers` and the like): a misspelt one is accepted.
+`HasConfigReloader` is true where the operator writes the auth config itself: none of `externalConfig.secretRef`, `configSecret` and `externalConfig.localPath` is set. The `VMAuth` CRD leaves the spec itself open, so the API server does not check the inline user options (`default_url`, `ip_filters`, `headers` and the like): a misspelt one is accepted.
 
 ## VMCluster
 
@@ -143,12 +143,12 @@ Do not set `vmselect.claimTemplates`: at operator v0.76.0 the CRD lists no field
 The operator changes these when it reconciles an object (file and line in the operator repository at v0.76.0). kure applies none of them: an object keeps what the caller writes.
 
 - `VMCluster` `vmstorage.preStopSleepSeconds` is discarded (`internal/controller/operator/factory/build/defaults.go:555`).
-- `VMCluster` `requestsLoadBalancer.spec.additionalServiceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
-- `VMAuth` `configSecret` becomes `secretRef` with the key `config.yaml` (the same file, lines 318 to 326).
+- `VMCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
+- `VMAuth` `configSecret` becomes `externalConfig.secretRef` with the key `config.yaml` (the same file, lines 318 to 326).
 
 ## Encoded output
 
-`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, on `VMAuth` `externalConfig` and `ip_filters`, and on `VMCluster` `requestsLoadBalancer.spec`). The operator's CRDs accept them, and the operator reads `{}` as unset.
+`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset.
 
 ## Related Packages
 
