@@ -42,6 +42,14 @@ distribution version and registry, and Kure has no default for either. If one is
 `GenerateBootstrap` returns an error naming the missing field and emits nothing, rather than a
 `FluxInstance` that cannot work. `"gotk"` mode accepts both empty.
 
+When `Registry` is a third-party registry, such as a mirror, set `Variant` as well: it names the
+flavor of the Flux distribution stored there and becomes the `FluxInstance`'s
+`spec.distribution.variant`. The values are `upstream-alpine`, `enterprise-alpine`,
+`enterprise-distroless` and `enterprise-distroless-fips`; a mirror of the upstream
+`ghcr.io/fluxcd` images takes `upstream-alpine`. Flux Operator documents the field as required
+for a third-party registry; Kure does not enforce that. An empty `Variant` leaves the field out,
+any other value is refused, and `"gotk"` mode, which builds no `FluxInstance`, refuses any value.
+
 To pull the Flux controller images from a private registry, set `ImagePullSecret` to the name of
 the pull Secret. Both modes use it: `"gotk"` mode adds it to every controller `Deployment`, and
 `"flux-operator"` mode sets it as the `FluxInstance`'s distribution `imagePullSecret`. It is for

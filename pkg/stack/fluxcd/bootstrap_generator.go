@@ -192,6 +192,12 @@ func (bg *BootstrapGenerator) generateGotkBootstrap(config *stack.BootstrapConfi
 	if err := validateBootstrapLabels(config, gotkSourceName(config, rootNode)); err != nil {
 		return nil, err
 	}
+	// Variant is the FluxInstance's, and gotk mode builds none: refuse it
+	// rather than drop it.
+	if config.Variant != "" {
+		return nil, errors.ResourceValidationError("BootstrapConfig", gotkSourceName(config, rootNode), "variant",
+			"variant applies to flux-operator mode only: gotk mode builds no FluxInstance to write it to", nil)
+	}
 
 	var resources []client.Object
 
@@ -1109,11 +1115,34 @@ func requireDistribution(config *stack.BootstrapConfig) error {
 			strings.Join(fields, " and ")), nil)
 }
 
+// distributionVariants are the values the FluxInstance CRD admits for
+// spec.distribution.variant. flux-operator exports no constants for them.
+var distributionVariants = []string{
+	"upstream-alpine",
+	"enterprise-alpine",
+	"enterprise-distroless",
+	"enterprise-distroless-fips",
+}
+
+// validateDistributionVariant refuses a Variant the FluxInstance CRD would not
+// admit. Empty is no variant. The message names the values to use instead.
+func validateDistributionVariant(variant string) error {
+	if variant == "" || slices.Contains(distributionVariants, variant) {
+		return nil
+	}
+	return errors.ResourceValidationError("BootstrapConfig", FluxInstanceName, "variant",
+		fmt.Sprintf("%q is not a Flux distribution variant: use one of %s",
+			variant, strings.Join(distributionVariants, ", ")), nil)
+}
+
 // generateFluxInstance creates a FluxInstance for flux-operator mode. It is the
 // one place both entry points build it, so the distribution check lives here.
 // dir is the directory its sync applies (bootstrapDir).
 func (bg *BootstrapGenerator) generateFluxInstance(config *stack.BootstrapConfig, dir string) (client.Object, error) {
 	if err := requireDistribution(config); err != nil {
+		return nil, err
+	}
+	if err := validateDistributionVariant(config.Variant); err != nil {
 		return nil, err
 	}
 	if err := validateSourceAccess(config, FluxInstanceName); err != nil {
@@ -1132,6 +1161,7 @@ func (bg *BootstrapGenerator) generateFluxInstance(config *stack.BootstrapConfig
 		Distribution: fluxv1.Distribution{
 			Version:         config.FluxVersion,
 			Registry:        config.Registry,
+			Variant:         config.Variant,
 			ImagePullSecret: config.ImagePullSecret,
 		},
 	}

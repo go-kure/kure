@@ -73,6 +73,15 @@ type BootstrapConfig struct {
 	// error, and no default is filled in. It does not move the flux-operator
 	// Deployment's own image; see ImagePullSecret.
 	Registry string `yaml:"registry,omitempty"`
+	// Variant is the flavor of the Flux distribution stored in Registry. In
+	// flux-operator mode it is the FluxInstance distribution variant: one of
+	// upstream-alpine, enterprise-alpine, enterprise-distroless and
+	// enterprise-distroless-fips, any other value being an error, and empty
+	// leaves the field out. Flux Operator documents it as required when
+	// Registry is a third-party registry, such as a mirror; kure does not
+	// enforce that. gotk mode builds no FluxInstance, so there GenerateBootstrap
+	// refuses any value.
+	Variant string `yaml:"variant,omitempty"`
 	// ImagePullSecret names the Kubernetes Secret used to pull the Flux
 	// controller images, in both modes: in gotk mode it is the install
 	// option that adds the secret to every controller Deployment, in
