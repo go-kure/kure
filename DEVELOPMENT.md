@@ -311,7 +311,8 @@ For the full dependency update process (review, bundling, version tracking), see
 - `test-race` - Run tests with race detection
 - `test-coverage` - Run tests with coverage report
 - `check-coverage` - Check that profile against CI's thresholds (`scripts/check-coverage.sh`); runs
-  no test itself, while `mise run check-coverage` runs `test` first
+  no test itself, while `mise run check-coverage` runs `test` first. Refuses a narrowed
+  `TEST_PACKAGES`, whose profile holds only part of the packages
 - `test-benchmark` - Run benchmark tests
 - `test-integration` - Run integration tests
 - `test-fuzz` - Fuzz target of the Makefile. It points at `./pkg/patch/...`, which no longer exists, so it fails
