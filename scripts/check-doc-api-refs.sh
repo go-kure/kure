@@ -411,9 +411,13 @@ extract_refs() {
 # unique: the selectors extract_refs reads a qualified reference by. Two
 # packages sharing a base name (pkg/stack/fluxcd, pkg/kubernetes/fluxcd) give
 # one selector, and the resolver accepts a name either declares, except on a
-# page inside one of them, which resolves against its own package.
+# page inside one of them, which resolves against its own package. A package
+# named `v1` gives no selector: it collides with the Kubernetes core API's, so
+# every `v1.PodSpec` on a page would resolve against it. kure's own `v1` package
+# (the VictoriaMetrics copy) is imported under a longer name, and a stale
+# `v1.X` that means it is not caught.
 pkg_bases() {
-	sed 's#.*/##' "$pkgdirs" | sort -u | tr '\n' ' ' | sed 's/ $//'
+	sed 's#.*/##' "$pkgdirs" | sed '/^v1$/d' | sort -u | tr '\n' ' ' | sed 's/ $//'
 }
 
 # The check is only worth its CI minute if it can go red, and every way it goes
@@ -1066,6 +1070,9 @@ notledger.md:1:SetGoneThing'
 	# package is read as the package, so its field fails -- rename the
 	# variable. Line 5: a doc-example marker names a package path and a
 	# function with a space between them, so it extracts nothing either.
+	# Line 6: a package directory named `v1` gives no selector, so the
+	# Kubernetes `v1.Deployment` is not resolved against it; `v1beta1` still is
+	# one.
 	mkdir -p "$d/docs"
 	cat >"$d/docs/qnames.md" <<-'EOF'
 		`pkgx.Missing` is gone; `pkgx.RealConst` is declared.
@@ -1073,6 +1080,7 @@ notledger.md:1:SetGoneThing'
 		`myerrors.Missing`, `Xpkgx.Missing`, `_pkgx.Missing`, `9pkgx.Missing`, `cfg.pkgx.Missing` and `pkgxy.Missing` are not our selectors.
 		`pkgx := load(); pkgx.Children` names a field of a variable.
 		<!-- doc-example: pkg/pkgx ExampleRealConst -->
+		`v1.Deployment` is the Kubernetes core API's.
 	EOF
 	local want_qextract='docs/qnames.md:1:pkgx.Missing
 docs/qnames.md:1:pkgx.RealConst
@@ -1081,11 +1089,11 @@ docs/qnames.md:2:errors.Is
 docs/qnames.md:2:errors.Wrap
 docs/qnames.md:2:io.Reader
 docs/qnames.md:4:pkgx.Children'
-	printf 'pkg/errors\npkg/io\npkg/pkgx\npkg/stack/pkgx\n' >"$pkgdirs"
+	printf 'pkg/errors\npkg/io\npkg/pkgx\npkg/pkgx/api/v1\npkg/pkgx/api/v1beta1\npkg/stack/pkgx\n' >"$pkgdirs"
 	local bases
 	bases=$(pkg_bases)
-	if [ "$bases" != "errors io pkgx" ]; then
-		printf 'self-test: pkg_bases gave %q, want "errors io pkgx"\n' "$bases" >&2
+	if [ "$bases" != "errors io pkgx v1beta1" ]; then
+		printf 'self-test: pkg_bases gave %q, want "errors io pkgx v1beta1"\n' "$bases" >&2
 		failures=$((failures + 1))
 	fi
 	got=$(extract_refs "$bases" "$d/docs/qnames.md" | sort | sed "s#^$d/##")
