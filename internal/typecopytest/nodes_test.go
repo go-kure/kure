@@ -107,6 +107,34 @@ func TestTypeNodesWalksAByteArray(t *testing.T) {
 	}
 }
 
+// TestKindsAgree: a number and an integer differ, a typed CRD node refuses an
+// interface field, an untyped CRD node or a type read whole constrains nothing,
+// and int-or-string takes either.
+func TestKindsAgree(t *testing.T) {
+	iface := typeNodes(reflect.TypeFor[struct {
+		V any `json:"v"`
+	}](), nil)["v"].kind
+	for name, tc := range map[string]struct {
+		crd, typ string
+		want     bool
+	}{
+		"same":                        {"integer", "integer", true},
+		"float for an integer":        {"integer", "number", false},
+		"integer for a number":        {"number", "integer", false},
+		"interface for a string":      {"string", iface, false},
+		"interface for untyped node":  {anyKind, iface, true},
+		"whole for a typed node":      {"object", anyKind, true},
+		"string for int-or-string":    {"int-or-string", "string", true},
+		"integer for int-or-string":   {"int-or-string", "integer", true},
+		"boolean for int-or-string":   {"int-or-string", "boolean", false},
+		"int-or-string type, integer": {"integer", "int-or-string", true},
+	} {
+		if got := kindsAgree(tc.crd, tc.typ); got != tc.want {
+			t.Errorf("%s: kindsAgree(%q, %q) = %v, want %v", name, tc.crd, tc.typ, got, tc.want)
+		}
+	}
+}
+
 // TestTypeNodesReadsANamedTypeWhole: a type the copy names is one node of the
 // kind it states, with nothing below it.
 func TestTypeNodesReadsANamedTypeWhole(t *testing.T) {

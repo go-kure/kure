@@ -38,6 +38,10 @@ type node struct {
 const anyKind = "any"
 
 // kindsAgree is true when two readings of a path do not contradict each other.
+// anyKind is a CRD node with no type, or a type read whole (apimachineryOpaque
+// and the copy's Wholes); a bare interface field is not that, and agrees only
+// with the former. An integer and a number differ: a copy that widens one to a
+// float would take fractions the operator's type refuses.
 func kindsAgree(a, b string) bool {
 	if a == b || a == anyKind || b == anyKind {
 		return true
@@ -49,8 +53,7 @@ func kindsAgree(a, b string) bool {
 	case intOrString(b):
 		return a == "integer" || a == "string"
 	}
-	// An integer is also a number.
-	return (a == "integer" && b == "number") || (a == "number" && b == "integer")
+	return false
 }
 
 // crdNodes reads the paths under spec of the named version of a CRD document
@@ -256,7 +259,7 @@ func goKind(rt reflect.Type) string {
 	case reflect.Float32, reflect.Float64:
 		return "number"
 	case reflect.Interface:
-		return anyKind
+		return "interface"
 	default:
 		return "unknown " + rt.String()
 	}
