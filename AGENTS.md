@@ -88,9 +88,9 @@ make test-integration
 - **CI gate (enforced):** 90% total **and** ≥90% for every package outside `examples/` — the
   `Coverage Check` job fails on either (`scripts/check-coverage.sh`, `THRESHOLD` and `PKG_THRESHOLD`)
 - **Target:** 95% total — the working standard above the gate
-- Run the same gate locally: `mise run check-coverage` (the tests, then the script; part of
-  `mise run verify`). When the total passes, it names each package below the threshold. The local
-  profile is taken without `-race`, which CI's has
+- Run the same gate locally: `mise run check-coverage` (the tests of every package with coverage,
+  then the script; part of `mise run verify`). When the total passes, it names each package below the
+  threshold. The local profile is taken without `-race`, which CI's has
 
 ### Code Quality
 

@@ -88,9 +88,9 @@ deps-upgrade: ## Upgrade all dependencies to latest versions
 # =============================================================================
 
 .PHONY: test
-test: $(COVERAGE_DIR) ## Run all tests, writing the coverage profile check-coverage reads
+test: ## Run all tests
 	@echo "$(COLOR_YELLOW)Running tests...$(COLOR_RESET)"
-	$(GO) test -coverprofile=$(COVERAGE_DIR)/coverage.out -covermode=atomic -timeout $(TEST_TIMEOUT) $(TEST_PACKAGES)
+	$(GO) test -timeout $(TEST_TIMEOUT) $(TEST_PACKAGES)
 	@echo "$(COLOR_GREEN)All tests passed$(COLOR_RESET)"
 
 .PHONY: test-short
@@ -113,15 +113,11 @@ test-coverage: $(COVERAGE_DIR) ## Run tests with coverage report
 	$(GO) tool cover -func=$(COVERAGE_DIR)/coverage.out | tail -1
 	@echo "$(COLOR_GREEN)Coverage report generated: $(COVERAGE_DIR)/coverage.html$(COLOR_RESET)"
 
-# Reads the profile `make test` (or `make test-coverage`) wrote; it runs no test
-# itself. `mise run check-coverage` runs `test` first. A narrowed TEST_PACKAGES is
-# refused: that run's profile holds only part of the packages the gate is about.
+# Runs the suite itself, over a literal ./... and not TEST_PACKAGES, so the profile
+# it checks is never a stale or partial one an earlier run left behind.
 .PHONY: check-coverage
-check-coverage: ## Check the last test run's coverage profile against CI's thresholds
-	@if [ "$(TEST_PACKAGES)" != "./..." ]; then \
-		echo "check-coverage needs every package; TEST_PACKAGES is $(TEST_PACKAGES)"; \
-		exit 1; \
-	fi
+check-coverage: $(COVERAGE_DIR) ## Run all tests with coverage and check it against CI's thresholds
+	$(GO) test -coverprofile=$(COVERAGE_DIR)/coverage.out -covermode=atomic -timeout $(TEST_TIMEOUT) ./...
 	bash scripts/check-coverage-test.sh
 	bash scripts/check-coverage.sh $(COVERAGE_DIR)/coverage.out
 

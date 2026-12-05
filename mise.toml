@@ -39,8 +39,7 @@ description = "Quick pre-commit check"
 run = "make check"
 
 [tasks.check-coverage]
-description = "Run the tests and check their coverage against CI's thresholds (total and per package)"
-depends = ["test"]
+description = "Run the tests with coverage and check it against CI's thresholds (total and per package)"
 run = "make check-coverage"
 
 [tasks.verify]
@@ -48,7 +47,7 @@ description = "Run all checks (tidy, lint, test, coverage, tool pins, govulnchec
 # The three site:check-* tasks are the offline checks of CI's docs-build job that
 # need no Hugo, lychee or network; the Hugo build and the rendered-site link
 # check stay CI-only.
-depends = ["tidy", "lint", "test", "check-coverage", "check-tool-versions", "check-govulncheck-docs", "versions:test", "builders:check", "site:check-doc-api-refs", "site:check-self-links", "site:check-doc-examples"]
+depends = ["tidy", "lint", "check-coverage", "check-tool-versions", "check-govulncheck-docs", "versions:test", "builders:check", "site:check-doc-api-refs", "site:check-self-links", "site:check-doc-examples"]
 
 [tasks.check-tool-versions]
 description = "Verify golangci-lint pin parity (Makefile/ci.yml/docs) against mise.toml"
