@@ -627,7 +627,9 @@ targets CI does use are `deps`, `fmt`, `tidy`, `lint`, `vet`, `outdated`, `check
 
 **No `make` target in this table is invoked by CI.** The column below states that explicitly,
 because a ✅ there would claim pipeline coverage these targets do not have: a green pipeline says
-nothing about whether any of them passes.
+nothing about whether any of them passes. (One harness case,
+`scripts/test/cases/145-check-coverage-reads-every-package.sh`, runs `test-coverage` and
+`check-coverage` on a throwaway copy of the Makefile; that gates nothing in this repository.)
 
 | Target | Command | Invoked by CI? | In precommit? |
 |--------|---------|----------------|---------------|
