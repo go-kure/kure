@@ -1,0 +1,10 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VTAgent
+metadata:
+  name: traceagent
+  namespace: monitoring
+spec:
+  image: {}
+  remoteWrite:
+    - url: http://vtsingle-traces.monitoring.svc:10428/internal/insert
+  resources: {}

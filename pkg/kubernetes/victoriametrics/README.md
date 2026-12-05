@@ -1,16 +1,17 @@
-# VictoriaMetrics Builders - metrics, alerting and access
+# VictoriaMetrics Builders - metrics, logs, traces, alerting and access
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/go-kure/kure/pkg/kubernetes/victoriametrics.svg)](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics)
 
-The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads. It is the entry point for building those objects in kure.
+The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads; and for its `operator.victoriametrics.com/v1` kinds that start pods (`VLSingle`, `VLAgent`, `VLCluster`, `VTSingle`, `VTAgent` and `VTCluster`). It is the entry point for building those objects in kure.
 
 ## Overview
 
-The Go types are kure's own copy of the operator's, at operator v0.76.0, in the subpackage `api/v1beta1` (its README, `pkg/kubernetes/victoriametrics/api/v1beta1/README.md`, says what is copied and what is not). kure does not import the operator's API module, because that module pulls the whole VictoriaMetrics tree into a consumer's build. A test in the subpackage holds the copy to the operator's CRDs, and this package's golden tests validate the objects they build against those CRDs.
+The Go types are kure's own copy of the operator's, at operator v0.76.0, in the subpackages `api/v1beta1` and `api/v1` (their READMEs, `pkg/kubernetes/victoriametrics/api/v1beta1/README.md` and `api/v1/README.md` beside it, say what is copied and what is not). kure does not import the operator's API module, because that module pulls the whole VictoriaMetrics tree into a consumer's build. A test in each subpackage holds the copy to the operator's CRDs, and this package's golden tests validate the objects they build against those CRDs.
 
 Each block on this page is the body of an `Example` function in `example_test.go`, which `go test`
 runs: it imports this package as `victoriametrics`, the types as
-`vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"`,
+`vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"` and
+`vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"`,
 `corev1 "k8s.io/api/core/v1"`, `k8s.io/apimachinery/pkg/api/resource`, and `fmt` for the line
 that prints what the example built.
 
@@ -40,6 +41,12 @@ See the [Kubernetes Builders](/api-reference/kubernetes-builders/) page for the 
 | `VMAlertmanagerConfig` | Nothing: routes and receivers a `VMAlertmanager` reads |
 | `VMAuth` | An authenticating proxy in front of other components |
 | `VMCluster` | A clustered database: storage, select and insert components |
+| `VLSingle` | A single-node VictoriaLogs database |
+| `VLAgent` | A log agent that writes to remote storage, or collects the cluster's container logs |
+| `VLCluster` | A clustered log database |
+| `VTSingle` | A single-node VictoriaTraces database |
+| `VTAgent` | A trace agent that writes to remote storage |
+| `VTCluster` | A clustered trace database |
 
 ## VMSingle
 
@@ -138,6 +145,69 @@ fmt.Println(vm.Spec.RetentionPeriod, *vm.Spec.VMStorage.ReplicaCount)
 
 Do not set `vmselect.claimTemplates`: at operator v0.76.0 the CRD lists no field of the claim and preserves none, so the API server drops what is set there. `vmstorage.claimTemplates` is kept.
 
+## VictoriaLogs: VLSingle, VLAgent and VLCluster
+
+These and the VictoriaTraces kinds are in the types subpackage `api/v1`.
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVLSingle -->
+```go
+vl := victoriametrics.CreateVLSingle("logs", "monitoring")
+vl.Spec.RetentionPeriod = "30d"
+fmt.Println(vl.APIVersion, vl.Kind, vl.Spec.RetentionPeriod)
+```
+<!-- doc-example:end -->
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVLAgent -->
+```go
+vl := victoriametrics.CreateVLAgent("logagent", "monitoring")
+vl.Spec.RemoteWrite = []vmv1.VLAgentRemoteWriteSpec{
+    {URL: "http://vlsingle-logs.monitoring.svc:9428/internal/insert"},
+}
+vl.Spec.K8sCollector.Enabled = true
+fmt.Println(len(vl.Spec.RemoteWrite), vl.Spec.CreatesClusterRBAC())
+```
+<!-- doc-example:end -->
+
+`CreatesClusterRBAC` is true for a `VLAgent` that collects container logs (`k8sCollector.enabled`) under a service account the operator owns; it assumes an operator that watches every namespace, which a spec cannot show. The operator starts no config reloader for any `v1` kind, and creates a ClusterRole for none of the others.
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVLCluster -->
+```go
+vl := victoriametrics.CreateVLCluster("logcluster", "monitoring")
+vl.Spec.VLStorage = &vmv1.VLStorage{RetentionPeriod: "30d"}
+vl.Spec.VLStorage.ReplicaCount = ptr.To[int32](2)
+fmt.Println(vl.Spec.VLStorage.RetentionPeriod, *vl.Spec.VLStorage.ReplicaCount)
+```
+<!-- doc-example:end -->
+
+## VictoriaTraces: VTSingle, VTAgent and VTCluster
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVTSingle -->
+```go
+vt := victoriametrics.CreateVTSingle("traces", "monitoring")
+vt.Spec.RetentionPeriod = "7d"
+fmt.Println(vt.APIVersion, vt.Kind, vt.Spec.RetentionPeriod)
+```
+<!-- doc-example:end -->
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVTAgent -->
+```go
+vt := victoriametrics.CreateVTAgent("traceagent", "monitoring")
+vt.Spec.RemoteWrite = []vmv1.VTAgentRemoteWriteSpec{
+    {URL: "http://vtsingle-traces.monitoring.svc:10428/internal/insert"},
+}
+fmt.Println(len(vt.Spec.RemoteWrite))
+```
+<!-- doc-example:end -->
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVTCluster -->
+```go
+vt := victoriametrics.CreateVTCluster("tracecluster", "monitoring")
+vt.Spec.Storage = &vmv1.VTStorage{RetentionPeriod: "7d"}
+vt.Spec.Storage.ReplicaCount = ptr.To[int32](2)
+fmt.Println(vt.Spec.Storage.RetentionPeriod, *vt.Spec.Storage.ReplicaCount)
+```
+<!-- doc-example:end -->
+
 ## Values the operator overrides
 
 The operator changes these when it reconciles an object (file and line in the operator repository at v0.76.0). kure applies none of them: an object keeps what the caller writes.
@@ -145,10 +215,13 @@ The operator changes these when it reconciles an object (file and line in the op
 - `VMCluster` `vmstorage.preStopSleepSeconds` is discarded (`internal/controller/operator/factory/build/defaults.go:555`).
 - `VMCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
 - `VMAuth` `configSecret` becomes `externalConfig.secretRef` with the key `config.yaml` (the same file, lines 318 to 326).
+- `VLCluster` `vlstorage.preStopSleepSeconds` is discarded (the same file, line 782).
+- `VTCluster` `storage.preStopSleepSeconds` is discarded (the same file, line 737).
+- `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
 
 ## Encoded output
 
-`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset.
+`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster`, `VLCluster` or `VTCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset.
 
 ## Related Packages
 

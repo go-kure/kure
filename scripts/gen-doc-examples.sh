@@ -76,6 +76,7 @@ ENABLED_PAGES=(
 	pkg/kubernetes/metallb/README.md
 	pkg/kubernetes/prometheus/README.md
 	pkg/kubernetes/victoriametrics/README.md
+	pkg/kubernetes/victoriametrics/api/v1/README.md
 	pkg/kubernetes/victoriametrics/api/v1beta1/README.md
 	pkg/kubernetes/volsync/README.md
 	pkg/logger/README.md

@@ -1,0 +1,21 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VTCluster
+metadata:
+  name: tracecluster
+  namespace: monitoring
+spec:
+  insert:
+    image: {}
+    resources: {}
+  requestsLoadBalancer:
+    spec:
+      image: {}
+      resources: {}
+  select:
+    image: {}
+    resources: {}
+  storage:
+    image: {}
+    replicaCount: 2
+    resources: {}
+    retentionPeriod: 7d

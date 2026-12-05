@@ -91,7 +91,7 @@ packages:
   - path: pkg/kubernetes/victoriametrics
     readme: pkg/kubernetes/victoriametrics/README.md
     guides: [guides/library-usage]
-    mount: {target: api-reference/victoriametrics-builders.md, title: VictoriaMetrics Builders, weight: 109, group: Resource Operations, desc: "VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster)"}
+    mount: {target: api-reference/victoriametrics-builders.md, title: VictoriaMetrics Builders, weight: 109, group: Resource Operations, desc: "VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster)"}
 
   # ─── Utilities ───
   - path: pkg/errors
@@ -148,6 +148,10 @@ packages:
     readme: pkg/kubernetes/victoriametrics/api/v1beta1/README.md
     mounted: false
     reason: "kure's copy of the VictoriaMetrics operator's v1beta1 types; the README records what is copied and how the copy is held to the operator's CRDs, and the VictoriaMetrics Builders page introduces it."
+  - path: pkg/kubernetes/victoriametrics/api/v1
+    readme: pkg/kubernetes/victoriametrics/api/v1/README.md
+    mounted: false
+    reason: "kure's copy of the VictoriaMetrics operator's v1 types (VictoriaLogs and VictoriaTraces); the README records what is copied, and the VictoriaMetrics Builders page introduces it."
 
 # Non-package docs mounted into the site. Not gated by code changes.
 extra_mounts:

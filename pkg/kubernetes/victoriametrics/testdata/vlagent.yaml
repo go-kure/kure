@@ -1,0 +1,12 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VLAgent
+metadata:
+  name: logagent
+  namespace: monitoring
+spec:
+  image: {}
+  k8sCollector:
+    enabled: true
+  remoteWrite:
+    - url: http://vlsingle-logs.monitoring.svc:9428/internal/insert
+  resources: {}

@@ -15,6 +15,9 @@ func TestGeneratedConstructors(t *testing.T) {
 		namespaced bool
 		obj        client.Object
 	}{
+		{"VLAgent", true, CreateVLAgent("name", "ns")},
+		{"VLCluster", true, CreateVLCluster("name", "ns")},
+		{"VLSingle", true, CreateVLSingle("name", "ns")},
 		{"VMAgent", true, CreateVMAgent("name", "ns")},
 		{"VMAlert", true, CreateVMAlert("name", "ns")},
 		{"VMAlertmanager", true, CreateVMAlertmanager("name", "ns")},
@@ -22,6 +25,9 @@ func TestGeneratedConstructors(t *testing.T) {
 		{"VMAuth", true, CreateVMAuth("name", "ns")},
 		{"VMCluster", true, CreateVMCluster("name", "ns")},
 		{"VMSingle", true, CreateVMSingle("name", "ns")},
+		{"VTAgent", true, CreateVTAgent("name", "ns")},
+		{"VTCluster", true, CreateVTCluster("name", "ns")},
+		{"VTSingle", true, CreateVTSingle("name", "ns")},
 	}
 	for _, c := range cases {
 		t.Run(c.kind, func(t *testing.T) {

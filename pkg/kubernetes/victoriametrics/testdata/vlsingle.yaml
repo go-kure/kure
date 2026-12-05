@@ -1,0 +1,11 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VLSingle
+metadata:
+  name: logs
+  namespace: monitoring
+spec:
+  image: {}
+  replicaCount: 1
+  resources: {}
+  retentionPeriod: 30d
+  storageMetadata: {}

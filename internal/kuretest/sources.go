@@ -50,10 +50,11 @@ var modules = map[string]source{
 	"go.universe.tf/metallb":                           {Dir: "config/crd/bases"},
 	"github.com/mariadb-operator/mariadb-operator/v26": {Dir: "config/crd/bases"},
 	// kure's own copy of the VictoriaMetrics operator's types, read from the
-	// main module: its CRDs are the release's, pinned beside the copy. One
-	// directory per module, so a second family copied into kure would need
-	// this table keyed by import path instead.
-	"github.com/go-kure/kure":                           {Dir: "pkg/kubernetes/victoriametrics/api/v1beta1/crds"},
+	// main module: its CRDs are the release's, pinned beside each API
+	// version's copy, in the crds directories below this one (the directory is
+	// read recursively). One directory per module, so a second family copied
+	// into kure would need this table keyed by import path instead.
+	"github.com/go-kure/kure":                           {Dir: "pkg/kubernetes/victoriametrics"},
 	"sigs.k8s.io/gateway-api":                           {Dir: "config/crd/standard"},
 	"github.com/fluxcd/helm-controller/api":             {Bundle: true},
 	"github.com/fluxcd/image-automation-controller/api": {Bundle: true},

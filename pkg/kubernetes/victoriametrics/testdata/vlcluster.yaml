@@ -1,0 +1,21 @@
+apiVersion: operator.victoriametrics.com/v1
+kind: VLCluster
+metadata:
+  name: logcluster
+  namespace: monitoring
+spec:
+  requestsLoadBalancer:
+    spec:
+      image: {}
+      resources: {}
+  vlinsert:
+    image: {}
+    resources: {}
+  vlselect:
+    image: {}
+    resources: {}
+  vlstorage:
+    image: {}
+    replicaCount: 2
+    resources: {}
+    retentionPeriod: 30d
