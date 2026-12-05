@@ -1,4 +1,4 @@
-package v1beta1
+package typecopytest
 
 import (
 	"reflect"
@@ -45,7 +45,7 @@ func TestTypeNodesReadsEveryTagShape(t *testing.T) {
 		{"embedded and skipped", reflect.TypeFor[skipsEmbedded](), map[string]node{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := typeNodes(tc.typ); !reflect.DeepEqual(got, tc.want) {
+			if got := typeNodes(tc.typ, nil); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("typeNodes = %v, want %v", got, tc.want)
 			}
 		})
@@ -62,7 +62,7 @@ func TestTypeNodesDoesNotGuessAtOddTags(t *testing.T) {
 		`json:"bad\\name"`, `json:"it's"`, "json:\"a\\\"b\"", `json:"a b"`, `json:"'-'"`, `json:"count,string"`, `json:",string"`,
 	} {
 		typ := reflect.StructOf([]reflect.StructField{{Name: "Count", Type: reflect.TypeFor[int](), Tag: tag}})
-		got := typeNodes(typ)
+		got := typeNodes(typ, nil)
 		want := map[string]node{"unreadable tag " + tag.Get("json"): {kind: "integer"}}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: typeNodes = %v, want %v", tag, got, want)
@@ -78,7 +78,7 @@ func TestTypeNodesTreatsBytesAsALeaf(t *testing.T) {
 		Data  []byte   `json:"data"`
 		Names []string `json:"names"`
 	}
-	got := typeNodes(reflect.TypeFor[withBytes]())
+	got := typeNodes(reflect.TypeFor[withBytes](), nil)
 	want := map[string]node{
 		"data":    {kind: "string"},
 		"names":   {kind: "array"},
@@ -97,12 +97,25 @@ func TestTypeNodesWalksAByteArray(t *testing.T) {
 	type withArray struct {
 		Sum [2]byte `json:"sum"`
 	}
-	got := typeNodes(reflect.TypeFor[withArray]())
+	got := typeNodes(reflect.TypeFor[withArray](), nil)
 	want := map[string]node{
 		"sum":   {kind: "array"},
 		"sum[]": {kind: "integer"},
 	}
 	if !reflect.DeepEqual(got, want) {
+		t.Errorf("typeNodes = %v, want %v", got, want)
+	}
+}
+
+// TestTypeNodesReadsANamedTypeWhole: a type the copy names is one node of the
+// kind it states, with nothing below it.
+func TestTypeNodesReadsANamedTypeWhole(t *testing.T) {
+	type list []string
+	type holds struct {
+		Match list `json:"match"`
+	}
+	got := typeNodes(reflect.TypeFor[holds](), map[reflect.Type]string{reflect.TypeFor[list](): anyKind})
+	if want := (map[string]node{"match": {kind: anyKind}}); !reflect.DeepEqual(got, want) {
 		t.Errorf("typeNodes = %v, want %v", got, want)
 	}
 }
