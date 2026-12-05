@@ -663,8 +663,9 @@ rule therefore carries the same artifacts in `fileFilters`, and `sync-eso-pin.sh
 Two things about those tables specifically:
 
 - **They are derived from two upstream sources**, both read out of the pinned module as
-  unpacked in the local module cache: the `+kubebuilder:resource` markers in the Go
-  source, and the `CustomResourceDefinition` manifests the module ships. A kind that a
+  unpacked in the local module cache (or, for a kind whose type kure holds itself, out of
+  kure's own module): the `+kubebuilder:resource` markers in the Go source, and the
+  `CustomResourceDefinition` manifests the module ships. A kind that a
   bump leaves with neither is a **hard generation failure** on that PR, not a silent
   default — see `pkg/kubernetes/README.md` § 9. If a bump fails to generate for that
   reason, the fix is to establish the kind's real scope from upstream, not to make the

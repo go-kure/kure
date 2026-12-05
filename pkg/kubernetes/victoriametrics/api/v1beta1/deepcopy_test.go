@@ -19,7 +19,10 @@ func TestDeepCopyKeepsAGoBuiltRelabelRule(t *testing.T) {
 		InlineRelabelConfig: []*RelabelConfig{{TargetLabel: "team", SourceLabels: []string{"job"}}},
 	}}}
 	copied, _ := agent.DeepCopyObject().(*VMAgent)
-	if copied == nil || !reflect.DeepEqual(copied, agent) {
+	if copied == nil {
+		t.Fatal("object copy = nil, want a VMAgent")
+	}
+	if !reflect.DeepEqual(copied, agent) {
 		t.Fatalf("object copy = %+v, want %+v", copied.Spec.InlineRelabelConfig[0], agent.Spec.InlineRelabelConfig[0])
 	}
 	spec := agent.Spec.DeepCopySpec()

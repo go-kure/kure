@@ -8,8 +8,9 @@ import (
 	"github.com/go-kure/kure/pkg/kubernetes/internal/upstream"
 )
 
-// DerivedScope is one kind's scope as read from the pinned upstream sources,
-// with the module the answer came from.
+// DerivedScope is one kind's scope as read from its type's source (a pinned
+// upstream module, or kure's own for a type it holds), with the module the
+// answer came from.
 type DerivedScope struct {
 	Key     string // group/kind, as Kind.Key() spells it
 	Scope   markers.Scope
@@ -51,8 +52,8 @@ const (
 )
 
 // DeriveScopes reads each kind's scope from the +kubebuilder:resource marker in
-// the pinned upstream module sources, returning one entry per kind keyed by
-// group/kind.
+// its type's source (a pinned upstream module, or kure's own for a type it
+// holds), returning one entry per kind keyed by group/kind.
 //
 // Built-in types carry no such marker: the API server, not a
 // marker, defines their scope, and upstream's absent-marker default

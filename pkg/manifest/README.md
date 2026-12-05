@@ -66,8 +66,9 @@ this order:
    (the `spec.scope` of CRDs known in the same context) when that map defines it —
    including for a kind kure registers. The CRD in scope names the scope the target
    cluster will actually serve; the generated table only records what the module
-   pinned at build time declared, so a consumer shipping a different release of
-   that operator is entitled to differ. Steps 2 and 3 are the other way round on
+   pinned at build time, or the copy of a type kure holds, declared, so a consumer
+   shipping a different release of that operator is entitled to differ. Steps 2 and
+   3 are the other way round on
    purpose: the Kubernetes API defines a built-in's scope and no manifest can
    redefine it.
 5. Failing that, a kind kure registers falls back to the generated table.

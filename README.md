@@ -37,7 +37,8 @@ upstream type. The rules, and what they mean for a caller, are the
 - CRD builders for cert-manager, Cilium, CloudNativePG, External Secrets, the MariaDB operator,
   MetalLB, Prometheus Operator, VictoriaMetrics and VolSync
 - Generated kinds, scope and field-maturity tables derived from the upstream modules this build
-  pins, so "what does kure support" is answered from the pins rather than from prose
+  pins and the types kure holds itself, so "what does kure support" is answered from that source
+  rather than from prose
 
 ## Installation
 
@@ -58,7 +59,7 @@ New here? Follow the [quickstart](docs/quickstart.md), then run the complete
   (the long reference is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
 - [Builder contract](pkg/kubernetes/README.md) — normative: construction, sugar admission, purity,
   and where scope and maturity come from
-- [Supported kinds and field maturity](docs/api-tables.md) — generated from the pinned modules
+- [Supported kinds and field maturity](docs/api-tables.md) — generated from the pinned modules and the types kure holds itself
 - [Release-1 migration notes](docs/builder-contract-release-1.md) — development record of every
   helper the builder contract removed, with the expression that replaces it; not on the website
 - [Layout and Flux naming](docs/layout-and-flux-naming.md) — how the layout engine names directories,
