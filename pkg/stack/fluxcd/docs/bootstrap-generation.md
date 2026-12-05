@@ -17,6 +17,17 @@ is no default for either: the caller supplies both, which is why the [defaults t
 row for them. `"gotk"` mode reads the same two fields and keeps accepting them empty: there an
 empty `FluxVersion` means the vendored release and an empty `Registry` the upstream registry.
 
+`Variant` names the flavor of the Flux distribution stored in `Registry`, and in
+`"flux-operator"` mode it is the `FluxInstance`'s `spec.distribution.variant`: one of
+`upstream-alpine`, `enterprise-alpine`, `enterprise-distroless` and
+`enterprise-distroless-fips`, the values the CRD admits. Empty leaves the field out. Flux
+Operator documents it as required when `Registry` is a third-party registry, such as a mirror;
+kure does not enforce that, nor check the value against the registry. `GenerateBootstrap` and
+`GenerateFluxInstance` refuse any other value with an error that names the four, and return
+nothing with it. `"gotk"` mode builds no `FluxInstance`, so there `GenerateBootstrap` refuses any
+non-empty `Variant` rather than dropping it. `GenerateFluxInstance` does not read `FluxMode`: it
+builds a `FluxInstance`, `Variant` included, whatever the mode says.
+
 `ImagePullSecret` names the Secret the Flux controller images are pulled with, and both modes
 carry it: `"gotk"` mode passes it to the install options, which add it to every controller
 `Deployment`, and `"flux-operator"` mode sets it as the `FluxInstance`'s

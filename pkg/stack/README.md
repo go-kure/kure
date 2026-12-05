@@ -55,7 +55,10 @@ fmt.Println(cluster.GetName(), cluster.GetNode().Name, cluster.GetGitOps().Type)
 `gotk`), the Flux version (in `gotk` mode, empty or the vendored `fluxcd.GotkVersion` builds
 offline; any other value downloads manifests — the named release for `vX.Y.Z`, the latest
 release otherwise; in `flux-operator` mode it is required, as is `Registry`, and an empty value
-is an error) and components, and the sync
+is an error) and components, the distribution
+`Variant` (`flux-operator` mode only, one of `upstream-alpine`, `enterprise-alpine`,
+`enterprise-distroless` and `enterprise-distroless-fips`, for a mirror or other third-party
+`Registry`; empty leaves it out, and `gotk` mode refuses a value), and the sync
 source — `SourceKind`, `SourceURL`,
 `SourceRef` and `SyncName`, the name of the bootstrap source and Kustomization in both modes
 (empty keeps each mode's names: the operator uses the `FluxInstance` namespace, `gotk` the root
