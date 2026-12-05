@@ -1,0 +1,13 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlertmanager
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  arbitraryFSAccessThroughSMs: {}
+  configReloaderResources: {}
+  image: {}
+  replicaCount: 2
+  resources: {}
+  retention: 120h
+  selectAllByDefault: true

@@ -1,0 +1,15 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAuth
+metadata:
+  name: auth
+  namespace: monitoring
+spec:
+  arbitraryFSAccessThroughSMs: {}
+  configReloaderResources: {}
+  externalConfig: {}
+  image: {}
+  ip_filters: {}
+  resources: {}
+  unauthorizedUserAccessSpec:
+    ip_filters: {}
+    url_prefix: http://vmsingle-metrics.monitoring.svc:8428

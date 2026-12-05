@@ -17,6 +17,10 @@ func TestGeneratedConstructors(t *testing.T) {
 	}{
 		{"VMAgent", true, CreateVMAgent("name", "ns")},
 		{"VMAlert", true, CreateVMAlert("name", "ns")},
+		{"VMAlertmanager", true, CreateVMAlertmanager("name", "ns")},
+		{"VMAlertmanagerConfig", true, CreateVMAlertmanagerConfig("name", "ns")},
+		{"VMAuth", true, CreateVMAuth("name", "ns")},
+		{"VMCluster", true, CreateVMCluster("name", "ns")},
 		{"VMSingle", true, CreateVMSingle("name", "ns")},
 	}
 	for _, c := range cases {

@@ -1,7 +1,9 @@
 // Package victoriametrics exposes the generated constructors for the
-// VictoriaMetrics operator's operator.victoriametrics.com/v1beta1 kinds that
-// start pods: VMSingle, VMAgent and VMAlert. Each constructor returns an object
-// carrying identity only; the spec struct is the construction API.
+// VictoriaMetrics operator's operator.victoriametrics.com/v1beta1 kinds: those
+// that start pods (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAuth and
+// VMCluster) and VMAlertmanagerConfig, the configuration a VMAlertmanager reads.
+// Each constructor returns an object carrying identity only; the spec struct is
+// the construction API.
 //
 // The types are kure's own copy of the operator's (v0.76.0), in the subpackage
 // api/v1beta1, because the operator's API module would pull the whole

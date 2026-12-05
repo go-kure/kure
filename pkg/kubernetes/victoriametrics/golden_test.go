@@ -48,3 +48,42 @@ func TestGolden_VMAlert(t *testing.T) {
 	vm.Spec.SelectAllByDefault = true
 	kuretest.Golden(t, "vmalert.yaml", vm)
 }
+
+func TestGolden_VMAlertmanager(t *testing.T) {
+	vm := victoriametrics.CreateVMAlertmanager("alertmanager", "monitoring")
+	vm.Spec.ReplicaCount = ptr.To[int32](2)
+	vm.Spec.Retention = "120h"
+	vm.Spec.SelectAllByDefault = true
+	kuretest.Golden(t, "vmalertmanager.yaml", vm)
+}
+
+func TestGolden_VMAlertmanagerConfig(t *testing.T) {
+	vm := victoriametrics.CreateVMAlertmanagerConfig("routes", "monitoring")
+	vm.Spec.Route = &vmv1beta1.Route{Receiver: "team", GroupBy: []string{"alertname"}}
+	vm.Spec.Receivers = []vmv1beta1.Receiver{{
+		Name:           "team",
+		WebhookConfigs: []vmv1beta1.WebhookConfig{{URL: ptr.To("http://hooks.monitoring.svc/alerts")}},
+	}}
+	kuretest.Golden(t, "vmalertmanagerconfig.yaml", vm)
+}
+
+func TestGolden_VMAuth(t *testing.T) {
+	vm := victoriametrics.CreateVMAuth("auth", "monitoring")
+	vm.Spec.UnauthorizedUserAccessSpec = &vmv1beta1.VMAuthUnauthorizedUserAccessSpec{
+		URLPrefix: vmv1beta1.StringOrArray{"http://vmsingle-metrics.monitoring.svc:8428"},
+	}
+	kuretest.Golden(t, "vmauth.yaml", vm)
+}
+
+func TestGolden_VMCluster(t *testing.T) {
+	vm := victoriametrics.CreateVMCluster("cluster", "monitoring")
+	vm.Spec.RetentionPeriod = "30d"
+	vm.Spec.ReplicationFactor = ptr.To[int32](2)
+	vm.Spec.VMStorage = &vmv1beta1.VMStorage{}
+	vm.Spec.VMStorage.ReplicaCount = ptr.To[int32](2)
+	vm.Spec.VMSelect = &vmv1beta1.VMSelect{}
+	vm.Spec.VMSelect.ReplicaCount = ptr.To[int32](2)
+	vm.Spec.VMInsert = &vmv1beta1.VMInsert{}
+	vm.Spec.VMInsert.ReplicaCount = ptr.To[int32](2)
+	kuretest.Golden(t, "vmcluster.yaml", vm)
+}

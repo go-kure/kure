@@ -1,8 +1,8 @@
-# VictoriaMetrics Builders - VMSingle, VMAgent and VMAlert
+# VictoriaMetrics Builders - metrics, alerting and access
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/go-kure/kure/pkg/kubernetes/victoriametrics.svg)](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics)
 
-The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods: `VMSingle`, `VMAgent` and `VMAlert`. It is the entry point for building those objects in kure.
+The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads. It is the entry point for building those objects in kure.
 
 ## Overview
 
@@ -16,7 +16,7 @@ that prints what the example built.
 
 ## Constructors
 
-Every kind this package registers has a generated `Create<Kind>` wrapper in `zz_generated_create.go`, produced from the scheme by `pkg/kubernetes/internal/gen` (`make gen-builders`, checked by `make check-builders` in CI). A wrapper delegates to `kubernetes.Create[T]` and emits **TypeMeta and identity only**: no default, no label, no spec value. All three kinds are namespaced and take `(name, namespace)`.
+Every kind this package registers has a generated `Create<Kind>` wrapper in `zz_generated_create.go`, produced from the scheme by `pkg/kubernetes/internal/gen` (`make gen-builders`, checked by `make check-builders` in CI). A wrapper delegates to `kubernetes.Create[T]` and emits **TypeMeta and identity only**: no default, no label, no spec value. All of them are namespaced and take `(name, namespace)`.
 
 <!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMSingle -->
 ```go
@@ -36,6 +36,10 @@ See the [Kubernetes Builders](/api-reference/kubernetes-builders/) page for the 
 | `VMSingle` | A single-node VictoriaMetrics database |
 | `VMAgent` | An agent that scrapes targets and writes to remote storage |
 | `VMAlert` | A rule evaluator that queries a datasource and sends alerts to a notifier |
+| `VMAlertmanager` | An Alertmanager that receives alerts and notifies |
+| `VMAlertmanagerConfig` | Nothing: routes and receivers a `VMAlertmanager` reads |
+| `VMAuth` | An authenticating proxy in front of other components |
+| `VMCluster` | A clustered database: storage, select and insert components |
 
 ## VMSingle
 
@@ -83,9 +87,68 @@ fmt.Println(vm.Spec.Datasource.URL)
 ```
 <!-- doc-example:end -->
 
+## VMAlertmanager and VMAlertmanagerConfig
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMAlertmanager -->
+```go
+vm := victoriametrics.CreateVMAlertmanager("alertmanager", "monitoring")
+vm.Spec.ReplicaCount = ptr.To[int32](2)
+vm.Spec.SelectAllByDefault = true
+fmt.Println(*vm.Spec.ReplicaCount, vm.Spec.HasConfigReloader())
+```
+<!-- doc-example:end -->
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMAlertmanagerConfig -->
+```go
+vm := victoriametrics.CreateVMAlertmanagerConfig("routes", "monitoring")
+vm.Spec.Route = &vmv1beta1.Route{Receiver: "team"}
+vm.Spec.Receivers = []vmv1beta1.Receiver{{
+    Name:           "team",
+    WebhookConfigs: []vmv1beta1.WebhookConfig{{URL: ptr.To("http://hooks.monitoring.svc/alerts")}},
+}}
+fmt.Println(vm.Spec.Route.Receiver, len(vm.Spec.Receivers))
+```
+<!-- doc-example:end -->
+
+The operator always starts a config-reloader container beside a `VMAlertmanager`.
+
+## VMAuth
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMAuth -->
+```go
+vm := victoriametrics.CreateVMAuth("auth", "monitoring")
+vm.Spec.ConfigSecret = "auth-config"
+fmt.Println(vm.Spec.HasConfigReloader())
+```
+<!-- doc-example:end -->
+
+`HasConfigReloader` is true where the operator writes the auth config itself: none of `secretRef`, `configSecret` and `localPath` is set. The `VMAuth` CRD leaves the spec itself open, so the API server does not check the inline user options (`default_url`, `ip_filters`, `headers` and the like): a misspelt one is accepted.
+
+## VMCluster
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMCluster -->
+```go
+vm := victoriametrics.CreateVMCluster("cluster", "monitoring")
+vm.Spec.RetentionPeriod = "30d"
+vm.Spec.VMStorage = &vmv1beta1.VMStorage{}
+vm.Spec.VMStorage.ReplicaCount = ptr.To[int32](2)
+fmt.Println(vm.Spec.RetentionPeriod, *vm.Spec.VMStorage.ReplicaCount)
+```
+<!-- doc-example:end -->
+
+Do not set `vmselect.claimTemplates`: at operator v0.76.0 the CRD lists no field of the claim and preserves none, so the API server drops what is set there. `vmstorage.claimTemplates` is kept.
+
+## Values the operator overrides
+
+The operator changes these when it reconciles an object (file and line in the operator repository at v0.76.0). kure applies none of them: an object keeps what the caller writes.
+
+- `VMCluster` `vmstorage.preStopSleepSeconds` is discarded (`internal/controller/operator/factory/build/defaults.go:555`).
+- `VMCluster` `requestsLoadBalancer.spec.additionalServiceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
+- `VMAuth` `configSecret` becomes `secretRef` with the key `config.yaml` (the same file, lines 318 to 326).
+
 ## Encoded output
 
-`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued spec fields as `{}` (`image`, `resources`, `configReloaderResources`, and on `VMSingle` and `VMAgent` `arbitraryFSAccessThroughSMs`). The operator's CRDs accept them, and the operator reads `{}` as unset.
+`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, on `VMAuth` `externalConfig` and `ip_filters`, and on `VMCluster` `requestsLoadBalancer.spec`). The operator's CRDs accept them, and the operator reads `{}` as unset.
 
 ## Related Packages
 
