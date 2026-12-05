@@ -25,10 +25,10 @@ func TestVLAgentCreatesClusterRBAC(t *testing.T) {
 	}
 }
 
-// TestFieldsListString: the operator's decoder takes a string holding a JSON
-// list of strings and refuses anything else, a null and an empty string
-// included; an unset field is left out of an encoding, so what kure encodes
-// decodes again.
+// TestFieldsListString: the operator's decoder takes a string whose content
+// decodes into a []string, the strings "null" and "[null]" included, and refuses
+// any other, a JSON null value and an empty string included; an unset field is
+// left out of an encoding, so what kure encodes decodes again.
 func TestFieldsListString(t *testing.T) {
 	type holds struct {
 		Fields FieldsListString `json:"fields,omitempty"`
@@ -48,6 +48,11 @@ func TestFieldsListString(t *testing.T) {
 		var again holds
 		if err := json.Unmarshal(encoded, &again); err != nil || again != in {
 			t.Errorf("%s decoded to %+v, %v; want %+v", encoded, again, err, in)
+		}
+	}
+	for _, taken := range []string{`{"fields":"null"}`, `{"fields":"[null]"}`} {
+		if err := json.Unmarshal([]byte(taken), &holds{}); err != nil {
+			t.Errorf("%s: %v, want it accepted as the operator accepts it", taken, err)
 		}
 	}
 	for _, bad := range []string{`{"fields":null}`, `{"fields":""}`, `{"fields":"a,b"}`, `{"fields":["a"]}`, `{"fields":"[1]"}`} {

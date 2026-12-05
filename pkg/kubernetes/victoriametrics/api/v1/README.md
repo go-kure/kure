@@ -14,9 +14,10 @@ consumer's build.
 
 - The struct and named types of each kind's spec, with their json tags. What the operator takes
   from its `v1beta1` package, this package takes from kure's copy of it (`api/v1beta1`).
-- `FieldsListString`'s `UnmarshalJSON`, as the operator ships it: it takes a string holding a JSON
-  list of strings and refuses anything else, `null` and `""` included. An unset field is left out
-  of an encoding, so what kure builds decodes again.
+- `FieldsListString`'s `UnmarshalJSON`, as the operator ships it: it takes a string whose content
+  decodes into a list of strings, and refuses any other, an empty string and a JSON `null` value
+  included. The strings `"null"` and `"[null]"` decode and are accepted. An unset field is left
+  out of an encoding, so what kure builds decodes again.
 - One predicate, `CreatesClusterRBAC` on `VLAgentSpec` (`rbac.go`). The operator starts no config
   reloader for any of these kinds, and creates a ClusterRole for `VLAgent` alone.
 - The objects (`object.go`): identity, metadata and spec. Each carries the operator's
@@ -40,7 +41,12 @@ at v0.76.0); the types carry what a caller writes, and kure applies none of them
   (`internal/controller/operator/factory/build/defaults.go:782`).
 - `VTCluster` `storage.preStopSleepSeconds` is discarded (the same file, line 737).
 - `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to
-  `true` (the same file, lines 523 to 525).
+  `true` where `requestsLoadBalancer.enabled` is set and a `serviceSpec` is given (the same file,
+  lines 523 to 525).
+- All six kinds: where the operator is configured with a container registry
+  (`VM_CONTAINERREGISTRY`), an `image.repository` with fewer than two `/`, of each cluster
+  component too, is prefixed with that registry (the same file, line 605;
+  `internal/controller/operator/factory/build/container.go:263-279`).
 
 A move to another operator release repeats the audit of the operator's defaulting code for these
 six kinds: the predicate and the list above rest on it.

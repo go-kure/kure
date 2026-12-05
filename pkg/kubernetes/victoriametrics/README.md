@@ -213,11 +213,12 @@ fmt.Println(vt.Spec.Storage.RetentionPeriod, *vt.Spec.Storage.ReplicaCount)
 The operator changes these when it reconciles an object (file and line in the operator repository at v0.76.0). kure applies none of them: an object keeps what the caller writes.
 
 - `VMCluster` `vmstorage.preStopSleepSeconds` is discarded (`internal/controller/operator/factory/build/defaults.go:555`).
-- `VMCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
+- `VMCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` where `requestsLoadBalancer.enabled` is set and a `serviceSpec` is given (the same file, lines 523 to 525).
 - `VMAuth` `configSecret` becomes `externalConfig.secretRef` with the key `config.yaml` (the same file, lines 318 to 326).
 - `VLCluster` `vlstorage.preStopSleepSeconds` is discarded (the same file, line 782).
 - `VTCluster` `storage.preStopSleepSeconds` is discarded (the same file, line 737).
-- `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` (the same file, lines 523 to 525).
+- `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` under the same two conditions (the same file, lines 523 to 525).
+- Every kind that starts pods: where the operator is configured with a container registry (`VM_CONTAINERREGISTRY`), an image the object names with fewer than two `/` (`image.repository`, of each cluster component too, `configReloaderImage`, `vmBackup.image.repository`) is prefixed with that registry (the same file, lines 605, 669 and 683; `internal/controller/operator/factory/build/container.go:263-279`).
 
 ## Encoded output
 

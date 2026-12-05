@@ -15,8 +15,9 @@ import (
 // FieldsListString mirrors the operator's type of the same name.
 type FieldsListString string
 
-// UnmarshalJSON reads the value as a string and refuses one that is not a JSON
-// list of strings, as the operator's does: an empty string and a null included.
+// UnmarshalJSON reads the value as a string and refuses one whose content does
+// not decode into a []string, as the operator's does: an empty string and a JSON
+// null value included. The strings "null" and "[null]" decode and are accepted.
 func (sf *FieldsListString) UnmarshalJSON(src []byte) error {
 	var str string
 	if err := json.Unmarshal(src, &str); err != nil {
