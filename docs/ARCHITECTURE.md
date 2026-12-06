@@ -607,7 +607,8 @@ generator writes `zz_generated_tables.go` and `docs/api-tables.{json,md}` from w
 row names the module and version it was read from, except a kind whose Go type kure holds itself
 (the VictoriaMetrics kinds): its row names kure's own module, `github.com/go-kure/kure`, with an
 empty version, and the operator release the type was copied from is named in the READMEs of
-`pkg/kubernetes/victoriametrics/api/v1beta1` and `pkg/kubernetes/victoriametrics/api/v1`.
+`pkg/kubernetes/victoriametrics/api/v1beta1`, `pkg/kubernetes/victoriametrics/api/v1` and
+`pkg/kubernetes/victoriametrics/api/v1alpha1`.
 
 Two consequences worth stating. A dependency bump changes the tables, so `scripts/gen-builders.sh
 check` fails in CI until the regenerated files are committed; Renovate runs the generator itself

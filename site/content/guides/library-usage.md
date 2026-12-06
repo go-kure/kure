@@ -183,7 +183,7 @@ Beyond FluxCD, the [Kubernetes Builders](/api-reference/kubernetes-builders) pac
 
 The [VictoriaMetrics Builders](/api-reference/victoriametrics-builders) sub-package covers the VictoriaMetrics operator's `v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and `VMAlertmanagerConfig`, the routes and receivers a `VMAlertmanager` reads. Their types are kure's copy of the operator's, in `pkg/kubernetes/victoriametrics/api/v1beta1`. Read the reference page before you rely on a value: the operator overrides a few when it reconciles, one CRD drops `vmselect.claimTemplates`, and the `VMAuth` CRD does not check the inline user options.
 
-The same package covers the operator's `v1` kinds that start pods: VictoriaLogs (`VLSingle`, `VLAgent`, `VLCluster`) and VictoriaTraces (`VTSingle`, `VTAgent`, `VTCluster`), with their types in `pkg/kubernetes/victoriametrics/api/v1`. That subpackage also holds `VMAnomaly` (anomaly detection) and `VMEstimator` (cardinality estimation). Here too the reference page lists the values the operator overrides.
+The same package covers the operator's `v1` kinds that start pods: VictoriaLogs (`VLSingle`, `VLAgent`, `VLCluster`) and VictoriaTraces (`VTSingle`, `VTAgent`, `VTCluster`), with their types in `pkg/kubernetes/victoriametrics/api/v1`. That subpackage also holds `VMAnomaly` (anomaly detection) and `VMEstimator` (cardinality estimation). `VMDistributed` and `VLDistributed`, in `pkg/kubernetes/victoriametrics/api/v1alpha1`, compose those instances across zones. Here too the reference page lists the values the operator overrides.
 
 `kubernetes.ValidateContainerPSA` and `kubernetes.ValidatePodSpecPSA` are opt-in checks of the Pod Security Standards securityContext rules at the baseline and restricted levels. `ValidatePodSpecPSA` also honors the `hostUsers: false` and Windows exemptions of the standard. They refuse more specs than earlier releases did, so code that called them can now see a violation. The [PSA security contexts](/api-reference/kubernetes-builders/#psa-security-contexts) section of the Kubernetes Builders reference lists the rules, the exemptions and the checks that stay out of scope.
 
@@ -312,7 +312,8 @@ out of what it prints because it changes with every dependency bump. One kind of
 a kind whose Go type kure holds itself (the VictoriaMetrics kinds of
 `pkg/kubernetes/victoriametrics`) names the module `github.com/go-kure/kure` with an empty
 `ModuleVersion`, and the operator release its types were copied from is named in the READMEs of
-`pkg/kubernetes/victoriametrics/api/v1beta1` and `pkg/kubernetes/victoriametrics/api/v1`.
+`pkg/kubernetes/victoriametrics/api/v1beta1`, `pkg/kubernetes/victoriametrics/api/v1` and
+`pkg/kubernetes/victoriametrics/api/v1alpha1`.
 
 The two answer deliberately different questions. `KindFor` returns the row for one
 exact `group/version/kind`, because `GoType`, `ImportPath` and `ModuleVersion` are

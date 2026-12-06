@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-kure/kure/pkg/kubernetes/victoriametrics"
 	vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
+	vmv1alpha1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1alpha1"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 )
 
@@ -122,6 +123,25 @@ func ExampleCreateVMEstimator() {
 	vm.Spec.Select = &vmv1.VMEstimatorSelect{}
 	fmt.Println(len(vm.Spec.Streams), vm.Spec.HasConfigReloader())
 	// Output: 1 true
+}
+
+func ExampleCreateVMDistributed() {
+	vm := victoriametrics.CreateVMDistributed("distributed", "monitoring")
+	vm.Spec.BackendType = vmv1alpha1.VMDistributedBackendTypeVMCluster
+	vm.Spec.ZoneCommon.VMCluster.Spec.VMSelect = &vmv1beta1.VMSelect{}
+	vm.Spec.ZoneCommon.VMCluster.Spec.VMInsert = &vmv1beta1.VMInsert{}
+	vm.Spec.Zones = []vmv1alpha1.VMDistributedZone{{Name: "east"}, {Name: "west"}}
+	fmt.Println(vm.APIVersion, len(vm.Spec.Zones), vm.Spec.CreatesClusterRBAC())
+	// Output: operator.victoriametrics.com/v1alpha1 2 false
+}
+
+func ExampleCreateVLDistributed() {
+	vl := victoriametrics.CreateVLDistributed("logs-distributed", "monitoring")
+	vl.Spec.BackendType = vmv1alpha1.VLDistributedBackendTypeVLSingle
+	vl.Spec.ZoneCommon.VLSingle = &vmv1alpha1.VLDistributedZoneSingle{Spec: &vmv1.VLSingleSpec{RetentionPeriod: "30d"}}
+	vl.Spec.Zones = []vmv1alpha1.VLDistributedZone{{Name: "east"}, {Name: "west"}}
+	fmt.Println(vl.Kind, len(vl.Spec.Zones))
+	// Output: VLDistributed 2
 }
 
 func ExampleCreateVMAlertmanager() {

@@ -10,6 +10,7 @@ import (
 	"github.com/go-kure/kure/internal/kuretest"
 	"github.com/go-kure/kure/pkg/kubernetes/victoriametrics"
 	vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
+	vmv1alpha1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1alpha1"
 	vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 )
 
@@ -116,6 +117,26 @@ func TestGolden_VMEstimator(t *testing.T) {
 	vm.Spec.Storage.ReplicaCount = ptr.To[int32](2)
 	vm.Spec.Select = &vmv1.VMEstimatorSelect{}
 	kuretest.Golden(t, "vmestimator.yaml", vm)
+}
+
+func TestGolden_VMDistributed(t *testing.T) {
+	vm := victoriametrics.CreateVMDistributed("distributed", "monitoring")
+	vm.Spec.BackendType = vmv1alpha1.VMDistributedBackendTypeVMCluster
+	vm.Spec.ZoneCommon.VMCluster.Name = "cluster-%ZONE%"
+	vm.Spec.ZoneCommon.VMCluster.Spec.RetentionPeriod = "30d"
+	vm.Spec.ZoneCommon.VMCluster.Spec.VMStorage = &vmv1beta1.VMStorage{}
+	vm.Spec.ZoneCommon.VMCluster.Spec.VMSelect = &vmv1beta1.VMSelect{}
+	vm.Spec.ZoneCommon.VMCluster.Spec.VMInsert = &vmv1beta1.VMInsert{}
+	vm.Spec.Zones = []vmv1alpha1.VMDistributedZone{{Name: "east"}, {Name: "west"}}
+	kuretest.Golden(t, "vmdistributed.yaml", vm)
+}
+
+func TestGolden_VLDistributed(t *testing.T) {
+	vl := victoriametrics.CreateVLDistributed("logs-distributed", "monitoring")
+	vl.Spec.BackendType = vmv1alpha1.VLDistributedBackendTypeVLSingle
+	vl.Spec.ZoneCommon.VLSingle = &vmv1alpha1.VLDistributedZoneSingle{Spec: &vmv1.VLSingleSpec{RetentionPeriod: "30d"}}
+	vl.Spec.Zones = []vmv1alpha1.VLDistributedZone{{Name: "east"}, {Name: "west"}}
+	kuretest.Golden(t, "vldistributed.yaml", vl)
 }
 
 func TestGolden_VMAlertmanager(t *testing.T) {

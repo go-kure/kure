@@ -5,6 +5,7 @@ package victoriametrics
 
 import (
 	victoriametricsv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"
+	victoriametricsv1alpha1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1alpha1"
 	victoriametricsv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"
 
 	"github.com/go-kure/kure/pkg/kubernetes"
@@ -18,6 +19,11 @@ func CreateVLAgent(name, namespace string) *victoriametricsv1.VLAgent {
 // CreateVLCluster returns a operator.victoriametrics.com/v1 VLCluster carrying TypeMeta and identity only.
 func CreateVLCluster(name, namespace string) *victoriametricsv1.VLCluster {
 	return kubernetes.Create[victoriametricsv1.VLCluster](name, namespace)
+}
+
+// CreateVLDistributed returns a operator.victoriametrics.com/v1alpha1 VLDistributed carrying TypeMeta and identity only.
+func CreateVLDistributed(name, namespace string) *victoriametricsv1alpha1.VLDistributed {
+	return kubernetes.Create[victoriametricsv1alpha1.VLDistributed](name, namespace)
 }
 
 // CreateVLSingle returns a operator.victoriametrics.com/v1 VLSingle carrying TypeMeta and identity only.
@@ -58,6 +64,11 @@ func CreateVMAuth(name, namespace string) *victoriametricsv1beta1.VMAuth {
 // CreateVMCluster returns a operator.victoriametrics.com/v1beta1 VMCluster carrying TypeMeta and identity only.
 func CreateVMCluster(name, namespace string) *victoriametricsv1beta1.VMCluster {
 	return kubernetes.Create[victoriametricsv1beta1.VMCluster](name, namespace)
+}
+
+// CreateVMDistributed returns a operator.victoriametrics.com/v1alpha1 VMDistributed carrying TypeMeta and identity only.
+func CreateVMDistributed(name, namespace string) *victoriametricsv1alpha1.VMDistributed {
+	return kubernetes.Create[victoriametricsv1alpha1.VMDistributed](name, namespace)
 }
 
 // CreateVMEstimator returns a operator.victoriametrics.com/v1 VMEstimator carrying TypeMeta and identity only.

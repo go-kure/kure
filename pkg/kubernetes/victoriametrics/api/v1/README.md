@@ -54,6 +54,7 @@ at v0.76.0); the types carry what a caller writes, and kure applies none of them
   every preset the `server` section comes from the spec and the `monitoring` section is replaced;
   the operator fills the spec's `server` and `monitoring.pull` where unset (the defaults file,
   lines 451 to 465).
+  The operator lowercases the preset before it compares it, so `UI` and `Ui` count as `ui`.
   - Preset not starting with `ui`: `reader`, `writer` and `monitoring` come from the spec, and of
     the configuration's `reader` only `queries` are kept.
   - Preset starting with `ui`: the operator sets its own placeholder `reader`, `writer`,

@@ -1,0 +1,63 @@
+apiVersion: operator.victoriametrics.com/v1alpha1
+kind: VMDistributed
+metadata:
+  name: distributed
+  namespace: monitoring
+spec:
+  backendType: VMCluster
+  vmauth:
+    spec:
+      arbitraryFSAccessThroughSMs: {}
+      configReloaderResources: {}
+      externalConfig: {}
+      image: {}
+      ip_filters: {}
+      resources: {}
+  zoneCommon:
+    remoteWrite: {}
+    vmagent:
+      spec:
+        image: {}
+        resources: {}
+    vmcluster:
+      name: cluster-%ZONE%
+      spec:
+        requestsLoadBalancer:
+          spec:
+            image: {}
+            resources: {}
+        retentionPeriod: 30d
+        vminsert:
+          image: {}
+          resources: {}
+        vmselect:
+          image: {}
+          resources: {}
+        vmstorage:
+          image: {}
+          resources: {}
+  zones:
+    - name: east
+      remoteWrite: {}
+      vmagent:
+        spec:
+          image: {}
+          resources: {}
+      vmcluster:
+        spec:
+          requestsLoadBalancer:
+            spec:
+              image: {}
+              resources: {}
+    - name: west
+      remoteWrite: {}
+      vmagent:
+        spec:
+          image: {}
+          resources: {}
+      vmcluster:
+        spec:
+          requestsLoadBalancer:
+            spec:
+              image: {}
+              resources: {}

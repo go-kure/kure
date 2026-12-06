@@ -1367,6 +1367,17 @@
     },
     {
       "group": "operator.victoriametrics.com",
+      "version": "v1alpha1",
+      "kind": "VLDistributed",
+      "goType": "VLDistributed",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1alpha1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
       "version": "v1",
       "kind": "VLSingle",
       "goType": "VLSingle",
@@ -1448,6 +1459,17 @@
       "kind": "VMCluster",
       "goType": "VMCluster",
       "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1",
+      "module": "github.com/go-kure/kure",
+      "moduleVersion": "",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "operator.victoriametrics.com",
+      "version": "v1alpha1",
+      "kind": "VMDistributed",
+      "goType": "VMDistributed",
+      "importPath": "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1alpha1",
       "module": "github.com/go-kure/kure",
       "moduleVersion": "",
       "namespaced": true,
