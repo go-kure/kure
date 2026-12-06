@@ -17,7 +17,7 @@ const GroupVersion = "operator.victoriametrics.com/v1alpha1"
 // +kubebuilder:resource:path=vmdistributed,scope=Namespaced
 type VMDistributed struct {
 	metav1.TypeMeta   `json:",inline"`
-	metav1.ObjectMeta `json:"metadata,omitempty"`
+	metav1.ObjectMeta `json:"metadata,omitempty,omitzero"`
 	Spec              VMDistributedSpec `json:"spec"`
 }
 
@@ -41,7 +41,7 @@ func (in *VMDistributedSpec) DeepCopySpec() *VMDistributedSpec {
 // +kubebuilder:resource:path=vldistributed,scope=Namespaced
 type VLDistributed struct {
 	metav1.TypeMeta   `json:",inline"`
-	metav1.ObjectMeta `json:"metadata,omitempty"`
+	metav1.ObjectMeta `json:"metadata,omitempty,omitzero"`
 	Spec              VLDistributedSpec `json:"spec"`
 }
 
