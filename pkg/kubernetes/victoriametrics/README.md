@@ -2,16 +2,17 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/go-kure/kure/pkg/kubernetes/victoriametrics.svg)](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics)
 
-The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads; and for its `operator.victoriametrics.com/v1` kinds that start pods (`VLSingle`, `VLAgent`, `VLCluster`, `VTSingle`, `VTAgent`, `VTCluster`, `VMAnomaly` and `VMEstimator`). It is the entry point for building those objects in kure.
+The `victoriametrics` package provides the generated constructors for the VictoriaMetrics operator's `operator.victoriametrics.com/v1beta1` kinds that start pods (`VMSingle`, `VMAgent`, `VMAlert`, `VMAlertmanager`, `VMAuth` and `VMCluster`) and for `VMAlertmanagerConfig`, the configuration a `VMAlertmanager` reads; and for its `operator.victoriametrics.com/v1` kinds that start pods (`VLSingle`, `VLAgent`, `VLCluster`, `VTSingle`, `VTAgent`, `VTCluster`, `VMAnomaly` and `VMEstimator`); and for its `operator.victoriametrics.com/v1alpha1` kinds `VMDistributed` and `VLDistributed`, which compose those instances across zones. It is the entry point for building those objects in kure.
 
 ## Overview
 
-The Go types are kure's own copy of the operator's, at operator v0.76.0, in the subpackages `api/v1beta1` and `api/v1` (their READMEs, `pkg/kubernetes/victoriametrics/api/v1beta1/README.md` and `api/v1/README.md` beside it, say what is copied and what is not). kure does not import the operator's API module, because that module pulls the whole VictoriaMetrics tree into a consumer's build. A test in each subpackage holds the copy to the operator's CRDs, and this package's golden tests validate the objects they build against those CRDs.
+The Go types are kure's own copy of the operator's, at operator v0.76.0, in the subpackages `api/v1beta1`, `api/v1` and `api/v1alpha1` (their READMEs, `pkg/kubernetes/victoriametrics/api/v1beta1/README.md` and the `README.md` of `api/v1` and `api/v1alpha1` beside it, say what is copied and what is not). kure does not import the operator's API module, because that module pulls the whole VictoriaMetrics tree into a consumer's build. A test in each subpackage holds the copy to the operator's CRDs, and this package's golden tests validate the objects they build against those CRDs.
 
 Each block on this page is the body of an `Example` function in `example_test.go`, which `go test`
 runs: it imports this package as `victoriametrics`, the types as
 `vmv1beta1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1beta1"` and
 `vmv1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1"`,
+`vmv1alpha1 "github.com/go-kure/kure/pkg/kubernetes/victoriametrics/api/v1alpha1"`,
 `corev1 "k8s.io/api/core/v1"`, `k8s.io/apimachinery/pkg/api/resource`, and `fmt` for the line
 that prints what the example built.
 
@@ -49,6 +50,8 @@ See the [Kubernetes Builders](/api-reference/kubernetes-builders/) page for the 
 | `VTCluster` | A clustered trace database |
 | `VMAnomaly` | An anomaly detector that reads series and writes anomaly scores (an enterprise component: it needs a license) |
 | `VMEstimator` | A cardinality estimator: storage nodes, and optional select nodes that merge their estimates |
+| `VMDistributed` | No pods of its own: per zone a `VMAgent` and a `VMCluster` or `VMSingle`, and one `VMAuth` in front of them, which it rolls out zone by zone |
+| `VLDistributed` | No pods of its own: the same for VictoriaLogs, per zone a `VLAgent` and a `VLCluster` or `VLSingle`, and one `VMAuth` |
 
 ## VMSingle
 
@@ -240,6 +243,35 @@ fmt.Println(len(vm.Spec.Streams), vm.Spec.HasConfigReloader())
 
 A `VMEstimator` needs `streams` or `streamsConfigMap`, not both. `HasConfigReloader` is true for every one: the operator creates the storage section where it is unset, and the storage pod runs a reloader.
 
+## VMDistributed and VLDistributed
+
+These are `v1alpha1` kinds, in the types subpackage `api/v1alpha1`. They start no pods themselves: the operator creates, per zone, an agent and a database (a cluster, or a single node under `backendType: VMSingle` or `VLSingle`), and one `VMAuth` in front of them, and it rolls a change out one zone at a time. Settings in `zoneCommon` apply to every zone, `%ZONE%` in them stands for the zone's name, and a zone's own settings are merged over them.
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMDistributed -->
+```go
+vm := victoriametrics.CreateVMDistributed("distributed", "monitoring")
+vm.Spec.BackendType = vmv1alpha1.VMDistributedBackendTypeVMCluster
+vm.Spec.ZoneCommon.VMCluster.Spec.VMSelect = &vmv1beta1.VMSelect{}
+vm.Spec.ZoneCommon.VMCluster.Spec.VMInsert = &vmv1beta1.VMInsert{}
+vm.Spec.Zones = []vmv1alpha1.VMDistributedZone{{Name: "east"}, {Name: "west"}}
+fmt.Println(vm.APIVersion, len(vm.Spec.Zones), vm.Spec.CreatesClusterRBAC())
+```
+<!-- doc-example:end -->
+
+`CreatesClusterRBAC` is true where the operator can create a ClusterRole for an object the `VMDistributed` composes: a zone's `VMAgent` with no `serviceAccountName` where any `remoteWrite` names a Secret, or a zone's `VMSingle` with no `serviceAccountName` and `ingestOnlyMode: false`. It reads each zone's value and falls back to `zoneCommon`, and it can answer true where the operator would not; false means none. A `VLDistributed` creates none: its agents cannot enable the container log collector.
+
+<!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVLDistributed -->
+```go
+vl := victoriametrics.CreateVLDistributed("logs-distributed", "monitoring")
+vl.Spec.BackendType = vmv1alpha1.VLDistributedBackendTypeVLSingle
+vl.Spec.ZoneCommon.VLSingle = &vmv1alpha1.VLDistributedZoneSingle{Spec: &vmv1.VLSingleSpec{RetentionPeriod: "30d"}}
+vl.Spec.Zones = []vmv1alpha1.VLDistributedZone{{Name: "east"}, {Name: "west"}}
+fmt.Println(vl.Kind, len(vl.Spec.Zones))
+```
+<!-- doc-example:end -->
+
+The operator's own checks are not copied: a cluster backend needs `vminsert` and `vmselect` (`vlinsert` and `vlselect`) in `zoneCommon` or in each zone, and zone names must be unique.
+
 ## Values the operator overrides
 
 The operator changes these when it reconciles an object (file and line in the operator repository at v0.76.0). kure applies none of them: an object keeps what the caller writes.
@@ -251,15 +283,17 @@ The operator changes these when it reconciles an object (file and line in the op
 - `VTCluster` `storage.preStopSleepSeconds` is discarded (the same file, line 737).
 - `VLCluster` and `VTCluster` `requestsLoadBalancer.spec.serviceSpec.useAsDefault` is forced to `true` under the same two conditions (the same file, lines 523 to 525).
 - `VMAnomaly`: the operator rewrites the configuration in `configRawYaml` or `configSecret` (`configSecret` is read where both are set), and what it replaces depends on that configuration's `preset` (`internal/controller/operator/factory/vmanomaly/config/config.go:65-73` and `179-297`). Under every preset the `server` section comes from the spec and the `monitoring` section is replaced; the operator fills the spec's `server` and `monitoring.pull` where unset (the same defaults file, lines 451 to 465).
+  The operator lowercases the preset before it compares it, so `UI` and `Ui` count as `ui`.
   - Preset not starting with `ui`: `reader`, `writer` and `monitoring` come from the spec, and of the configuration's `reader` only `queries` are kept.
   - Preset starting with `ui`: the operator sets its own placeholder `reader`, `writer`, `schedulers` and `models`, and pull monitoring on `monitoring.pull.port`. The spec's `reader`, `writer` and `monitoring.push`, and the configuration's `queries`, are not used.
 - `VMAnomaly` with `shardCount` above 0: the variables `VMANOMALY_MEMBERS_COUNT` and `VMANOMALY_MEMBER_NUM` of the `vmanomaly` container are set by the operator, whatever `extraEnvs` says (`internal/controller/operator/factory/vmanomaly/statefulset.go:123-147`).
 - `VMEstimator` without `storage` gets one (the defaults file, lines 838 to 840).
+- `VMDistributed` and `VLDistributed`: each zone's agent and database is built from `zoneCommon` with `%ZONE%` replaced by the zone's name, then the zone's own settings merged over it: an object is merged key by key, a value the zone sets replaces the common one, and a list replaces the common list whole (`internal/podutil/util.go:257-268`, `internal/controller/operator/factory/build/build.go:328-344`). Every zone's agent gets one remote write per zone, the zone's `remoteWrite` merged over the common one, with the URL the operator sets (`internal/controller/operator/factory/vmdistributed/zone.go:164-177`; `vldistributed/zone.go:161-173`). On a `VMDistributed` the operator also forces each VMAgent's `ingestOnlyMode: true` and `remoteWriteSettings.useMultiTenantMode: true` (`vmdistributed/zone.go:159-163`). In a zone whose `trafficMode` is `read-only` or `maintenance`, the cluster's insert component runs 0 replicas (`vmdistributed/zone.go:229-232`; `vldistributed/zone.go:227`). The operator sets the VMAuth's `defaultTargetRefs` itself, and on a `VMDistributed` also `waitForConfigReload: true` (`vmdistributed/vmauth.go:73-76`; `vldistributed/vmauth.go:74`).
 - Every kind that starts pods: where the operator is configured with a container registry (`VM_CONTAINERREGISTRY`), an image the object names with fewer than two `/` (`image.repository`, of each cluster component too, `configReloaderImage`, `vmBackup.image.repository`) is prefixed with that registry (the same file, lines 605, 669 and 683; `internal/controller/operator/factory/build/container.go:263-279`).
 
 ## Encoded output
 
-`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster`, `VLCluster` or `VTCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset. A `VMAnomaly` `writer` likewise encodes `metricFormat` with an empty `__name__` and `for`, which the operator reads as unset.
+`encoding/json` does not drop an empty struct under `omitempty`, so a built object encodes a few struct-valued fields as `{}` (among them `image`, `resources`, `configReloaderResources`, `arbitraryFSAccessThroughSMs`, and on `VMAuth` `externalConfig` and `ip_filters`; a `VMCluster`, `VLCluster` or `VTCluster` also carries `requestsLoadBalancer.spec` holding `image: {}` and `resources: {}`). The operator's CRDs accept them, and the operator reads `{}` as unset. A `VMAnomaly` `writer` likewise encodes `metricFormat` with an empty `__name__` and `for`, which the operator reads as unset. A `VMDistributed` or `VLDistributed` encodes an empty `vmauth.spec`, `remoteWrite`, agent spec and cluster spec in `zoneCommon` and in every zone, under a single-node backend too: the operator reads each as unset, so none overrides a `zoneCommon` value or counts as cluster settings under a single-node backend.
 
 ## Related Packages
 

@@ -17,6 +17,7 @@ func TestGeneratedConstructors(t *testing.T) {
 	}{
 		{"VLAgent", true, CreateVLAgent("name", "ns")},
 		{"VLCluster", true, CreateVLCluster("name", "ns")},
+		{"VLDistributed", true, CreateVLDistributed("name", "ns")},
 		{"VLSingle", true, CreateVLSingle("name", "ns")},
 		{"VMAgent", true, CreateVMAgent("name", "ns")},
 		{"VMAlert", true, CreateVMAlert("name", "ns")},
@@ -25,6 +26,7 @@ func TestGeneratedConstructors(t *testing.T) {
 		{"VMAnomaly", true, CreateVMAnomaly("name", "ns")},
 		{"VMAuth", true, CreateVMAuth("name", "ns")},
 		{"VMCluster", true, CreateVMCluster("name", "ns")},
+		{"VMDistributed", true, CreateVMDistributed("name", "ns")},
 		{"VMEstimator", true, CreateVMEstimator("name", "ns")},
 		{"VMSingle", true, CreateVMSingle("name", "ns")},
 		{"VTAgent", true, CreateVTAgent("name", "ns")},

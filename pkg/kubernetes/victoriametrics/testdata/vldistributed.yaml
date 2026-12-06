@@ -1,0 +1,58 @@
+apiVersion: operator.victoriametrics.com/v1alpha1
+kind: VLDistributed
+metadata:
+  name: logs-distributed
+  namespace: monitoring
+spec:
+  backendType: VLSingle
+  vmauth:
+    spec:
+      arbitraryFSAccessThroughSMs: {}
+      configReloaderResources: {}
+      externalConfig: {}
+      image: {}
+      ip_filters: {}
+      resources: {}
+  zoneCommon:
+    remoteWrite: {}
+    vlagent:
+      spec:
+        image: {}
+        resources: {}
+    vlcluster:
+      spec:
+        requestsLoadBalancer:
+          spec:
+            image: {}
+            resources: {}
+    vlsingle:
+      spec:
+        image: {}
+        resources: {}
+        retentionPeriod: 30d
+        storageMetadata: {}
+  zones:
+    - name: east
+      remoteWrite: {}
+      vlagent:
+        spec:
+          image: {}
+          resources: {}
+      vlcluster:
+        spec:
+          requestsLoadBalancer:
+            spec:
+              image: {}
+              resources: {}
+    - name: west
+      remoteWrite: {}
+      vlagent:
+        spec:
+          image: {}
+          resources: {}
+      vlcluster:
+        spec:
+          requestsLoadBalancer:
+            spec:
+              image: {}
+              resources: {}
