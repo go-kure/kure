@@ -152,9 +152,13 @@ jobs:
   validate:
     name: lint
     runs-on: autops-kube-kure
-    # The two cache restores alone take ~4.5 min each on the in-cluster runner;
-    # 15 min was hit once with the linters themselves under a minute.
-    timeout-minutes: 25
+    # The two cache restores alone take ~4.5 min each on the in-cluster runner
+    # (a modules cache restore took 11 to 13 min, go-kure/kure#1377); 15 min was
+    # hit once with the linters themselves under a minute. 25 min was hit once
+    # (go-kure/kure#1423) while a passing run took 20m52s (go-kure/kure#1424), so
+    # 40 min leaves room for a slow restore. This is the job limit only, not
+    # runner capacity (go-kure/kure#1425).
+    timeout-minutes: 40
     needs: [changes]
     if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || needs.changes.outputs.go == 'true'
 
