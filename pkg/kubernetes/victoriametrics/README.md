@@ -50,8 +50,8 @@ See the [Kubernetes Builders](/api-reference/kubernetes-builders/) page for the 
 | `VTCluster` | A clustered trace database |
 | `VMAnomaly` | An anomaly detector that reads series and writes anomaly scores (an enterprise component: it needs a license) |
 | `VMEstimator` | A cardinality estimator: storage nodes, and optional select nodes that merge their estimates |
-| `VMDistributed` | No pods of its own: per zone a `VMAgent` and a `VMCluster` or `VMSingle`, and one `VMAuth` in front of them, which it rolls out zone by zone |
-| `VLDistributed` | No pods of its own: the same for VictoriaLogs, per zone a `VLAgent` and a `VLCluster` or `VLSingle`, and one `VMAuth` |
+| `VMDistributed` | No pods of its own: per zone a `VMAgent` and a `VMCluster` or `VMSingle`, and by default one `VMAuth` in front of them, which it rolls out zone by zone |
+| `VLDistributed` | No pods of its own: the same for VictoriaLogs, per zone a `VLAgent` and a `VLCluster` or `VLSingle`, and by default one `VMAuth` |
 
 ## VMSingle
 
@@ -245,7 +245,7 @@ A `VMEstimator` needs `streams` or `streamsConfigMap`, not both. `HasConfigReloa
 
 ## VMDistributed and VLDistributed
 
-These are `v1alpha1` kinds, in the types subpackage `api/v1alpha1`. They start no pods themselves: the operator creates, per zone, an agent and a database (a cluster, or a single node under `backendType: VMSingle` or `VLSingle`), and one `VMAuth` in front of them, and it rolls a change out one zone at a time. Settings in `zoneCommon` apply to every zone, `%ZONE%` in them stands for the zone's name, and a zone's own settings are merged over them.
+These are `v1alpha1` kinds, in the types subpackage `api/v1alpha1`. They start no pods themselves: the operator creates, per zone, an agent and a database (a cluster, or a single node under `backendType: VMSingle` or `VLSingle`), and one `VMAuth` in front of them unless `vmauth.enabled` is `false` (`internal/controller/operator/factory/vmdistributed/vmauth.go:34`, `vldistributed/vmauth.go:34`), and it rolls a change out one zone at a time. Settings in `zoneCommon` apply to every zone, `%ZONE%` in them stands for the zone's name, and a zone's own settings are merged over them.
 
 <!-- doc-example: pkg/kubernetes/victoriametrics ExampleCreateVMDistributed -->
 ```go

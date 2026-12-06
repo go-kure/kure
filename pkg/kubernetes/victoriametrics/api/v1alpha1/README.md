@@ -3,7 +3,7 @@
 Package `v1alpha1` holds kure's copy of the spec types of the VictoriaMetrics operator's
 `operator.victoriametrics.com/v1alpha1` kinds `VMDistributed` and `VLDistributed`, from operator
 v0.76.0 (Apache-2.0, as this repository). Neither starts pods: each composes, per zone, an agent and
-a database, and one `VMAuth` in front of them. `AddToScheme` (`register.go`) registers them; kure's
+a database, and one `VMAuth` in front of them unless `vmauth.enabled` is `false`. `AddToScheme` (`register.go`) registers them; kure's
 scheme calls it, and the constructors are in the parent package, `pkg/kubernetes/victoriametrics`.
 
 The copy is made as the [`v1beta1` types](/api-reference/victoriametrics-builders/) are, and for

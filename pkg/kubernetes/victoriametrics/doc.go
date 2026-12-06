@@ -3,12 +3,14 @@
 // that start pods (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAuth and
 // VMCluster) and VMAlertmanagerConfig, the configuration a VMAlertmanager reads;
 // and for its operator.victoriametrics.com/v1 kinds that start pods (VLSingle,
-// VLAgent, VLCluster, VTSingle, VTAgent, VTCluster, VMAnomaly and VMEstimator).
-// Each constructor returns an object carrying identity only; the spec struct is
-// the construction API.
+// VLAgent, VLCluster, VTSingle, VTAgent, VTCluster, VMAnomaly and VMEstimator);
+// and for its operator.victoriametrics.com/v1alpha1 kinds VMDistributed and
+// VLDistributed, which compose those instances across zones. Each constructor
+// returns an object carrying identity only; the spec struct is the construction
+// API.
 //
 // The types are kure's own copy of the operator's (v0.76.0), in the subpackages
-// api/v1beta1 and api/v1, because the operator's API module would pull the whole
+// api/v1beta1, api/v1 and api/v1alpha1, because the operator's API module would pull the whole
 // VictoriaMetrics tree into a consumer's build. A test in each holds the copy to
 // the operator's CRDs.
 //

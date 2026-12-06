@@ -1,7 +1,8 @@
 // Package v1alpha1 holds the Go types of the VictoriaMetrics operator's
 // operator.victoriametrics.com/v1alpha1 kinds that kure registers in its
-// scheme: VMDistributed and VLDistributed, which compose other instances (a
-// VMAuth, and per zone an agent and a cluster or single-node database). They
+// scheme: VMDistributed and VLDistributed, which compose other instances (per
+// zone an agent and a cluster or single-node database, and a VMAuth unless
+// vmauth.enabled is false). They
 // are copied from github.com/VictoriaMetrics/operator/api v0.76.0 (Apache-2.0,
 // as this repository), as packages v1beta1 and v1 are: the closure of each
 // kind's spec type, with json tags. What the operator's types take from its
