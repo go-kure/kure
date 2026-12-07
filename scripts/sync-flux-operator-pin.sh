@@ -21,7 +21,9 @@
 #      tree untouched.
 #   3. Replace pkg/stack/fluxcd/flux_operator_install.yaml with it.
 #   4. Rewrite the FluxOperatorVersion constant in
-#      pkg/stack/fluxcd/flux_operator_install.go.
+#      pkg/stack/fluxcd/flux_operator_version.go. That file is marked generated
+#      and the line ends in "// doc-gate:trivial", so a bump does not ask for a
+#      hand-written doc change.
 #   5. Rewrite the "currently **vX.Y.Z**" mention in
 #      pkg/stack/fluxcd/docs/bootstrap-generation.md.
 #   6. When the bundle changed, regenerate the stored bootstrap outputs under
@@ -59,7 +61,7 @@ GO_MOD="$REPO_ROOT/go.mod"
 DEP="flux-operator"
 BUNDLE_DIR="$REPO_ROOT/pkg/stack/fluxcd"
 BUNDLE_FILE="$BUNDLE_DIR/flux_operator_install.yaml"
-CONST_FILE="$BUNDLE_DIR/flux_operator_install.go"
+CONST_FILE="$BUNDLE_DIR/flux_operator_version.go"
 README_FILE="$BUNDLE_DIR/docs/bootstrap-generation.md"
 GOLDEN_DIR="$BUNDLE_DIR/testdata/bootstrap-output"
 # The tests that write the files in GOLDEN_DIR (compareWithStored with -update).
