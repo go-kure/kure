@@ -855,7 +855,10 @@ EOF
 
         # printf, not echo: notes may carry backslashes (widen accepts them),
         # and echo expands escapes when the shell has xpg_echo set.
-        printf '| %s | %s | %s | %s |\n' "$dep" "$build_version" "$compat_cell" "$notes" >> "$DOCS_FILE"
+        # Every cell escapes '|': unescaped, Markdown reads it as a column break
+        # and drops the rest of the row.
+        printf '| %s | %s | %s | %s |\n' "${dep//|/\\|}" "${build_version//|/\\|}" \
+            "${compat_cell//|/\\|}" "${notes//|/\\|}" >> "$DOCS_FILE"
     done <<< "$deps"
 
     cat >> "$DOCS_FILE" << 'EOF'
@@ -1180,12 +1183,7 @@ widen_dependency() {
     # The note reaches yq through strenv, never through the expression text,
     # so quotes, backslashes and newlines need no guard here; generate_go_api
     # never emits notes, so no Go-string-literal constraint applies either.
-    # notes is rendered raw into a Markdown table cell by generate_docs
-    # (a '|' would open an extra column), which does need its own check.
-    if [[ "$note" == *'|'* ]]; then
-        error "widen: --note text cannot contain '|' -- it is rendered as a Markdown table cell in docs/compatibility.md and a pipe would break the table: $note"
-        return 1
-    fi
+    # A '|' needs none: generate_docs escapes it in the table cell.
 
     # validate_no_sha_in_notes (the check guard) rejects a bare commit SHA in
     # any notes: block -- mirror that here so widen refuses up front instead
