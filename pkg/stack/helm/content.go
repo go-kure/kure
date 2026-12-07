@@ -102,11 +102,11 @@ func WithContentSource(src ContentSource) RenderOption {
 // RenderChartFromArchive renders a chart archive, the bytes of its .tgz, as
 // RenderChart does a fetched one, and fetches nothing: kure makes no request.
 // Rendering validates the values against the chart's values.schema.json, as
-// every render does. Helm fetches no external $ref of that schema: one to an
-// http, https or file document, a relative path included, fails the render with
-// an error naming it. A reference within the schema ("#/...") is resolved.
-// WithDigest and WithDigestVersion are refused: an archive has no manifest
-// digest.
+// every render does. A $ref that would make Helm load an http, https or file
+// document, a relative path included, fails the render with an error naming it.
+// One within the schema ("#/..."), or to a JSON Schema meta-schema the
+// validator carries, is resolved. WithDigest and WithDigestVersion are refused:
+// an archive has no manifest digest.
 func RenderChartFromArchive(archive []byte, values map[string]any, opts ...RenderOption) ([]byte, error) {
 	var ro renderOptions
 	for _, opt := range opts {
