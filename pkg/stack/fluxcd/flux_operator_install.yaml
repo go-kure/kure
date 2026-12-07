@@ -2418,7 +2418,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.namespace
-        image: ghcr.io/controlplaneio-fluxcd/flux-operator:v0.64.0
+        image: ghcr.io/controlplaneio-fluxcd/flux-operator:v0.64.1
         imagePullPolicy: IfNotPresent
         livenessProbe:
           httpGet:
