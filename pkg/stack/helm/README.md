@@ -178,9 +178,9 @@ is fetched and still stored. Any failed check is a miss and the fetch runs. A UR
 `RenderChartFromArchive` renders the bytes of a chart's `.tgz` and fetches nothing; it refuses
 `WithDigest` and `WithDigestVersion`, as an archive has no manifest digest. This holds for a render
 served from a source too: a chart is fetched only by a miss. Every render validates the values
-against the chart's `values.schema.json`, and Helm resolves a remote `$ref` in that schema over the
-network, outside `Hosts`; a chart whose schema has no remote reference renders with the network
-closed.
+against the chart's `values.schema.json`, and Helm fetches no external `$ref` of that schema: one to
+an `http`, `https` or `file` document, a relative path included, fails the render with an error
+naming it. A reference within the schema (`#/...`) is resolved.
 
 <!-- doc-example:excerpt a source's two methods; the caller supplies the store -->
 ```go

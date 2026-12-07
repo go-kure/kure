@@ -459,18 +459,67 @@ func TestRenderChartFromArchive(t *testing.T) {
 	}
 }
 
+// Helm fetches no external $ref of a chart's values.schema.json: the render
+// fails with an error naming the document. A reference within the schema is
+// resolved and enforced. The hosts are under .invalid and nothing is served.
+func TestRenderChartFromArchive_ExternalSchemaRef(t *testing.T) {
+	chartWithSchema := func(t *testing.T, schema string) []byte {
+		t.Helper()
+		return buildFilesChartTar(t, map[string]string{
+			"refchart/Chart.yaml":         "apiVersion: v2\nname: refchart\nversion: 0.1.0\n",
+			"refchart/values.yaml":        "replicas: 1\n",
+			"refchart/values.schema.json": schema,
+			// Shipped beside the schema, and still not read.
+			"refchart/common.json": `{"type": "object"}`,
+			"refchart/templates/cm.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: cm\n" +
+				"data:\n  replicas: \"{{ .Values.replicas }}\"\n",
+		})
+	}
+	for name, tc := range map[string]struct{ ref, document string }{
+		"https":         {"https://schema.invalid/values.json", "https://schema.invalid/values.json"},
+		"http":          {"http://schema.invalid/values.json", "http://schema.invalid/values.json"},
+		"file":          {"file:///nonexistent/values.json", "file:///nonexistent/values.json"},
+		"relative path": {"common.json", "file:///common.json"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := RenderChartFromArchive(chartWithSchema(t, `{"$ref": "`+tc.ref+`"}`), nil)
+			want := "external schema $ref resolution is not supported: " + tc.document
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("err = %v, want it to contain %q", err, want)
+			}
+		})
+	}
+	t.Run("within the schema", func(t *testing.T) {
+		chartTar := chartWithSchema(t, `{"definitions": {"count": {"type": "integer", "maximum": 3}},`+
+			` "properties": {"replicas": {"$ref": "#/definitions/count"}}}`)
+		if _, err := RenderChartFromArchive(chartTar, nil); err != nil {
+			t.Fatalf("RenderChartFromArchive: %v", err)
+		}
+		_, err := RenderChartFromArchive(chartTar, map[string]any{"replicas": 9})
+		if err == nil || !strings.Contains(err.Error(), "/replicas") {
+			t.Fatalf("err = %v, want the referenced maximum to refuse replicas", err)
+		}
+	})
+}
+
 // buildReleaseChartTar builds a chart archive whose one template prints the
 // release name and namespace.
 func buildReleaseChartTar(t *testing.T) []byte {
 	t.Helper()
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	tw := tar.NewWriter(gz)
-	files := map[string]string{
+	return buildFilesChartTar(t, map[string]string{
 		"relchart/Chart.yaml": "apiVersion: v2\nname: relchart\nversion: 0.1.0\n",
 		"relchart/templates/cm.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ .Release.Name }}\n" +
 			"  namespace: {{ .Release.Namespace }}\n",
-	}
+	})
+}
+
+// buildFilesChartTar builds a chart archive of files, keyed by their path in
+// the archive.
+func buildFilesChartTar(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
 	for path, content := range files {
 		if err := tw.WriteHeader(&tar.Header{Name: path, Mode: 0o600, Size: int64(len(content))}); err != nil {
 			t.Fatalf("tar header: %v", err)
