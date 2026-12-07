@@ -462,8 +462,8 @@ func TestRenderChartFromArchive(t *testing.T) {
 // A $ref of a chart's values.schema.json that would make Helm load an http,
 // https or file document fails the render with an error naming it. A reference
 // within the schema is resolved and enforced, and one to a meta-schema the
-// validator carries resolves too. The hosts are under .invalid and nothing is
-// served.
+// validator carries resolves too. The refused http and https references use
+// hosts under .invalid, and nothing is served.
 func TestRenderChartFromArchive_ExternalSchemaRef(t *testing.T) {
 	chartWithSchema := func(t *testing.T, schema string) []byte {
 		t.Helper()
