@@ -113,6 +113,8 @@ infrastructure:
     supported_range: "0.23 - 0.64"
     notes: |
       Routine minors, assessed against the vendored CRDs rather than the Go types alone.
+      Assessments are written per minor: a patch bump re-vendors the bundle and adds no
+      note, so the build version can be a later patch than the last one named here.
       Three of the four bundled CRDs (fluxinstances, fluxreports, resourcesets) are
       byte-identical between v0.53.0 and v0.58.1, including FluxInstance
       spec.distribution.version, so nothing the bootstrap generator emits is newly
@@ -126,9 +128,8 @@ infrastructure:
       v0.53 CRD admitted, is rejected at apply time by the v0.58 CRD. That is an
       admission-breaking change for such callers, not unconditional compatibility. The Go
       api/v1 surface changes additively only, and fluxcd/pkg/apis acl 0.11.0, kustomize
-      1.21.0 and meta 1.32.0 carry no type changes at all. The vendored install bundle
-      (pkg/stack/fluxcd/flux_operator_install.yaml) and FluxOperatorVersion constant are
-      re-pinned to v0.58.1 in the same change and the install inventory is unchanged.
+      1.21.0 and meta 1.32.0 carry no type changes at all. The install inventory is
+      unchanged.
       v0.62 (from v0.58.1): the fluxreports CRD is identical; fluxinstances adds
       multitenantObjectIdentity and objectIdentityRBAC (two workload-identity fields become
       legacy); resourcesetinputproviders changes descriptions only. The bootstrap output
@@ -142,9 +143,9 @@ infrastructure:
       behaviour: with mTLS enabled, the flux-operator SPIFFE ID is authorized only when the
       operator has a SPIFFE Workload API source, and as an artifact client only when its
       embedded Web UI is enabled. The bootstrap output sets no spiffe field, so it is
-      unaffected. The install bundle and FluxOperatorVersion are re-pinned to v0.62.1.
-      v0.64 (from v0.62.1, over v0.63.0, v0.63.1 and v0.64.0): the fluxreports and resourcesets CRDs are identical, and the install inventory is unchanged at 13 objects. fluxinstances adds an optional spec.cluster.sourceWatcher.namespaceManager and one CEL rule that applies only when sourceWatcher is set, so no object built before can be rejected by it. resourcesetinputproviders adds an optional selectors[].namespaceSelector, mutually exclusive with namespace; the rule that enforces it also applies only when the new field is set. The Go api/v1 surface changes additively only: a pointer field on Cluster, a pointer field on ExternalArtifactSelector and two constants. fluxcd/pkg apis/kustomize 1.24.0 and apis/meta 1.40.0 change dependency versions and tests only, and the kustomize 1.46.0 and envsubst 1.10.0 source changes are refactoring. The operator's builder templates only gain an optional source-watcher RBAC block, so the sync template the bootstrap output models is unchanged and the stored outputs change in the bundle digest line only. The install bundle and FluxOperatorVersion are re-pinned to v0.64.0 in the same change.
-      v0.64.1 (from v0.64.0): no CRD, Go API or builder template change; the vendored install bundle changes only in the operator image tag. The install bundle and FluxOperatorVersion are re-pinned to v0.64.1.
+      unaffected.
+      v0.64 (from v0.62.1, over v0.63.0, v0.63.1 and v0.64.0): the fluxreports and resourcesets CRDs are identical, and the install inventory is unchanged at 13 objects. fluxinstances adds an optional spec.cluster.sourceWatcher.namespaceManager and one CEL rule that applies only when sourceWatcher is set, so no object built before can be rejected by it. resourcesetinputproviders adds an optional selectors[].namespaceSelector, mutually exclusive with namespace; the rule that enforces it also applies only when the new field is set. The Go api/v1 surface changes additively only: a pointer field on Cluster, a pointer field on ExternalArtifactSelector and two constants. fluxcd/pkg apis/kustomize 1.24.0 and apis/meta 1.40.0 change dependency versions and tests only, and the kustomize 1.46.0 and envsubst 1.10.0 source changes are refactoring. The operator's builder templates only gain an optional source-watcher RBAC block, so the sync template the bootstrap output models is unchanged and the stored outputs change in the bundle digest line only.
+      v0.64.1 (from v0.64.0): no CRD, Go API or builder template change; the vendored install bundle changes only in the operator image tag.
   source-watcher:
     go_module: "github.com/fluxcd/source-watcher/api/v2"
     supported_range: "2.0 - 2.3"

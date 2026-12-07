@@ -22,9 +22,9 @@ if [[ "$(cat "$FIXTURE/pkg/stack/fluxcd/flux_operator_install.yaml")" != "${PIN_
     echo "FAIL: vendored bundle was not replaced with the downloaded one" >&2
     exit 1
 fi
-if ! grep -qxF 'const FluxOperatorVersion = "v0.2.0"' "$FIXTURE/pkg/stack/fluxcd/flux_operator_install.go"; then
-    echo "FAIL: FluxOperatorVersion constant not rewritten:" >&2
-    cat "$FIXTURE/pkg/stack/fluxcd/flux_operator_install.go" >&2
+if ! grep -qxF 'const FluxOperatorVersion = "v0.2.0" // doc-gate:trivial' "$FIXTURE/pkg/stack/fluxcd/flux_operator_version.go"; then
+    echo "FAIL: FluxOperatorVersion constant not rewritten with its marker kept:" >&2
+    cat "$FIXTURE/pkg/stack/fluxcd/flux_operator_version.go" >&2
     exit 1
 fi
 # The backticks are literal markdown in the bootstrap page, not a command substitution.

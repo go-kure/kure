@@ -82,7 +82,7 @@
           ".github/workflows/*.yaml",
           "docs/github-workflows.md",
           "pkg/stack/fluxcd/flux_operator_install.yaml",
-          "pkg/stack/fluxcd/flux_operator_install.go",
+          "pkg/stack/fluxcd/flux_operator_version.go",
           "internal/gotk/manifests.tar.gz",
           "internal/gotk/gotk.go",
           "pkg/stack/fluxcd/docs/bootstrap-generation.md",

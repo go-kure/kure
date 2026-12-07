@@ -420,15 +420,15 @@ pseudo-version has no release asset). It is idempotent, and exits before any net
 when the constant and bootstrap page already name the `go.mod` version, because Renovate runs it
 after *every* `gomod`/`mise` bump and most have nothing to do with flux-operator. That
 also means it does not overwrite a hand-edited bundle that is already at the right
-version; to force a refresh, follow the manual procedure in the `FluxOperatorVersion`
-doc comment.
+version; to force a refresh, follow the manual procedure in the
+`FluxOperatorInstallObjects` doc comment.
 
 A new bundle also changes the stored bootstrap outputs in
 `pkg/stack/fluxcd/testdata/bootstrap-output/`: each `flux-operator-*.txt` file starts with
 `=== install bundle: N objects, sha256 … ===`, a digest of the bundle. So when the bundle
 changed, the script regenerates those files with the tests' `-update` flag and keeps the
 result only when that line, with the same object count, is all that changed — a patch bump
-then arrives green with no hand edits (go-kure/kure#1150). Any wider change means the
+then needs no hand regeneration (go-kure/kure#1150). Any wider change means the
 rendered bootstrap changed and needs a person to read it: the script puts every stored
 output back as it was, prints the diff and exits non-zero, so the bot's PR stays red on
 `test`. Review the change, then regenerate by hand with `GOWORK=off go test ./pkg/stack/fluxcd/ -update`.
@@ -452,6 +452,15 @@ Run it by hand after bumping the module yourself:
 ```bash
 ./scripts/sync-flux-operator-pin.sh
 ```
+
+**No hand-written text follows a patch bump.** The constant lives in
+`flux_operator_version.go`, which is marked as generated, and its line ends in
+`// doc-gate:trivial`, so the doc gate does not ask for a doc change when only the value
+moves. The same exemption covers a hand edit of that line; the package test that compares
+the constant with `go.mod` is what holds it. So that no page goes stale, state the current
+flux-operator patch version nowhere else: name `FluxOperatorVersion`, or the minor a fact
+was read from. The `versions.yaml` notes assess minors, and a patch bump adds none
+([Patch Updates](#patch-updates-low-risk)).
 
 **What this does not automate:** the `supported_range` widen. It records a compatibility
 assessment ([Widening a supported_range](#widening-a-supported_range)), so a flux-operator

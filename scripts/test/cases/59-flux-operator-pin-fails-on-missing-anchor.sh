@@ -20,10 +20,10 @@ assert_pin_tree_unchanged "missing bootstrap page anchor still modified the tree
 # Constant declared twice: ambiguous, so refuse rather than rewrite both.
 new_pin_fixture v0.2.0
 printf 'package fluxcd\n\nconst FluxOperatorVersion = "v0.1.0"\nconst FluxOperatorVersion = "v0.1.0"\n' \
-    > "$FIXTURE/pkg/stack/fluxcd/flux_operator_install.go"
+    > "$FIXTURE/pkg/stack/fluxcd/flux_operator_version.go"
 pin_snapshot
 run_pin
 assert_rc 1
 assert_err_contains 'expected exactly one line matching'
-assert_err_contains 'flux_operator_install.go'
+assert_err_contains 'flux_operator_version.go'
 assert_pin_tree_unchanged "ambiguous constant still modified the tree"

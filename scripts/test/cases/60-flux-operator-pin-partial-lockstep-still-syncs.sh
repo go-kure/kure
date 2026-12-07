@@ -9,7 +9,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 
 new_pin_fixture v0.2.0
 printf 'package fluxcd\n\nconst FluxOperatorVersion = "v0.2.0"\n' \
-    > "$FIXTURE/pkg/stack/fluxcd/flux_operator_install.go"
+    > "$FIXTURE/pkg/stack/fluxcd/flux_operator_version.go"
 run_pin
 assert_rc 0
 assert_out_not_contains 'constant and bootstrap page already'
