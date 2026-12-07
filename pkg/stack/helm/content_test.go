@@ -459,9 +459,11 @@ func TestRenderChartFromArchive(t *testing.T) {
 	}
 }
 
-// Helm fetches no external $ref of a chart's values.schema.json: the render
-// fails with an error naming the document. A reference within the schema is
-// resolved and enforced. The hosts are under .invalid and nothing is served.
+// A $ref of a chart's values.schema.json that would make Helm load an http,
+// https or file document fails the render with an error naming it. A reference
+// within the schema is resolved and enforced, and one to a meta-schema the
+// validator carries resolves too. The hosts are under .invalid and nothing is
+// served.
 func TestRenderChartFromArchive_ExternalSchemaRef(t *testing.T) {
 	chartWithSchema := func(t *testing.T, schema string) []byte {
 		t.Helper()
@@ -489,6 +491,12 @@ func TestRenderChartFromArchive_ExternalSchemaRef(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a bundled meta-schema", func(t *testing.T) {
+		chartTar := chartWithSchema(t, `{"$ref": "http://json-schema.org/draft-07/schema#"}`)
+		if _, err := RenderChartFromArchive(chartTar, nil); err != nil {
+			t.Fatalf("RenderChartFromArchive: %v", err)
+		}
+	})
 	t.Run("within the schema", func(t *testing.T) {
 		chartTar := chartWithSchema(t, `{"definitions": {"count": {"type": "integer", "maximum": 3}},`+
 			` "properties": {"replicas": {"$ref": "#/definitions/count"}}}`)
