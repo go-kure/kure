@@ -16,6 +16,173 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.3] - 2026-12-08
+
+### Added
+
+- Serve a chart from a caller's content source, and render from archive bytes
+- Let a caller stop generation with a context
+- Add the mariadb-operator kinds (pkg/kubernetes/mariadb)
+- Copy the VictoriaMetrics operator types from launcher
+- Adapt the VictoriaMetrics types to kure
+- Add pkg/kubernetes/victoriametrics constructors
+- Copy the VMAlertmanager, VMAlertmanagerConfig, VMAuth and VMCluster types
+- Add constructors, goldens and docs for four VictoriaMetrics kinds
+- Add the VictoriaLogs and VictoriaTraces kinds
+- Add BootstrapConfig.Variant for the FluxInstance distribution
+- Add the VMAnomaly and VMEstimator kinds
+- Add the VMDistributed and VLDistributed kinds
+
+### Build
+
+- Update module helm.sh/helm/v4 to v4.3.2
+- Update dependency hugo to v0.170.0
+- Update module github.com/cloudnative-pg/cloudnative-pg to v1.30.2
+- Update dependency hugo to v0.170.1
+- Update module golang.org/x/vuln to v1.10.0
+- Update module github.com/cilium/cilium to v1.20.5
+- Update fluxcd (patch) and re-vendor the flux2 install bundle
+- Update kubernetes to v0.37.3
+- Update fluxcd
+- Update dependency hugo to v0.171.0
+- Move the relearn docs theme to 9.5.2
+- Update module oras.land/oras-go/v2 to v2.6.4
+- Update k8s.io/utils digest to 229abab
+- Update dependency hugo to v0.171.1
+- Update module helm.sh/helm/v4 to v4.3.3
+- Update module github.com/controlplaneio-fluxcd/flux-operator to v0.64.1
+- Update dependency hugo to v0.171.2
+- Update module github.com/google/gnostic-models to v0.7.2
+
+### CI
+
+- Skip the Go jobs in the merge queue for a group that changes no Go path
+- Run docs-build when mise.toml changes
+- Run CI's coverage check in mise run verify
+- Refuse a narrowed package list and pin more verdicts
+- Let check-coverage run the suite itself
+- Make the coverage case replace a partial profile
+
+### Changed
+
+- Choose file error suggestions by the kind of the cause, not its text
+- Match the Windows full-disk codes in the file error suggestion
+
+### Dependencies
+
+- Re-vendor the flux2 toolkit bundle on a flux2 bump
+
+### Documentation
+
+- Add a root ARCHITECTURE.md map and a contributor entry page
+- Name the assertion that fails a test in the architecture rules
+- Qualify the layout collision and kustomization rules in ARCHITECTURE.md
+- Widen flux-operator supported_range to 0.64 and re-pin its citations
+- Describe the optional API flux-operator v0.64.0 adds
+- Say what still renders from a library chart
+- Drop the claim about a library chart's output
+- Qualify the four sentences that promised an error matching the context
+- Introduce the MariaDB builders in the library-usage guide
+- Name the versionless kinds-table rows in two more pages
+- Qualify every pinned-provenance claim for kure-held types
+- Fix four follow-ups from the VictoriaMetrics reviews
+- Cover the new VictoriaMetrics kinds in the library usage guide
+- State the image prefix override and what the decoder takes
+- State what a VMAnomaly ui preset replaces
+- Lead the VMAnomaly override with the preset
+- Cite the runs the lint limit rests on in the workflows page
+- Say Helm 4.3.3 refuses an external schema $ref
+- Except the bundled meta-schemas from the $ref refusal
+- Cite flux-operator v0.64.1
+- Name the v0.64.1 operator bundle
+- Record the flux-operator v0.64.1 re-pin
+
+### Fixed
+
+- Fail the build gate when the changes job does not succeed
+- Keep the GoReleaser changelog step so the release body carries the notes
+- Skip the build gate in a run that concurrency cancelled
+- Give the test job 60 minutes so a cold build cache cannot cancel it (go-kure/kure#1377)
+- Cap the lint step's Go heap with GOMEMLIMIT
+- Process chart dependencies before rendering, as helm template does
+- Keep the version boxes non-collapsible on the new theme
+- Name the version boxes for screen readers
+- Report a context that went done during a step that cannot stop
+- Report a context that went done in the last step of a generation
+- Keep an independent pull failure and say what a stop guarantees
+- Return the context's error at four step boundaries
+- Give the 15-minute cache-restoring jobs 25 minutes (go-kure/kure#1377)
+- Give Coverage Check 10 minutes so a slow Set up Go does not cancel it
+- Drop the stale 5-minute figure from the Codecov step comment
+- Tidy go.sum and document the single-minor mariadb-operator range
+- Encode an empty BytesString as null; treat []byte as a leaf in the CRD test
+- Copy VictoriaMetrics objects structurally, not through JSON
+- Fail on a json tag the CRD test cannot read; name real JSON paths in the docs
+- Do not resolve v1.X against a pkg directory named v1
+- Match the distributed objects' metadata tag; VMAuth is optional
+- Let a flux-operator patch bump pass without hand edits
+- Escape pipes in compatibility table cells
+
+### Maintenance
+
+- Update go-kure/.github digest to f2c0203
+- Update go-kure/.github digest to 91b9c88
+- Update go-kure/.github digest to 92d4539
+- Update go-kure/.github digest to a5149d8
+- Update go-kure/.github digest to 2161f99
+- Update go-kure/.github digest to 551cd4a
+- Update go-kure/.github digest to 29c0290
+- Update go-kure/.github digest to 24aa1a1
+- Update go-kure/.github digest to 6d8278a
+- Update go-kure/.github digest to c7329c4
+- Update go-kure/.github digest to f39deb2
+- Update go-kure/.github digest to cee686d
+- Update go-kure/.github digest to a2425b3
+- Update go-kure/.github digest to 4d9f074
+- Update go-kure/.github digest to 678261f
+- Update github-actions-trusted
+- Update go-kure/.github digest to ff54a37
+- Update go-kure/.github digest to 277d06c
+- Update go-kure/.github digest to 18e08ba
+- Update go-kure/.github digest to 64763fb
+- Update go-kure/.github digest to b974165
+- Update go-kure/.github digest to 0abdc70
+- Update go-kure/.github digest to 0110cb7
+- Update go-kure/.github digest to f611828
+- Update go-kure/.github digest to 408f2f1
+- Update go-kure/.github digest to 4b5a414
+- Update go-kure/.github digest to c1bea66
+- Update go-kure/.github digest to d015497
+- Update go-kure/.github digest to a944a50
+- Update go-kure/.github digest to 26248db
+- Update go-kure/.github digest to 331d379
+- Update go-kure/.github digest to 5c6a42f
+- Update go-kure/.github digest to 2217c4d
+- Update go-kure/.github digest to 4492420
+- Update go-kure/.github digest to 2ca454e
+- Update go-kure/.github digest to 5ead3da
+- Update go-kure/.github digest to 584b84d
+- Update go-kure/.github digest to cb06cd4
+- Mark vendored CRD YAML linguist-generated
+- Update go-kure/.github digest to 8058cef
+- Raise the lint job limit to 40 minutes
+- Update go-kure/.github digest to e20351a
+- Update go-kure/.github digest to b384240
+
+### Testing
+
+- Allow the one response the transport test leaves unclosed
+- Count the new archive check in the stop-after-rendering test
+- Count the VictoriaMetrics kinds and their versionless module
+- Cover the copied VictoriaMetrics behaviour; fix the versionless-row docs
+- Read a byte array as an array in the CRD fidelity test
+- Read the tag json:"-," as a field in the CRD fidelity test
+- Mark the deliberate dash tags for staticcheck
+- Move the type-copy checks to internal/typecopytest
+- Compare number, integer and interface kinds strictly
+- Test the type-copy checks in their own package
+- Name which references use .invalid hosts
+
 ## [0.2.0-rc.2] - 2026-11-12
 
 ### Build
