@@ -71,6 +71,7 @@ var packageRoutes = []struct{ prefix, pkg string }{
 	{"github.com/prometheus-operator/", "prometheus"},
 	{"github.com/backube/volsync/", "volsync"},
 	{"github.com/mariadb-operator/", "mariadb"},
+	{"github.com/rajsinghtech/garage-operator/", "garage"},
 	// kure's own copy of the operator's types: see the package README.
 	{"github.com/go-kure/kure/pkg/kubernetes/victoriametrics/", "victoriametrics"},
 }

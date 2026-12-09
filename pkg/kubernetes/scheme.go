@@ -22,6 +22,7 @@ import (
 	sourceWatcherv1beta1 "github.com/fluxcd/source-watcher/api/v2/v1beta1"
 	mariadbv1alpha1 "github.com/mariadb-operator/mariadb-operator/v26/api/v1alpha1"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
+	garagev1beta1 "github.com/rajsinghtech/garage-operator/api/v1beta1"
 	metallbv1beta1 "go.universe.tf/metallb/api/v1beta1"
 	metallbv1beta2 "go.universe.tf/metallb/api/v1beta2"
 	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
@@ -64,9 +65,10 @@ type addSchemeFunc func(*runtime.Scheme) error
 // helm, notification, image and the Flux operator), cert-manager, External
 // Secrets, Gateway API, MetalLB, the Prometheus Operator, VolSync,
 // CloudNativePG, plugin-barman-cloud, Cilium, the MariaDB operator (all of
-// k8s.mariadb.com/v1alpha1 but MaxScale) and the VictoriaMetrics operator
-// (kure's own copy of its types, pkg/kubernetes/victoriametrics/api/v1beta1,
-// api/v1 and api/v1alpha1).
+// k8s.mariadb.com/v1alpha1 but MaxScale), the Garage operator (GarageBucket and
+// GarageKey of garage.rajsingh.info/v1beta1 only) and the VictoriaMetrics
+// operator (kure's own copy of its types,
+// pkg/kubernetes/victoriametrics/api/v1beta1, api/v1 and api/v1alpha1).
 // The registration is performed only once. The first non-nil error returned by
 // any AddToScheme call is cached and returned on subsequent invocations.
 func RegisterSchemes() error {
@@ -94,6 +96,20 @@ func addMariaDBToScheme(s *runtime.Scheme) error {
 		&mariadbv1alpha1.Restore{}, &mariadbv1alpha1.RestoreList{},
 		&mariadbv1alpha1.SqlJob{}, &mariadbv1alpha1.SqlJobList{},
 		&mariadbv1alpha1.User{}, &mariadbv1alpha1.UserList{},
+	)
+	metav1.AddToGroupVersion(s, gv)
+	return nil
+}
+
+// addGarageToScheme registers GarageBucket and GarageKey of
+// garage.rajsingh.info/v1beta1 with their list types. The upstream AddToScheme
+// also registers the operator's cluster, node, admin token, replication and
+// reference grant kinds, which kure does not cover, so this lists the types.
+func addGarageToScheme(s *runtime.Scheme) error {
+	gv := garagev1beta1.GroupVersion
+	s.AddKnownTypes(gv,
+		&garagev1beta1.GarageBucket{}, &garagev1beta1.GarageBucketList{},
+		&garagev1beta1.GarageKey{}, &garagev1beta1.GarageKeyList{},
 	)
 	metav1.AddToGroupVersion(s, gv)
 	return nil
@@ -147,6 +163,7 @@ func registerAllSchemes() error {
 		addBarmanToScheme,
 		ciliumv2.AddToScheme,
 		addMariaDBToScheme,
+		addGarageToScheme,
 		vmv1beta1.AddToScheme,
 		vmv1.AddToScheme,
 		vmv1alpha1.AddToScheme,

@@ -22,7 +22,7 @@ Kubernetes objects. It has no command line of its own.
 | `pkg/stack/helm` | Renders a Helm chart to YAML without a cluster, for callers that build their own GitOps objects. No kure package imports it today. | | [README](pkg/stack/helm/README.md) |
 | `pkg/stack/stacktest` | Checks from a config author's own tests that `Generate` returns objects that nothing else shares. | | [README](pkg/stack/stacktest/README.md) |
 | `pkg/kubernetes` | The scheme, the generic `Create[T]`, the per-kind constructors (generated), and the admitted `Set*`/`Add*` helpers. | Default, validate or hide a field: a constructor sets identity only. | [README](pkg/kubernetes/README.md) |
-| `pkg/kubernetes/{certmanager,cilium,cnpg,externalsecrets,fluxcd,mariadb,metallb,prometheus,volsync}` | The same for the nine CRD families kure builds. | The same. | [docs-map](site/docs-map.yaml) |
+| `pkg/kubernetes/{certmanager,cilium,cnpg,externalsecrets,fluxcd,garage,mariadb,metallb,prometheus,victoriametrics,volsync}` | The same for the eleven CRD families kure builds. | The same. | [docs-map](site/docs-map.yaml) |
 | `pkg/io` | Reads and writes YAML for Kubernetes objects. | | [README](pkg/io/README.md) |
 | `pkg/manifest` | Recognises CRDs and tells whether an object is namespaced. | | [README](pkg/manifest/README.md) |
 | `pkg/gvk` | A registry of group, version and kind, with typed wrappers. No other kure package imports it. | | [README](pkg/gvk/README.md) |
@@ -81,7 +81,7 @@ version data).
 | Generated files match their generator. | CI job `validate`: `gen-builders.sh check` and `sync-versions.sh check`. |
 | `pkg/stack` never imports `pkg/stack/layout`. | The Go compiler (an import cycle). |
 | The layout refuses two layouts that collide on a directory or a file before it writes anything. | `checkLayoutTree` in `pkg/stack/layout/treecheck.go`, called from `WriteToDisk` in `manifest.go`. |
-| Emitted objects are valid against the CRDs of the pinned API modules. This holds for the Flux, Cilium, cert-manager, CloudNativePG, MariaDB operator, MetalLB and VolSync families. The built-in Kubernetes types, External Secrets and Prometheus Operator have no definitions to read: only their metadata is checked. | Tests that use `internal/kuretest`. |
+| Emitted objects are valid against the CRDs of the pinned API modules. This holds for the Flux, Cilium, cert-manager, CloudNativePG, Garage operator, MariaDB operator, MetalLB, VictoriaMetrics and VolSync families. The built-in Kubernetes types, External Secrets and Prometheus Operator have no definitions to read: only their metadata is checked. | Tests that use `internal/kuretest`. |
 | An `ApplicationConfig` returns objects nothing else shares. | `stacktest.AssertGeneration`, which fails the test, but only in the tests of whoever calls it. (`CheckGeneration` returns a report and a nil error even when objects are shared.) |
 | Every public package has an entry in `site/docs-map.yaml`. | CI job `docs-build` (`check-doc-sync`). |
 | A non-test source change to a mapped package touches that package's README or a mapped guide. | CI job `doc-gate`. Test files and a generated change that only moves a module version are exempt, the maintainer `docs-skip` label bypasses it, and the `internal/` packages at the module root are not mapped. The wider rule, code and documentation in one pull request, is review policy. |

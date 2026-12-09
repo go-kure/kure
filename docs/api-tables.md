@@ -9,7 +9,7 @@ whose Go type kure holds itself names the `github.com/go-kure/kure` module with
 no version; its package README names the upstream release the type was copied
 from.
 
-## Kinds (172)
+## Kinds (174)
 
 `Scope from` is what stated the scope: the kind's own `+kubebuilder:resource`
 marker, the `CustomResourceDefinition` its module ships, or the built-in table
@@ -85,6 +85,8 @@ for the kinds whose scope the API server defines.
 | `fluxcd.controlplane.io/v1` | `FluxReport` | Namespaced | `marker` | `FluxReport` | `github.com/controlplaneio-fluxcd/flux-operator@v0.64.1` |
 | `fluxcd.controlplane.io/v1` | `ResourceSet` | Namespaced | `marker` | `ResourceSet` | `github.com/controlplaneio-fluxcd/flux-operator@v0.64.1` |
 | `fluxcd.controlplane.io/v1` | `ResourceSetInputProvider` | Namespaced | `marker` | `ResourceSetInputProvider` | `github.com/controlplaneio-fluxcd/flux-operator@v0.64.1` |
+| `garage.rajsingh.info/v1beta1` | `GarageBucket` | Namespaced | `marker` | `GarageBucket` | `github.com/rajsinghtech/garage-operator@v0.9.5` |
+| `garage.rajsingh.info/v1beta1` | `GarageKey` | Namespaced | `marker` | `GarageKey` | `github.com/rajsinghtech/garage-operator@v0.9.5` |
 | `gateway.networking.k8s.io/v1` | `BackendTLSPolicy` | Namespaced | `marker` | `BackendTLSPolicy` | `sigs.k8s.io/gateway-api@v1.7.0` |
 | `gateway.networking.k8s.io/v1` | `GRPCRoute` | Namespaced | `marker` | `GRPCRoute` | `sigs.k8s.io/gateway-api@v1.7.0` |
 | `gateway.networking.k8s.io/v1` | `Gateway` | Namespaced | `marker` | `Gateway` | `sigs.k8s.io/gateway-api@v1.7.0` |

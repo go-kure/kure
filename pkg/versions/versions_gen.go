@@ -115,6 +115,15 @@ var infrastructure = []Dependency{
 		FloorModule:    "",
 	},
 	{
+		Name:           "garage-operator",
+		GoModule:       "github.com/rajsinghtech/garage-operator",
+		SupportedRange: "0.9",
+		Min:            "0.9",
+		Max:            "0.9",
+		VersionBasis:   "semver",
+		FloorModule:    "",
+	},
+	{
 		Name:           "controller-runtime",
 		GoModule:       "sigs.k8s.io/controller-runtime",
 		SupportedRange: "0.22 - 0.25",

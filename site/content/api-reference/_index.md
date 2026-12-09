@@ -36,6 +36,7 @@ For full Go API documentation, see [pkg.go.dev/github.com/go-kure/kure](https://
 | [VolSync Builders](/api-reference/volsync-builders/) | VolSync backup/restore CRD constructors | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/volsync) |
 | [MariaDB Builders](/api-reference/mariadb-builders/) | MariaDB operator CRD constructors (MariaDB, backups, restores, SQL objects) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/mariadb) |
 | [VictoriaMetrics Builders](/api-reference/victoriametrics-builders/) | VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster, VMAnomaly, VMEstimator, VMDistributed, VLDistributed) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/victoriametrics) |
+| [Garage Builders](/api-reference/garage-builders/) | Garage operator CRD constructors (GarageBucket, GarageKey) | [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure/pkg/kubernetes/garage) |
 
 ## Utilities
 

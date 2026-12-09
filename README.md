@@ -34,8 +34,9 @@ upstream type. The rules, and what they mean for a caller, are the
 - Generic `Create[T]` plus a generated constructor for every registered kind — the count comes
   from the pinned upstream modules and the types kure holds itself, so the
   [kinds table](docs/api-tables.md) states it and this page does not
-- CRD builders for cert-manager, Cilium, CloudNativePG, External Secrets, the MariaDB operator,
-  MetalLB, Prometheus Operator, VictoriaMetrics and VolSync
+- CRD builders for cert-manager, Cilium, CloudNativePG, External Secrets, the Garage operator
+  (buckets and keys), the MariaDB operator, MetalLB, Prometheus Operator, VictoriaMetrics and
+  VolSync
 - Generated kinds, scope and field-maturity tables derived from the upstream modules this build
   pins and the types kure holds itself, so "what does kure support" is answered from that source
   rather than from prose

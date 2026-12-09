@@ -15,12 +15,12 @@ import (
 // used to answer for.
 //
 // A kind registered at two versions counts twice: the metallb.io BGPPeer is 2
-// of the 172 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
+// of the 174 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
 // Alert and Provider (v1 and v1beta3).
 const (
-	wantKinds      = 172
+	wantKinds      = 174
 	wantCluster    = 42
-	wantNamespaced = 130
+	wantNamespaced = 132
 )
 
 func TestBaselineCounts(t *testing.T) {

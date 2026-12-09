@@ -84,6 +84,8 @@ func TestRegistered_KnownKindsAndScopes(t *testing.T) {
 		{"kustomize.toolkit.fluxcd.io/Kustomization", "fluxcd", true},
 		{"k8s.mariadb.com/MariaDB", "mariadb", true},
 		{"k8s.mariadb.com/ExternalMariaDB", "mariadb", true},
+		{"garage.rajsingh.info/GarageBucket", "garage", true},
+		{"garage.rajsingh.info/GarageKey", "garage", true},
 		{"fluxcd.controlplane.io/FluxInstance", "fluxcd", true},
 		{"metallb.io/IPAddressPool", "metallb", true},
 		{"monitoring.coreos.com/ServiceMonitor", "prometheus", true},
