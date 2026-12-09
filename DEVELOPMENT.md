@@ -253,9 +253,12 @@ Dependency updates come from Renovate (`renovate.json`, extending the shared
 `go-kure/.github` preset). The **Dependency Dashboard issue** is the control
 surface:
 
-- **Gated updates** (every major, all Go-toolchain updates, Flux minors) sit
-  under *Pending Approval* — tick the checkbox to let Renovate open the PR.
-  Nothing gated is ever proposed on its own.
+- **Gated updates** (every major, every Go-module minor, all Go-toolchain
+  updates, minors of core pins such as `flux2`, and every Kustomize and
+  Kubernetes (`k8s.io/**`) update) sit under *Pending Approval* — tick the
+  checkbox to let Renovate open the PR. Nothing gated is proposed on its own,
+  except a security fix: it opens without a tick and merges itself once the
+  required checks pass.
 - **Deferring an update**: leave its dashboard checkbox unticked; there is
   nothing to close. To reopen a closed/ignored update, tick its checkbox on
   the dashboard.
