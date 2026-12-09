@@ -16,6 +16,19 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.4] - 2026-12-09
+
+### Build
+
+- Update dependency hugo to v0.172.0
+- Update kubernetes to v0.37.4
+- Update k8s.io/utils digest to 0fdc4ec
+- Update module github.com/google/gnostic-models to v0.7.3
+
+### Maintenance
+
+- Update go-kure/.github digest to 10631ef
+
 ## [0.2.0-rc.3] - 2026-12-08
 
 ### Added
