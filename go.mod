@@ -75,7 +75,7 @@ require (
 	github.com/fluxcd/pkg/tar v1.4.0
 	github.com/fluxcd/source-controller/api v1.10.2
 	github.com/fluxcd/source-watcher/api/v2 v2.3.1
-	github.com/google/gnostic-models v0.7.2
+	github.com/google/gnostic-models v0.7.3
 	github.com/mariadb-operator/mariadb-operator/v26 v26.10.2
 	github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring v0.95.2
 	go.universe.tf/metallb v0.16.2
