@@ -530,6 +530,15 @@ All `k8s.io/` packages must stay at the same patch release. Kure uses `replace` 
 
 `k8s.io/kube-aggregator` is one of them. Kure requires it for the `APIService` type alone and imports only its API package (`pkg/apis/apiregistration/v1`), so the aggregator's server dependencies stay out of `go.mod`. It is pinned in the same `replace` block and moves with the other `k8s.io/` packages in the `kubernetes` update group.
 
+A Kubernetes update waits for a decision. `renovate.json` dashboard-gates every `k8s.io/**`
+update, patches and `k8s.io/utils` digests included: Renovate lists it under *Pending Approval*
+on the Dependency Dashboard and opens a pull request only once its box is ticked. That pull
+request carries the `needs-human` label and a person merges it. A security update is not held:
+Renovate's repository-wide `vulnerabilityAlerts` settings override the rule, so a `[SECURITY]`
+pull request opens without a tick and merges itself once the required checks pass. When a
+Kubernetes security fix merges itself, the maintainer reports it to the repository owner, who
+decides whether to start the matching update in the projects that consume kure.
+
 `k8s.io/kube-openapi` is the exception: it is untagged, so it is not part of the lockstep patch
 release. Newer kube-openapi commits build on `sigs.k8s.io/structured-merge-diff/v7`, while
 apimachinery v0.37 still uses v6. If the module graph selects one of those commits, a module that
@@ -565,9 +574,9 @@ line and the external-secrets release in the same change.
 
 The rule does not stop a security update: the shared preset enables `vulnerabilityAlerts`, and
 Renovate forces `enabled` back on for an alert, so a `[SECURITY]` PR for kube-openapi still opens.
-Treat it as a prompt to assess the advisory and to decide whether the held commit should move,
-not as a change to merge as it stands. `check-consumer` fails on such a PR when the commit needs
-v7.
+The same settings automerge it once the required checks pass. `check-consumer` fails on such a PR
+when the commit needs v7, which keeps it out; assess the advisory then and decide whether the held
+commit should move. A PR that passes lands with nobody assessing it first.
 
 **When can replace directives be removed?** Only when ALL direct and transitive dependencies converge on the same `k8s.io/` minor version. Check with:
 
@@ -611,11 +620,11 @@ dashboard-gates every `sigs.k8s.io/kustomize/*` update, patches included: approv
 part of a coordinated Flux upgrade. The rule matches by package name, so it gates a proposal for
 a `replace` target as well as one for a `require` line. The rule puts kustomize in its own `kustomize` group, because
 Renovate gates a whole branch when any one member needs approval and the shared `sigs.k8s.io`
-group would otherwise hold its other updates. A security update bypasses the dashboard gate,
-since Renovate's repository-wide `vulnerabilityAlerts` settings override it, so the rule also
-turns automerge off: such a PR opens, but lands only when someone merges it in step with Flux.
-It carries the `needs-human` lane label, which the rule sets to replace the shared preset's
-`unattended` label for gomod patches.
+group would otherwise hold its other updates. The rule also turns automerge off, so an approved
+update waits for a person, and sets the `needs-human` lane label to replace the shared preset's
+`unattended` label for gomod patches. A security update is not held: Renovate's repository-wide
+`vulnerabilityAlerts` settings override both the gate and `automerge: false`, so such a PR opens
+without a tick and merges itself once the required checks pass, possibly out of step with Flux.
 
 ### Vendored `go-kure/.github` Files
 
