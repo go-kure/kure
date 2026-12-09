@@ -13,6 +13,7 @@ import (
 	"github.com/go-kure/kure/pkg/kubernetes/cnpg"
 	"github.com/go-kure/kure/pkg/kubernetes/externalsecrets"
 	"github.com/go-kure/kure/pkg/kubernetes/fluxcd"
+	"github.com/go-kure/kure/pkg/kubernetes/garage"
 	"github.com/go-kure/kure/pkg/kubernetes/mariadb"
 	"github.com/go-kure/kure/pkg/kubernetes/metallb"
 	"github.com/go-kure/kure/pkg/kubernetes/prometheus"
@@ -174,6 +175,8 @@ var generatedKinds = []generatedKind{
 	{GVK: schema.GroupVersionKind{Group: "fluxcd.controlplane.io", Version: "v1", Kind: "ResourceSetInputProvider"}, Namespaced: true, Create: func(name, namespace string) client.Object {
 		return fluxcd.CreateResourceSetInputProvider(name, namespace)
 	}},
+	{GVK: schema.GroupVersionKind{Group: "garage.rajsingh.info", Version: "v1beta1", Kind: "GarageBucket"}, Namespaced: true, Create: func(name, namespace string) client.Object { return garage.CreateGarageBucket(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "garage.rajsingh.info", Version: "v1beta1", Kind: "GarageKey"}, Namespaced: true, Create: func(name, namespace string) client.Object { return garage.CreateGarageKey(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Backup"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateBackup(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Connection"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateConnection(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "k8s.mariadb.com", Version: "v1alpha1", Kind: "Database"}, Namespaced: true, Create: func(name, namespace string) client.Object { return mariadb.CreateDatabase(name, namespace) }},

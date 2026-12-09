@@ -1,0 +1,18 @@
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: app-data
+  namespace: storage
+spec:
+  clusterRef:
+    name: garage
+  deletionPolicy: Retain
+  keyPermissions:
+    - keyRef:
+        name: app-key
+      owner: false
+      read: true
+      write: true
+  quotas:
+    maxObjects: 100000
+    maxSize: 10Gi

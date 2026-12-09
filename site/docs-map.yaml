@@ -92,6 +92,10 @@ packages:
     readme: pkg/kubernetes/victoriametrics/README.md
     guides: [guides/library-usage]
     mount: {target: api-reference/victoriametrics-builders.md, title: VictoriaMetrics Builders, weight: 109, group: Resource Operations, desc: "VictoriaMetrics operator constructors (VMSingle, VMAgent, VMAlert, VMAlertmanager, VMAlertmanagerConfig, VMAuth, VMCluster, VLSingle, VLAgent, VLCluster, VTSingle, VTAgent, VTCluster, VMAnomaly, VMEstimator, VMDistributed, VLDistributed)"}
+  - path: pkg/kubernetes/garage
+    readme: pkg/kubernetes/garage/README.md
+    guides: [guides/library-usage]
+    mount: {target: api-reference/garage-builders.md, title: Garage Builders, weight: 110, group: Resource Operations, desc: "Garage operator CRD constructors (GarageBucket, GarageKey)"}
 
   # ─── Utilities ───
   - path: pkg/errors

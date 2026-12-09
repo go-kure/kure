@@ -485,6 +485,7 @@ the map and run `bash site/scripts/gen-docs-tables.sh`.
 | `pkg/kubernetes/volsync/` | `api-reference/volsync-builders` | `guides/library-usage` |
 | `pkg/kubernetes/mariadb/` | `api-reference/mariadb-builders` | `guides/library-usage` |
 | `pkg/kubernetes/victoriametrics/` | `api-reference/victoriametrics-builders` | `guides/library-usage` |
+| `pkg/kubernetes/garage/` | `api-reference/garage-builders` | `guides/library-usage` |
 | `pkg/errors/` | `api-reference/errors` | — |
 | `pkg/logger/` | `api-reference/logger` | — |
 | `pkg/versions/` | `api-reference/versions` | — |

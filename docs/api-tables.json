@@ -750,6 +750,28 @@
       "scopeSource": "marker"
     },
     {
+      "group": "garage.rajsingh.info",
+      "version": "v1beta1",
+      "kind": "GarageBucket",
+      "goType": "GarageBucket",
+      "importPath": "github.com/rajsinghtech/garage-operator/api/v1beta1",
+      "module": "github.com/rajsinghtech/garage-operator",
+      "moduleVersion": "v0.9.5",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
+      "group": "garage.rajsingh.info",
+      "version": "v1beta1",
+      "kind": "GarageKey",
+      "goType": "GarageKey",
+      "importPath": "github.com/rajsinghtech/garage-operator/api/v1beta1",
+      "module": "github.com/rajsinghtech/garage-operator",
+      "moduleVersion": "v0.9.5",
+      "namespaced": true,
+      "scopeSource": "marker"
+    },
+    {
       "group": "gateway.networking.k8s.io",
       "version": "v1",
       "kind": "BackendTLSPolicy",

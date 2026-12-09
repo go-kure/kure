@@ -280,6 +280,14 @@ infrastructure:
       pkg/docker, pkg/galera/recovery, pkg/maxscale/state and others), so the
       module adds compiled packages beyond the API types themselves. It asks
       for k8s.io v0.36 and controller-runtime v0.24; kure's higher pins win.
+  garage-operator:
+    go_module: "github.com/rajsinghtech/garage-operator"
+    supported_range: "0.9"
+    notes: |
+      Garage operator API types (garage.rajsingh.info/v1beta1). kure registers
+      GarageBucket and GarageKey only, not the operator's cluster, node, admin
+      token, replication and reference grant kinds. Only the pinned release's
+      CustomResourceDefinitions have been checked against the generated YAML.
   controller-runtime:
     go_module: "sigs.k8s.io/controller-runtime"
     supported_range: "0.22 - 0.25"

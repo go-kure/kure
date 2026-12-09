@@ -701,7 +701,7 @@ tree, every path it names resolves too, and what each Flux Kustomization applies
 `TestEveryKindHasOneSource` names every registered kind as schema-backed or uncovered,
 with the reason. Schema-backed kinds are the ones whose module ships its definitions
 (cert-manager, cilium, cloudnative-pg, plugin-barman-cloud, flux-operator,
-gateway-api, mariadb-operator, metallb, volsync) or whose definitions the vendored Flux install bundle
+gateway-api, garage-operator, mariadb-operator, metallb, volsync) or whose definitions the vendored Flux install bundle
 carries (`internal/gotk`), and the VictoriaMetrics kinds, whose Go types kure holds
 itself: their definitions are the operator release's CRDs pinned beside that copy
 (the `crds` directory of each package under `pkg/kubernetes/victoriametrics/api`), listed under kure's own module. Uncovered kinds have no
@@ -1040,6 +1040,7 @@ literal, `resource.ParseQuantity` when the text comes from configuration.
 - [cilium](/api-reference/cilium-builders/) - Cilium constructors
 - [cnpg](/api-reference/cnpg-builders/) - CloudNativePG and Barman Cloud constructors
 - [externalsecrets](/api-reference/externalsecrets-builders/) - External Secrets Operator constructors
+- [garage](/api-reference/garage-builders/) - Garage operator constructors (`GarageBucket` and `GarageKey`)
 - [mariadb](/api-reference/mariadb-builders/) - MariaDB operator constructors (all of `k8s.mariadb.com/v1alpha1` but MaxScale)
 - [metallb](/api-reference/metallb-builders/) - MetalLB constructors
 - [prometheus](/api-reference/prometheus-builders/) - Prometheus Operator constructors

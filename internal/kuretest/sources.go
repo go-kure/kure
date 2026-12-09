@@ -49,6 +49,7 @@ var modules = map[string]source{
 	"github.com/controlplaneio-fluxcd/flux-operator":   {Dir: "config/crd/bases"},
 	"go.universe.tf/metallb":                           {Dir: "config/crd/bases"},
 	"github.com/mariadb-operator/mariadb-operator/v26": {Dir: "config/crd/bases"},
+	"github.com/rajsinghtech/garage-operator":          {Dir: "config/crd/bases"},
 	// kure's own copy of the VictoriaMetrics operator's types, read from the
 	// main module: its CRDs are the release's, pinned beside each API
 	// version's copy, in the crds directories below this one (the directory is
