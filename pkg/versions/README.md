@@ -129,9 +129,10 @@ selection picks unless it carries the same directives (`docs/dependency-updates.
 "Kustomize").
 
 A new entry can start at a single minor. The `mariadb-operator` range is `26.10`, the minor
-kure pins, because no other release has been checked against the YAML kure generates. `Min`
-and `Max` are then the same version, and the range widens like any other, through
-`sync-versions.sh widen`, once a later release has been assessed.
+kure pins, because no other release has been checked against the YAML kure generates; the
+`garage-operator` range is `0.9` for the same reason. `Min` and `Max` are then the same
+version, and the range widens like any other, through `sync-versions.sh widen`, once a later
+release has been assessed.
 
 ## Regenerating
 
