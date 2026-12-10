@@ -136,7 +136,7 @@ every group, as on a push.
 ### Configuration
 
 - Go Version: read from `go.mod` (`go-version-file: go.mod`)
-- Golangci-lint Version: `v2.15.0`
+- Golangci-lint Version: `v2.16.0`
 - govulncheck Version: `v1.10.0` (pinned, cached binary, `-scan symbol` mode)
 - Coverage Threshold (total): `90%` — the overall figure from `go tool cover -func`
 - Coverage Threshold (per-package): `90%` — checked separately for every package, and a single
