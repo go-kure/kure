@@ -1,7 +1,7 @@
 [tools]
 # Use exact versions for reproducibility across environments
 go = "1.27.4"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 git-cliff = "2.14.2"
 hugo = "0.172.0"
 # Required by scripts/sync-versions.sh and its versions:test guard harness,
