@@ -35,7 +35,7 @@ import (
 //     before the download when the constant and the page already name the
 //     go.mod version, so to force a refresh of the archive alone, replace it
 //     by hand and run `GOWORK=off go test ./pkg/stack/fluxcd/ -update`.
-const Version = "v2.10.1"
+const Version = "v2.10.2"
 
 //go:embed manifests.tar.gz
 var manifests []byte

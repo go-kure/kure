@@ -15,7 +15,7 @@ metadata:
 spec:
   distribution:
     registry: ghcr.io/fluxcd
-    version: v2.10.1
+    version: v2.10.2
   kustomize:
     patches:
       - patch: |
