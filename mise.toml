@@ -1,6 +1,6 @@
 [tools]
 # Use exact versions for reproducibility across environments
-go = "1.27.4"
+go = "1.27.5"
 golangci-lint = "2.16.0"
 git-cliff = "2.14.2"
 hugo = "0.172.0"
