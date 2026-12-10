@@ -16,6 +16,25 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.5] - 2026-12-10
+
+### Added
+
+- Add the Garage operator's bucket and key kinds
+
+### Build
+
+- Update dependency golangci-lint to v2.16.0
+- Update module github.com/rajsinghtech/garage-operator to v0.9.9
+
+### Documentation
+
+- Name the garage-operator single-minor range
+
+### Maintenance
+
+- Gate Kubernetes library updates on the dependency dashboard
+
 ## [0.2.0-rc.4] - 2026-12-09
 
 ### Build
