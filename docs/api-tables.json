@@ -756,7 +756,7 @@
       "goType": "GarageBucket",
       "importPath": "github.com/rajsinghtech/garage-operator/api/v1beta1",
       "module": "github.com/rajsinghtech/garage-operator",
-      "moduleVersion": "v0.9.5",
+      "moduleVersion": "v0.9.9",
       "namespaced": true,
       "scopeSource": "marker"
     },
@@ -767,7 +767,7 @@
       "goType": "GarageKey",
       "importPath": "github.com/rajsinghtech/garage-operator/api/v1beta1",
       "module": "github.com/rajsinghtech/garage-operator",
-      "moduleVersion": "v0.9.5",
+      "moduleVersion": "v0.9.9",
       "namespaced": true,
       "scopeSource": "marker"
     },

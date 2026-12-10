@@ -78,7 +78,7 @@ require (
 	github.com/google/gnostic-models v0.7.3
 	github.com/mariadb-operator/mariadb-operator/v26 v26.10.2
 	github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring v0.95.2
-	github.com/rajsinghtech/garage-operator v0.9.5
+	github.com/rajsinghtech/garage-operator v0.9.9
 	go.universe.tf/metallb v0.16.2
 	go.yaml.in/yaml/v2 v2.4.5
 	golang.org/x/tools v0.53.0
