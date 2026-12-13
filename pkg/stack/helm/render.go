@@ -42,6 +42,8 @@ type renderOptions struct {
 	digestSet     bool
 	digestVersion bool
 	source        ContentSource
+	// urlCheck is the caller's check on every requested URL (WithURLCheck).
+	urlCheck func(*url.URL) error
 	// ctx is the caller's context (WithContext); nil means no context was
 	// given, and context.Background() is used where one is needed.
 	ctx context.Context
@@ -116,6 +118,35 @@ func WithContext(ctx context.Context) RenderOption {
 	return func(o *renderOptions) { o.ctx = ctx }
 }
 
+// WithURLCheck lets the caller refuse requests. check is asked about the URL of
+// every HTTP request a chart fetch makes, before it is sent. An error it
+// returns stops the render with an error that names the host and wraps that
+// error. For an HTTP repository this covers the index, the archive the index
+// names (an oci:// one included) and their redirects. For an OCI chart it covers
+// the registry, its token service and blob redirects. check gets a copy of the
+// URL. It may be asked about a URL more than once, and from several goroutines
+// at once. A nil check is no check.
+//
+// The check does not cover:
+//   - The IP address a host name resolves to.
+//   - A proxy set in the environment. check sees the target URL.
+//   - A chart served from a content source (WithContentSource). No request is
+//     made, so the caller still checks Content.Hosts.
+//   - RenderChartFromArchive, which makes no request.
+func WithURLCheck(check func(u *url.URL) error) RenderOption {
+	return func(o *renderOptions) { o.urlCheck = check }
+}
+
+// checkURL returns the refusal of u by the caller's check (WithURLCheck), or
+// nil. The check gets a copy of u, so it cannot change the request.
+func (ro renderOptions) checkURL(u *url.URL) error {
+	if ro.urlCheck == nil {
+		return nil
+	}
+	asked := *u
+	return errors.Wrapf(ro.urlCheck(&asked), "request to host %s refused", u.Host)
+}
+
 // WithReleaseName sets the release name used during rendering (e.g. for
 // {{ .Release.Name }} and the generated resource name helpers).
 func WithReleaseName(name string) RenderOption {
@@ -188,7 +219,8 @@ func WithDigestVersion() RenderOption {
 // namespace "default". WithDigest pins an OCI chart to a manifest digest;
 // WithDigestVersion renders it at its digest-qualified version;
 // WithContentSource serves a chart from a caller's store instead of the
-// network, and hands that store each chart fetched.
+// network, and hands that store each chart fetched; WithURLCheck lets the
+// caller refuse a request of a fetch by its URL.
 //
 // An OCI reference that resolves to an image index is rendered only when the
 // index names exactly one image manifest, whether or not the index carries
@@ -245,13 +277,13 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 	}
 	var hosts *hostSet
 	var clientOpts []registry.ClientOption
-	if ro.source != nil || ro.ctx != nil {
+	if ro.source != nil || ro.ctx != nil || ro.urlCheck != nil {
 		// Helm's Pull takes no context, so the caller's rides on every request
-		// the client sends, and the host recording sits below it.
+		// the client sends, and the URL check and host recording sit below it.
 		var rt http.RoundTripper = registry.NewTransport(false)
-		if ro.source != nil {
+		if ro.source != nil || ro.urlCheck != nil {
 			hosts = &hostSet{}
-			rt = &recordingTransport{hosts: hosts, base: rt}
+			rt = &recordingTransport{hosts: hosts, check: ro.checkURL, base: rt}
 		}
 		if ro.ctx != nil {
 			rt = &contextTransport{ctx: ro.ctx, base: rt}
@@ -612,8 +644,12 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 				return renderChart(chrt, values, opts...)
 			}
 		}
+	}
+	if ro.source != nil || ro.urlCheck != nil {
+		// The getters send the index, the archive and every redirect through
+		// this transport, the OCI getter an oci:// archive takes included.
 		hosts = &hostSet{}
-		transport := recordingHTTPTransport(hosts)
+		transport := recordingHTTPTransport(hosts, ro.checkURL)
 		defer transport.CloseIdleConnections()
 		getters = getter.Getters(getter.WithTransport(transport))
 	}
