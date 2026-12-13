@@ -180,8 +180,8 @@ no address, the render stops, and the error names the host and address and wraps
 error; a render that fails for another reason while that dial is still under way, a cancel say, may
 return that error instead. `CheckPublicAddress` refuses unspecified, loopback, private, link-local,
 shared, multicast and reserved addresses; a reserved range is refused whole, the few public
-addresses in some of them included, and unallocated IPv6 space IANA does not list as reserved is not
-refused. To allow an internal source, return nil for it before calling `CheckPublicAddress`. To
+addresses in some of them included. In IPv6 `2d00::/8`, `2e00::/7` and `3000::/4` are reserved
+ranges, and other unallocated space is not refused. To allow an internal source, return nil for it before calling `CheckPublicAddress`. To
 refuse plain `http://`, use `WithURLCheck`, which also sees the archive URL a repository index
 names:
 

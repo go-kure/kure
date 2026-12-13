@@ -2,6 +2,7 @@ package helm
 
 import (
 	"context"
+	"crypto/tls"
 	"net"
 	"net/http"
 	"net/netip"
@@ -39,10 +40,10 @@ func WithAddressCheck(check func(host string, addr netip.AddrPort) error) Render
 	return func(o *renderOptions) { o.addressCheck = check }
 }
 
-// reservedPrefixes are special-purpose ranges, and the IPv6 blocks IANA lists
-// as reserved, that CheckPublicAddress refuses as "reserved". An IPv6 address
-// outside the global unicast range is refused as that without being listed
-// here.
+// reservedPrefixes are the ranges CheckPublicAddress refuses as "reserved":
+// special-purpose ones, and the IPv6 blocks 2d00::/8, 2e00::/7 and 3000::/4.
+// An IPv6 address outside the global unicast range is refused as that without
+// being listed here.
 var reservedPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("192.0.0.0/24"),
 	netip.MustParsePrefix("192.0.2.0/24"),
@@ -71,8 +72,8 @@ var (
 // CheckPublicAddress returns nil unless addr is in a class it refuses, and then
 // an error naming the class: unspecified, loopback, private, link-local, shared
 // (carrier-grade NAT), multicast or reserved. Reserved is a special-purpose
-// range, refused whole with the few public addresses some of them hold, an IPv6
-// block IANA lists as reserved, or an IPv6 address outside 2000::/3; other
+// range, refused whole with the few public addresses some of them hold, or an
+// IPv6 address in 2d00::/8, 2e00::/7 or 3000::/4 or outside 2000::/3; other
 // unallocated space is not refused. An IPv4-mapped or NAT64 (64:ff9b::/96)
 // address is judged by the IPv4 address it holds. A NAT64 prefix of your own
 // network is not recognised: refuse it in your check.
@@ -187,12 +188,20 @@ func (g *requestGate) guardedTransport(base http.RoundTripper) *http.Transport {
 	guarded.DialContext = g.dialContext(net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second})
 	guarded.DialTLSContext = nil
 	guarded.DialTLS = nil //nolint:staticcheck // deprecated, and still dialled with when set
-	// An empty map is how HTTP/2 is turned off, so only hooks are removed. An
-	// "h2" hook had HTTP/2 on, and the TLS config may still offer it.
+	// An empty map turns HTTP/2 off and stays. A map with entries holds hooks:
+	// an "h2" one turned HTTP/2 on, and without one it was off.
 	if len(guarded.TLSNextProto) > 0 {
-		_, h2 := guarded.TLSNextProto["h2"]
-		guarded.TLSNextProto = nil
-		guarded.ForceAttemptHTTP2 = guarded.ForceAttemptHTTP2 || h2
+		if guarded.TLSNextProto["h2"] != nil {
+			guarded.TLSNextProto = nil
+			guarded.ForceAttemptHTTP2 = true
+		} else {
+			guarded.TLSNextProto = map[string]func(string, *tls.Conn) http.RoundTripper{}
+		}
+		// The TLS config may offer a removed hook's protocol. Go's HTTP/2
+		// setup, where it runs, offers what it speaks.
+		if guarded.TLSClientConfig != nil {
+			guarded.TLSClientConfig.NextProtos = nil
+		}
 	}
 	return guarded
 }

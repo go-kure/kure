@@ -233,7 +233,9 @@ func TestRequestGate_GuardedTransport(t *testing.T) {
 		ProxyConnectHeader:  http.Header{"X-Proxy": {"yes"}},
 		DialTLSContext:      refuse,
 		DialTLS:             func(string, string) (net.Conn, error) { return nil, errHostNotAllowed }, //nolint:staticcheck // the hook under test
-		TLSNextProto:        map[string]func(string, *tls.Conn) http.RoundTripper{"h2": nil},
+		TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{
+			"h2": func(string, *tls.Conn) http.RoundTripper { return nil },
+		},
 	}
 	got := (&requestGate{}).guardedTransport(base)
 	if !got.DisableKeepAlives || got.MaxIdleConnsPerHost != 7 || got.ProxyConnectHeader.Get("X-Proxy") != "yes" {
@@ -247,12 +249,54 @@ func TestRequestGate_GuardedTransport(t *testing.T) {
 	if got := (&requestGate{}).guardedTransport(off); got.TLSNextProto == nil {
 		t.Error("HTTP/2 turned off in base is turned on")
 	}
-	h2 := &http.Transport{TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{"h2": nil}}
-	if got := (&requestGate{}).guardedTransport(h2); got.TLSNextProto != nil || !got.ForceAttemptHTTP2 {
-		t.Error("HTTP/2 turned on by a hook of base is lost with the hook")
-	}
 	if got := (&requestGate{}).guardedTransport(nil); got.Proxy == nil || got.DialContext == nil {
 		t.Errorf("without a base transport: %+v, want the environment's proxy and the guarded dialer", got)
+	}
+}
+
+// A base with TLSNextProto hooks is spoken to with the protocol it had, and no
+// hook: HTTP/2 with an "h2" hook, HTTP/1.1 with a nil one, which is off.
+func TestRequestGate_GuardedTransportProtocol(t *testing.T) {
+	srv := httptest.NewUnstartedServer(http.NotFoundHandler())
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	roots := srv.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs
+	hook := func(string, *tls.Conn) http.RoundTripper {
+		t.Error("the hook of base was called")
+		return nil
+	}
+
+	cases := map[string]struct {
+		hook    func(string, *tls.Conn) http.RoundTripper
+		godebug string
+		want    int
+	}{
+		"an h2 hook":   {hook: hook, want: 2},
+		"a nil h2 one": {want: 1},
+		// Go then sets up no HTTP/2 of its own, so none may be offered.
+		"an h2 hook, Go's HTTP/2 off": {hook: hook, godebug: "http2client=0", want: 1},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("GODEBUG", tc.godebug)
+			base := &http.Transport{
+				ForceAttemptHTTP2: true,
+				TLSClientConfig:   &tls.Config{RootCAs: roots, NextProtos: []string{"h2", "http/1.1"}},
+				TLSNextProto:      map[string]func(string, *tls.Conn) http.RoundTripper{"h2": tc.hook},
+			}
+			g := &requestGate{addressCheck: func(string, netip.AddrPort) error { return nil }}
+			rt := g.guardedTransport(base)
+			defer rt.CloseIdleConnections()
+			resp, err := (&http.Client{Transport: rt}).Get(srv.URL)
+			if err != nil {
+				t.Fatalf("Get: %v", err)
+			}
+			_ = resp.Body.Close()
+			if resp.ProtoMajor != tc.want {
+				t.Errorf("spoke HTTP/%d, want HTTP/%d", resp.ProtoMajor, tc.want)
+			}
+		})
 	}
 }
 
