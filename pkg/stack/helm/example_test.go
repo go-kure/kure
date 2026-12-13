@@ -2,7 +2,10 @@ package helm_test
 
 import (
 	"fmt"
+	"net/netip"
+	"net/url"
 
+	"github.com/go-kure/kure/pkg/errors"
 	"github.com/go-kure/kure/pkg/io"
 	"github.com/go-kure/kure/pkg/stack/helm"
 )
@@ -81,6 +84,32 @@ func ExampleWithDigestVersion() {
 		// .Chart.Version renders as 1.16.5+<first 12 hex of the pulled digest>,
 		// the version Flux's helm-controller installs the chart at
 		helm.WithDigestVersion(),
+	)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Print(string(manifests))
+}
+
+func ExampleWithAddressCheck() {
+	// where the internal charts are served from
+	internal := netip.MustParsePrefix("10.20.0.0/16")
+
+	manifests, err := helm.RenderChart(
+		"https://charts.example.com/myapp", "1.0.0", nil,
+		helm.WithAddressCheck(func(_ string, addr netip.AddrPort) error {
+			if internal.Contains(addr.Addr()) {
+				return nil // allowed on purpose
+			}
+			return helm.CheckPublicAddress(addr.Addr())
+		}),
+		// refuse plain http:// on every request
+		helm.WithURLCheck(func(u *url.URL) error {
+			if u.Scheme != "https" {
+				return errors.New("only https is allowed")
+			}
+			return nil
+		}),
 	)
 	if err != nil {
 		panic(err)

@@ -165,11 +165,57 @@ allowed.
 
 The check does not cover:
 
-- the IP address a host name resolves to;
+- the IP address a host name resolves to (see the address check);
 - a proxy set in the environment (the check sees the target URL);
 - a Docker credential helper, a separate program that makes its own requests;
 - a chart served from a content source, which makes no request;
 - `RenderChartFromArchive`, which makes no request either.
+
+**Address check (optional):**
+
+`WithAddressCheck` takes a function that is asked, at dial time, about each IP address a chart
+fetch attempts to connect to, together with the host name being dialled. It covers the same
+requests as the URL check. A refused connection is not made; when that fails the request, the
+render stops, and the error names the host and address and wraps the function's error.
+`CheckPublicAddress` refuses unspecified, loopback, private, link-local, shared, multicast and
+reserved addresses. To allow an internal source, return nil for it before calling
+`CheckPublicAddress`. To refuse plain `http://`, use `WithURLCheck`:
+
+<!-- doc-example: pkg/stack/helm ExampleWithAddressCheck -->
+```go
+// where the internal charts are served from
+internal := netip.MustParsePrefix("10.20.0.0/16")
+
+manifests, err := helm.RenderChart(
+    "https://charts.example.com/myapp", "1.0.0", nil,
+    helm.WithAddressCheck(func(_ string, addr netip.AddrPort) error {
+        if internal.Contains(addr.Addr()) {
+            return nil // allowed on purpose
+        }
+        return helm.CheckPublicAddress(addr.Addr())
+    }),
+    // refuse plain http:// on every request
+    helm.WithURLCheck(func(u *url.URL) error {
+        if u.Scheme != "https" {
+            return errors.New("only https is allowed")
+        }
+        return nil
+    }),
+)
+if err != nil {
+    panic(err)
+}
+fmt.Print(string(manifests))
+```
+<!-- doc-example:end -->
+
+What it does not cover:
+
+- The target behind a proxy set in the environment. The function sees the proxy's address.
+- A Docker credential helper. It makes its own requests.
+- A chart served from a content source, and `RenderChartFromArchive`. Neither makes a request.
+- An internal service on a public address. Refuse it in your own function.
+- A source allowed by host name. It is reached wherever that name resolves.
 
 **Content source (optional):**
 
@@ -248,6 +294,14 @@ func WithNamespace(namespace string) RenderOption
 // WithURLCheck asks check about the URL of every HTTP request a chart fetch
 // makes; an error refuses the request and stops the render.
 func WithURLCheck(check func(u *url.URL) error) RenderOption
+
+// WithAddressCheck asks check, at dial time, about each IP address a chart
+// fetch attempts to connect to; an error refuses the connection.
+func WithAddressCheck(check func(host string, addr netip.AddrPort) error) RenderOption
+
+// CheckPublicAddress returns an error naming the class of an address that is
+// not public.
+func CheckPublicAddress(addr netip.Addr) error
 
 // WithDigest pins an OCI chart to a manifest digest ("sha256:" + 64 lowercase
 // hex). A pulled image index listing an image manifest with that digest has

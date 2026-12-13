@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	stderrors "errors"
 	"maps"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 	"regexp"
@@ -44,9 +46,12 @@ type renderOptions struct {
 	digestSet     bool
 	digestVersion bool
 	source        ContentSource
-	// gate puts every requested URL to the caller's check (WithURLCheck); nil
-	// means no check was given.
-	gate *urlGate
+	// urlCheck (WithURLCheck) and addressCheck (WithAddressCheck) are the
+	// caller's checks; gate puts the fetch's requests to them, and is nil
+	// when neither was given.
+	urlCheck     func(*url.URL) error
+	addressCheck func(string, netip.AddrPort) error
+	gate         *requestGate
 	// ctx is the caller's context (WithContext); nil means no context was
 	// given, and context.Background() is used where one is needed.
 	ctx context.Context
@@ -133,7 +138,7 @@ func WithContext(ctx context.Context) RenderOption {
 // transport resends a request it allowed. A nil check is no check.
 //
 // The check does not cover:
-//   - The IP address a host name resolves to.
+//   - The IP address a host name resolves to; see WithAddressCheck.
 //   - A proxy set in the environment. check sees the target URL.
 //   - A Docker credential helper. It is a separate program, and its requests
 //     are its own.
@@ -141,36 +146,32 @@ func WithContext(ctx context.Context) RenderOption {
 //     made, so the caller still checks Content.Hosts.
 //   - RenderChartFromArchive, which makes no request.
 func WithURLCheck(check func(u *url.URL) error) RenderOption {
-	return func(o *renderOptions) {
-		o.gate = nil
-		if check != nil {
-			o.gate = &urlGate{check: check}
-		}
-	}
+	return func(o *renderOptions) { o.urlCheck = check }
 }
 
-// urlGate puts each request of one render to the caller's check. It keeps the
-// first refusal and refuses every request after it, so that no retry gets past a
-// refusal.
-type urlGate struct {
-	check   func(*url.URL) error
-	mu      sync.Mutex
-	refusal error
+// requestGate puts each request of one render to the caller's checks. It keeps
+// the first refusal and refuses every request after it, so that no retry gets
+// past a refusal.
+type requestGate struct {
+	urlCheck     func(*url.URL) error
+	addressCheck func(string, netip.AddrPort) error
+	mu           sync.Mutex
+	refusal      error
 }
 
-// ask returns nil when the request to u may be sent. The check gets a clone of
-// u, so it cannot change the request.
-func (g *urlGate) ask(u *url.URL) error {
+// ask returns nil when the request to u may be sent. The URL check gets a clone
+// of u, so it cannot change the request.
+func (g *requestGate) ask(u *url.URL) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.refusal == nil {
-		g.refusal = errors.Wrapf(g.check(u.Clone()), "request to host %s refused", u.Host)
+	if g.refusal == nil && g.urlCheck != nil {
+		g.refusal = errors.Wrapf(g.urlCheck(u.Clone()), "request to host %s refused", u.Host)
 	}
 	return g.refusal
 }
 
 // unlessRefused returns the outcome of a fetch and render, or the refusal when
-// the check refused a request of it. The fetch may report another error then: a
+// a check refused a request of it. The fetch may report another error then: a
 // parallel pull's, or the context's.
 func (ro renderOptions) unlessRefused(out []byte, err error) ([]byte, error) {
 	if ro.gate != nil {
@@ -182,13 +183,18 @@ func (ro renderOptions) unlessRefused(out []byte, err error) ([]byte, error) {
 }
 
 // refused returns the refusal the gate keeps, or nil.
-func (g *urlGate) refused() error {
+func (g *requestGate) refused() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.refusal
 }
 
-// checkURL returns the refusal of a request to u (WithURLCheck), or nil.
+// checksAddresses reports whether the render dials through an address check.
+func (ro renderOptions) checksAddresses() bool {
+	return ro.gate != nil && ro.gate.addressCheck != nil
+}
+
+// checkURL returns the refusal of a request to u, or nil.
 func (ro renderOptions) checkURL(u *url.URL) error {
 	if ro.gate == nil {
 		return nil
@@ -198,9 +204,13 @@ func (ro renderOptions) checkURL(u *url.URL) error {
 
 // checkedRegistryTransport is a registry client's own transport with the URL
 // check and host recording below its retries, so a retry passes the check's gate
-// again. closeIdle closes the connections it left idle.
+// again, dialling through the address check when there is one. closeIdle closes
+// the connections it left idle.
 func (ro renderOptions) checkedRegistryTransport(hosts *hostSet) (rt http.RoundTripper, closeIdle func()) {
 	t := registry.NewTransport(false)
+	if ro.checksAddresses() {
+		t.Base = ro.gate.guardedTransport(t.Base)
+	}
 	closeIdle = (&http.Client{Transport: t.Base}).CloseIdleConnections
 	t.Base = &recordingTransport{hosts: hosts, check: ro.checkURL, base: t.Base}
 	return t, closeIdle
@@ -279,7 +289,8 @@ func WithDigestVersion() RenderOption {
 // WithDigestVersion renders it at its digest-qualified version;
 // WithContentSource serves a chart from a caller's store instead of the
 // network, and hands that store each chart fetched; WithURLCheck lets the
-// caller refuse a request of a fetch by its URL.
+// caller refuse a request of a fetch by its URL, and WithAddressCheck a
+// connection of one by its IP address.
 //
 // An OCI reference that resolves to an image index is rendered only when the
 // index names exactly one image manifest, whether or not the index carries
@@ -305,6 +316,9 @@ func RenderChart(chartURL, version string, values map[string]any, opts ...Render
 	}
 	if err := ro.context().Err(); err != nil {
 		return nil, err
+	}
+	if ro.urlCheck != nil || ro.addressCheck != nil {
+		ro.gate = &requestGate{urlCheck: ro.urlCheck, addressCheck: ro.addressCheck}
 	}
 	if ro.digestSet && !digestPattern.MatchString(ro.digest) {
 		return nil, errors.Errorf("invalid chart digest %q: must be sha256: followed by 64 lowercase hex characters", ro.digest)
@@ -712,6 +726,10 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		hosts = &hostSet{}
 		transport := recordingHTTPTransport(hosts, ro.checkURL)
 		defer transport.CloseIdleConnections()
+		if ro.checksAddresses() {
+			// The transport's own default dialer is the zero net.Dialer.
+			transport.DialContext = ro.gate.dialContext(net.Dialer{})
+		}
 		getters = getter.Getters(getter.WithTransport(transport))
 	}
 	// A source that waits for the context returns its error from Lookup, which
