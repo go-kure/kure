@@ -123,15 +123,14 @@ func WithContext(ctx context.Context) RenderOption {
 
 // WithURLCheck lets the caller refuse requests. check is asked about the URL of
 // every HTTP request a chart fetch makes, before it is sent. The first error it
-// returns stops the render: no further request is sent, and the render's error
-// names the host and wraps that error. Where the render's context is done or a
-// request's timeout has passed by then, the render may report that instead. For
-// an HTTP repository the check covers the index, the archive the index names (an
-// oci:// one included) and their redirects. For an OCI chart it covers the
-// registry, its token service and blob redirects. check gets a copy of the URL.
-// One render does not call it concurrently. It may be asked about a URL more
-// than once, and may not be asked again when Go's transport resends a request it
-// allowed. A nil check is no check.
+// returns stops the render: no request is allowed after it, though one allowed
+// before it may still be sent, and RenderChart returns an error that names the
+// host and wraps that error. For an HTTP repository the check covers the index,
+// the archive the index names (an oci:// one included) and their redirects. For
+// an OCI chart it covers the registry, its token service and blob redirects.
+// check gets a copy of the URL. One render does not call it concurrently. It may
+// be asked about a URL more than once, and may not be asked again when Go's
+// transport resends a request it allowed. A nil check is no check.
 //
 // The check does not cover:
 //   - The IP address a host name resolves to.
@@ -170,6 +169,25 @@ func (g *urlGate) ask(u *url.URL) error {
 	return g.refusal
 }
 
+// unlessRefused returns the outcome of a fetch and render, or the refusal when
+// the check refused a request of it. The fetch may report another error then: a
+// parallel pull's, or the context's.
+func (ro renderOptions) unlessRefused(out []byte, err error) ([]byte, error) {
+	if ro.gate != nil {
+		if refusal := ro.gate.refused(); refusal != nil {
+			return nil, refusal
+		}
+	}
+	return out, err
+}
+
+// refused returns the refusal the gate keeps, or nil.
+func (g *urlGate) refused() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.refusal
+}
+
 // checkURL returns the refusal of a request to u (WithURLCheck), or nil.
 func (ro renderOptions) checkURL(u *url.URL) error {
 	if ro.gate == nil {
@@ -179,8 +197,8 @@ func (ro renderOptions) checkURL(u *url.URL) error {
 }
 
 // checkedRegistryTransport is a registry client's own transport with the URL
-// check and host recording below its retries, so a request ORAS retries is asked
-// about again. closeIdle closes the connections it left idle.
+// check and host recording below its retries, so a retry passes the check's gate
+// again. closeIdle closes the connections it left idle.
 func (ro renderOptions) checkedRegistryTransport(hosts *hostSet) (rt http.RoundTripper, closeIdle func()) {
 	t := registry.NewTransport(false)
 	closeIdle = (&http.Client{Transport: t.Base}).CloseIdleConnections
@@ -293,7 +311,7 @@ func RenderChart(chartURL, version string, values map[string]any, opts ...Render
 	}
 	switch {
 	case strings.HasPrefix(chartURL, "oci://"):
-		return renderOCI(chartURL, version, values, ro, opts...)
+		return ro.unlessRefused(renderOCI(chartURL, version, values, ro, opts...))
 	case strings.HasPrefix(chartURL, "http://"), strings.HasPrefix(chartURL, "https://"):
 		if ro.digestSet {
 			return nil, errors.Errorf("chart digest pinning is not supported for HTTP repository %q: only OCI charts have a manifest digest", chartURL)
@@ -301,7 +319,7 @@ func RenderChart(chartURL, version string, values map[string]any, opts ...Render
 		if ro.digestVersion {
 			return nil, errors.Errorf("chart digest version is not supported for HTTP repository %q: only OCI charts have a manifest digest", chartURL)
 		}
-		return renderHTTP(chartURL, version, values, ro, opts...)
+		return ro.unlessRefused(renderHTTP(chartURL, version, values, ro, opts...))
 	default:
 		return nil, errors.Errorf("unsupported chart URL %q: must start with oci://, http://, or https://", chartURL)
 	}
