@@ -3,6 +3,7 @@ package helm
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"net"
 	"net/http"
@@ -32,7 +33,7 @@ func TestCheckPublicAddress(t *testing.T) {
 		"reserved": {
 			"192.0.0.8", "192.0.2.1", "192.88.99.1", "198.18.0.1", "198.51.100.1", "203.0.113.1",
 			"240.0.0.1", "255.255.255.255", "::7f00:1", "64:ff9b:1::1", "100::1", "2001::1",
-			"2001:db8::1", "2002:7f00:1::1", "3fff::1", "4000::1", "fec0::1",
+			"2001:db8::1", "2002:7f00:1::1", "2d00::1", "2e00::1", "3000::1", "3fff::1", "4000::1", "fec0::1",
 		},
 	}
 	for class, addresses := range cases {
@@ -119,10 +120,11 @@ func TestRenderChart_AddressCheck_HTTPRefuses(t *testing.T) {
 	for name, repoHandler := range cases {
 		t.Run(name, func(t *testing.T) {
 			withAndWithoutSource(t, func(t *testing.T, src *memSource, opts []RenderOption) {
-				var handler http.HandlerFunc
-				repo, _ := countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { handler(w, r) }))
+				var handler atomic.Pointer[http.HandlerFunc]
+				repo, _ := countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*handler.Load())(w, r) }))
 				other, conns := countingServer(t, chartFiles(archive, repo.URL+"/testchart-0.1.0.tgz"))
-				handler = repoHandler(repo.URL, other.URL)
+				served := repoHandler(repo.URL, other.URL)
+				handler.Store(&served)
 
 				_, err := RenderChart(repo.URL+"/testchart", "0.1.0", nil, append(opts, WithAddressCheck(allowServers(repo)))...)
 				assertAddressRefused(t, err, other, conns, src)
@@ -174,6 +176,79 @@ func TestRenderChart_AddressCheck_ReachesAllowedAddressOfName(t *testing.T) {
 	got := mustRender(t, "http://localhost:"+portOf(repo)+"/testchart", "0.1.0", WithAddressCheck(allowServers(repo)))
 	if !bytes.Equal(got, want) {
 		t.Errorf("render by name differs:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// A refusal is the render's error when the name's other address fails on its
+// own, though the dialer would report that failure.
+func TestRenderChart_AddressCheck_RefusalWhereNoAddressAnswers(t *testing.T) {
+	gone := httptest.NewServer(http.NotFoundHandler())
+	port := portOf(gone)
+	gone.Close()
+
+	var asked atomic.Int32
+	_, err := RenderChart("http://localhost:"+port+"/testchart", "0.1.0", nil,
+		WithAddressCheck(func(string, netip.AddrPort) error {
+			if asked.Add(1) == 1 {
+				return nil
+			}
+			return errHostNotAllowed
+		}))
+	if asked.Load() < 2 {
+		t.Skip("localhost resolves to one address here")
+	}
+	if !errors.Is(err, errHostNotAllowed) {
+		t.Fatalf("RenderChart error = %v, want the refusal", err)
+	}
+}
+
+// A dial Go's transport still has pending when the render ends calls no check
+// and connects to nothing.
+func TestRequestGate_NoAddressCheckAfterEnd(t *testing.T) {
+	srv, conns := countingServer(t, http.NotFoundHandler())
+	g := &requestGate{addressCheck: func(string, netip.AddrPort) error {
+		t.Error("the check was called after the render ended")
+		return nil
+	}}
+	if err := g.end(); err != nil {
+		t.Fatalf("end = %v, want no refusal", err)
+	}
+	conn, err := g.dialContext(net.Dialer{})(context.Background(), "tcp", srv.Listener.Addr().String())
+	if err == nil {
+		_ = conn.Close()
+		t.Fatal("a dial after the render ended connected")
+	}
+	if n := conns.Load(); n != 0 {
+		t.Errorf("the server got %d connections, want 0", n)
+	}
+}
+
+// The transport built for a check keeps base's settings and none of the hooks
+// that would get past it.
+func TestRequestGate_GuardedTransport(t *testing.T) {
+	refuse := func(context.Context, string, string) (net.Conn, error) { return nil, errHostNotAllowed }
+	base := &http.Transport{
+		DisableKeepAlives:   true,
+		MaxIdleConnsPerHost: 7,
+		ProxyConnectHeader:  http.Header{"X-Proxy": {"yes"}},
+		DialTLSContext:      refuse,
+		DialTLS:             func(string, string) (net.Conn, error) { return nil, errHostNotAllowed }, //nolint:staticcheck // the hook under test
+		TLSNextProto:        map[string]func(string, *tls.Conn) http.RoundTripper{"h2": nil},
+	}
+	got := (&requestGate{}).guardedTransport(base)
+	if !got.DisableKeepAlives || got.MaxIdleConnsPerHost != 7 || got.ProxyConnectHeader.Get("X-Proxy") != "yes" {
+		t.Errorf("settings of base are lost: %+v", got)
+	}
+	if got.DialContext == nil || got.DialTLSContext != nil || got.DialTLS != nil || got.TLSNextProto != nil { //nolint:staticcheck // the hook under test
+		t.Errorf("a dial hook of base is kept: %+v", got)
+	}
+
+	off := &http.Transport{TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{}}
+	if got := (&requestGate{}).guardedTransport(off); got.TLSNextProto == nil {
+		t.Error("HTTP/2 turned off in base is turned on")
+	}
+	if got := (&requestGate{}).guardedTransport(nil); got.Proxy == nil || got.DialContext == nil {
+		t.Errorf("without a base transport: %+v, want the environment's proxy and the guarded dialer", got)
 	}
 }
 

@@ -137,11 +137,11 @@ func TestRenderChart_URLCheck_HTTPRefuses(t *testing.T) {
 	for name, repoHandler := range cases {
 		t.Run(name, func(t *testing.T) {
 			withAndWithoutSource(t, func(t *testing.T, src *memSource, opts []RenderOption) {
-				var repo *httptest.Server
-				var handler http.HandlerFunc
-				repo, _ = countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { handler(w, r) }))
+				var handler atomic.Pointer[http.HandlerFunc]
+				repo, _ := countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*handler.Load())(w, r) }))
 				other, conns := countingServer(t, chartFiles(archive, repo.URL+"/testchart-0.1.0.tgz"))
-				handler = repoHandler(repo.URL, other.URL)
+				served := repoHandler(repo.URL, other.URL)
+				handler.Store(&served)
 
 				log := &urlLog{refuse: hostOf(other)}
 				_, err := RenderChart(repo.URL+"/testchart", "0.1.0", nil, append(opts, WithURLCheck(log.check))...)
@@ -149,6 +149,22 @@ func TestRenderChart_URLCheck_HTTPRefuses(t *testing.T) {
 			})
 		})
 	}
+}
+
+// The archive URL a repository's index names reaches the check with its scheme,
+// so a check that refuses http:// refuses it there.
+func TestRenderChart_URLCheck_RefusesPlainHTTPArchiveFromIndex(t *testing.T) {
+	other, conns := countingServer(t, chartFiles(buildMinimalChartTar(t, "testchart", "0.1.0"), ""))
+	repo, _ := countingServer(t, chartFiles(nil, other.URL+"/testchart-0.1.0.tgz"))
+	// The index is served over plain HTTP here, so the check allows it by URL.
+	index := repo.URL + "/index.yaml"
+	_, err := RenderChart(repo.URL+"/testchart", "0.1.0", nil, WithURLCheck(func(u *url.URL) error {
+		if u.String() != index && u.Scheme == "http" {
+			return errHostNotAllowed
+		}
+		return nil
+	}))
+	assertRefused(t, err, hostOf(other), conns, nil)
 }
 
 // With every URL allowed an HTTP render is the render without the check, and
