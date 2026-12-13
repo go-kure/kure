@@ -155,13 +155,13 @@ fmt.Print(string(manifests))
 **URL check (optional):**
 
 `WithURLCheck` takes a function that is asked about the URL of every HTTP request a chart fetch
-makes, before it is sent. The first error it returns stops the render: no further request is sent,
-and the render's error names the host and wraps that error. Where the render's context is done or a
-request's timeout has passed by then, the render may report that instead. For an HTTP repository the
-check covers the index, the archive the index names (an `oci://` one included) and their redirects.
-For an OCI chart it covers the registry, its token service and blob redirects. One render does not
-call the function concurrently. It may be asked about a URL more than once, and may not be asked
-again when Go's transport resends a request it allowed.
+makes, before it is sent. The first error it returns stops the render: no request is allowed after
+it, though one allowed before it may still be sent, and `RenderChart` returns an error that names the
+host and wraps that error. For an HTTP repository the check covers the index, the archive the index
+names (an `oci://` one included) and their redirects. For an OCI chart it covers the registry, its
+token service and blob redirects. One render does not call the function concurrently. It may be
+asked about a URL more than once, and may not be asked again when Go's transport resends a request it
+allowed.
 
 The check does not cover:
 

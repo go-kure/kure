@@ -2,6 +2,7 @@ package helm
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"net"
@@ -353,6 +354,55 @@ func TestRenderChart_URLCheck_OCIRefusalIsFinal(t *testing.T) {
 	}
 	if n := conns.Load(); n != 0 {
 		t.Errorf("the registry got %d connections, want 0", n)
+	}
+}
+
+// The render returns the refusal, not the error of a parallel pull that failed
+// while the client waited to retry the refused one.
+func TestRenderChart_URLCheck_OCIRefusalOverSiblingError(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	chartTar := buildLabelledChartTar(t, "0.1.0")
+	fr := newFakeRegistryWithChart(t, "1", "0.1.0", "0.1.0", chartTar)
+	blobs := "/v2/" + fr.repo + "/blobs/"
+	layer := blobs + sha256Digest(chartTar)
+	refused := make(chan struct{})
+	srv, _ := countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != layer {
+			fr.serve(w, r)
+			return
+		}
+		// The layer fails once the config's pull has been refused.
+		select {
+		case <-refused:
+		case <-time.After(5 * time.Second):
+		}
+		http.NotFound(w, r)
+	}))
+	var once sync.Once
+	_, err := RenderChart("oci://"+hostOf(srv)+"/"+fr.repo, "0.1.0", nil, WithURLCheck(func(u *url.URL) error {
+		if !strings.HasPrefix(u.Path, blobs) || u.Path == layer {
+			return nil
+		}
+		once.Do(func() { close(refused) })
+		return errors.Join(errHostNotAllowed, io.ErrUnexpectedEOF)
+	}))
+	if !errors.Is(err, errHostNotAllowed) {
+		t.Fatalf("RenderChart error = %v, want the refusal", err)
+	}
+}
+
+// The render returns the refusal when the check's error is also the context's.
+func TestRenderChart_URLCheck_RefusalUnderDoneContext(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistry(t, "1")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	_, err := RenderChart(fr.chartURL(), fr.tag, nil, WithContext(ctx), WithURLCheck(func(*url.URL) error {
+		cancel()
+		return errors.Join(errHostNotAllowed, context.Canceled)
+	}))
+	if !errors.Is(err, errHostNotAllowed) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("RenderChart error = %v, want the refusal, which is also the context's", err)
 	}
 }
 
