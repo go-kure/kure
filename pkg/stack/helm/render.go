@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
@@ -43,8 +44,9 @@ type renderOptions struct {
 	digestSet     bool
 	digestVersion bool
 	source        ContentSource
-	// urlCheck is the caller's check on every requested URL (WithURLCheck).
-	urlCheck func(*url.URL) error
+	// gate puts every requested URL to the caller's check (WithURLCheck); nil
+	// means no check was given.
+	gate *urlGate
 	// ctx is the caller's context (WithContext); nil means no context was
 	// given, and context.Background() is used where one is needed.
 	ctx context.Context
@@ -120,14 +122,16 @@ func WithContext(ctx context.Context) RenderOption {
 }
 
 // WithURLCheck lets the caller refuse requests. check is asked about the URL of
-// every HTTP request a chart fetch makes, before it is sent. An error it
-// returns stops the render with an error that names the host and wraps that
-// error. Where the render's context is done or a request's timeout has passed by
-// then, the render may report that instead. For an HTTP repository the check
-// covers the index, the archive the index names (an oci:// one included) and
-// their redirects. For an OCI chart it covers the registry, its token service
-// and blob redirects. check gets a copy of the URL. It may be asked about a URL
-// more than once, and from several goroutines at once. A nil check is no check.
+// every HTTP request a chart fetch makes, before it is sent. The first error it
+// returns stops the render: no further request is sent, and the render's error
+// names the host and wraps that error. Where the render's context is done or a
+// request's timeout has passed by then, the render may report that instead. For
+// an HTTP repository the check covers the index, the archive the index names (an
+// oci:// one included) and their redirects. For an OCI chart it covers the
+// registry, its token service and blob redirects. check gets a copy of the URL.
+// One render does not call it concurrently. It may be asked about a URL more
+// than once, and may not be asked again when Go's transport resends a request it
+// allowed. A nil check is no check.
 //
 // The check does not cover:
 //   - The IP address a host name resolves to.
@@ -138,24 +142,50 @@ func WithContext(ctx context.Context) RenderOption {
 //     made, so the caller still checks Content.Hosts.
 //   - RenderChartFromArchive, which makes no request.
 func WithURLCheck(check func(u *url.URL) error) RenderOption {
-	return func(o *renderOptions) { o.urlCheck = check }
+	return func(o *renderOptions) {
+		o.gate = nil
+		if check != nil {
+			o.gate = &urlGate{check: check}
+		}
+	}
 }
 
-// checkURL returns the refusal of u by the caller's check (WithURLCheck), or
-// nil. The check gets a clone of u, so it cannot change the request.
+// urlGate puts each request of one render to the caller's check. It keeps the
+// first refusal and refuses every request after it, so that no retry gets past a
+// refusal.
+type urlGate struct {
+	check   func(*url.URL) error
+	mu      sync.Mutex
+	refusal error
+}
+
+// ask returns nil when the request to u may be sent. The check gets a clone of
+// u, so it cannot change the request.
+func (g *urlGate) ask(u *url.URL) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.refusal == nil {
+		g.refusal = errors.Wrapf(g.check(u.Clone()), "request to host %s refused", u.Host)
+	}
+	return g.refusal
+}
+
+// checkURL returns the refusal of a request to u (WithURLCheck), or nil.
 func (ro renderOptions) checkURL(u *url.URL) error {
-	if ro.urlCheck == nil {
+	if ro.gate == nil {
 		return nil
 	}
-	return errors.Wrapf(ro.urlCheck(u.Clone()), "request to host %s refused", u.Host)
+	return ro.gate.ask(u)
 }
 
 // checkedRegistryTransport is a registry client's own transport with the URL
-// check and host recording below its retries, so each attempt is asked about.
-func (ro renderOptions) checkedRegistryTransport(hosts *hostSet) http.RoundTripper {
+// check and host recording below its retries, so a request ORAS retries is asked
+// about again. closeIdle closes the connections it left idle.
+func (ro renderOptions) checkedRegistryTransport(hosts *hostSet) (rt http.RoundTripper, closeIdle func()) {
 	t := registry.NewTransport(false)
+	closeIdle = (&http.Client{Transport: t.Base}).CloseIdleConnections
 	t.Base = &recordingTransport{hosts: hosts, check: ro.checkURL, base: t.Base}
-	return t
+	return t, closeIdle
 }
 
 // WithReleaseName sets the release name used during rendering (e.g. for
@@ -288,13 +318,15 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 	}
 	var hosts *hostSet
 	var clientOpts []registry.ClientOption
-	if ro.source != nil || ro.ctx != nil || ro.urlCheck != nil {
+	if ro.source != nil || ro.ctx != nil || ro.gate != nil {
 		// Helm's Pull takes no context, so the caller's rides on every request
 		// the client sends, and the URL check and host recording sit below it.
 		var rt http.RoundTripper = registry.NewTransport(false)
-		if ro.source != nil || ro.urlCheck != nil {
+		if ro.source != nil || ro.gate != nil {
 			hosts = &hostSet{}
-			rt = ro.checkedRegistryTransport(hosts)
+			var closeIdle func()
+			rt, closeIdle = ro.checkedRegistryTransport(hosts)
+			defer closeIdle()
 		}
 		if ro.ctx != nil {
 			rt = &contextTransport{ctx: ro.ctx, base: rt}
@@ -656,7 +688,7 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 			}
 		}
 	}
-	if ro.source != nil || ro.urlCheck != nil {
+	if ro.source != nil || ro.gate != nil {
 		// The HTTP getter sends the index, the archive and every redirect
 		// through this transport.
 		hosts = &hostSet{}
@@ -688,11 +720,13 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		return nil, errors.Wrapf(err, "no getter for scheme %q", parsed.Scheme)
 	}
 	var getOpts []getter.Option
-	if parsed.Scheme == registry.OCIScheme && hosts != nil {
-		// An oci:// archive is pulled with a registry client, which keeps the
-		// HTTP/2 the transport above would not speak.
+	if parsed.Scheme == registry.OCIScheme && ro.gate != nil {
+		// With a check, an oci:// archive is pulled with a registry client,
+		// which keeps the HTTP/2 the transport above would not speak.
+		rt, closeIdle := ro.checkedRegistryTransport(hosts)
+		defer closeIdle()
 		client, err := newRegistryClient(registry.ClientOptHTTPClient(&http.Client{
-			Transport: ro.checkedRegistryTransport(hosts),
+			Transport: rt,
 			Timeout:   getter.DefaultHTTPTimeout * time.Second,
 		}))
 		if err != nil {

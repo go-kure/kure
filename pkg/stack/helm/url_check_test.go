@@ -13,6 +13,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"helm.sh/helm/v4/pkg/registry"
 )
@@ -199,11 +200,23 @@ func TestRenderChart_URLCheck_HTTPAllows(t *testing.T) {
 }
 
 // An oci:// archive an HTTP repository's index names is pulled with a registry
-// client, and the check is asked about its requests.
+// client, the check is asked about its requests, and no connection is left open.
 func TestRenderChart_URLCheck_HTTPAllowsOCIArchive(t *testing.T) {
 	usePlainHTTPRegistry(t)
 	fr := newFakeRegistry(t, "1")
-	repo, _ := countingServer(t, chartFiles(nil, "oci://"+hostOf(fr.srv)+"/"+fr.repo+":0.1.0"))
+	var open atomic.Int32
+	named := httptest.NewUnstartedServer(http.HandlerFunc(fr.serve))
+	named.Config.ConnState = func(_ net.Conn, s http.ConnState) {
+		if s == http.StateNew {
+			open.Add(1)
+		}
+		if s == http.StateClosed {
+			open.Add(-1)
+		}
+	}
+	named.Start()
+	t.Cleanup(named.Close)
+	repo, _ := countingServer(t, chartFiles(nil, "oci://"+hostOf(named)+"/"+fr.repo+":0.1.0"))
 	want := mustRender(t, fr.chartURL(), "0.1.0")
 
 	withAndWithoutSource(t, func(t *testing.T, src *memSource, opts []RenderOption) {
@@ -212,7 +225,13 @@ func TestRenderChart_URLCheck_HTTPAllowsOCIArchive(t *testing.T) {
 		if !bytes.Equal(got, want) {
 			t.Errorf("render differs:\n%s\nwant:\n%s", got, want)
 		}
-		wantHosts := []string{hostOf(repo), hostOf(fr.srv)}
+		// The server reads the close after the render returns.
+		for deadline := time.Now().Add(5 * time.Second); open.Load() != 0; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("%d registry connections are still open after the render", open.Load())
+			}
+		}
+		wantHosts := []string{hostOf(repo), hostOf(named)}
 		slices.Sort(wantHosts)
 		if hosts := log.hosts(); !slices.Equal(hosts, wantHosts) {
 			t.Errorf("check was asked about hosts %v, want %v", hosts, wantHosts)
@@ -311,6 +330,48 @@ func TestRenderChart_URLCheck_OCIRetry(t *testing.T) {
 	}
 	if n := requests.Load(); n != 1 {
 		t.Errorf("the registry got %d requests, want the one the check allowed", n)
+	}
+}
+
+// A refusal is final, whatever error the check returns: the client's retries
+// send nothing, though the check would now allow them.
+func TestRenderChart_URLCheck_OCIRefusalIsFinal(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistry(t, "1")
+	srv, conns := countingServer(t, http.HandlerFunc(fr.serve))
+	var asked atomic.Int32
+	// An error ORAS retries.
+	refusal := errors.Join(errHostNotAllowed, io.ErrUnexpectedEOF)
+	_, err := RenderChart("oci://"+hostOf(srv)+"/"+fr.repo, "0.1.0", nil, WithURLCheck(func(*url.URL) error {
+		if asked.Add(1) == 1 {
+			return refusal
+		}
+		return nil
+	}))
+	if !errors.Is(err, errHostNotAllowed) {
+		t.Fatalf("RenderChart error = %v, want the refusal", err)
+	}
+	if n := conns.Load(); n != 0 {
+		t.Errorf("the registry got %d connections, want 0", n)
+	}
+}
+
+// Without a check an oci:// archive an index names goes as before: kure builds
+// no registry client for it, with a content source too.
+func TestRenderChart_URLCheck_UnsetKeepsOCIArchivePath(t *testing.T) {
+	fr := newFakeRegistry(t, "1")
+	repo, _ := countingServer(t, chartFiles(nil, "oci://"+hostOf(fr.srv)+"/"+fr.repo+":0.1.0"))
+	orig := newRegistryClient
+	t.Cleanup(func() { newRegistryClient = orig })
+	built := 0
+	newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, error) {
+		built++
+		return orig(opts...)
+	}
+	// Helm's OCI getter speaks HTTPS, so the pull fails on this plain server.
+	_, err := RenderChart(repo.URL+"/testchart", "0.1.0", nil, WithContentSource(newMemSource()))
+	if err == nil || built != 0 {
+		t.Errorf("error %v with %d registry clients built by kure, want the getter's own pull", err, built)
 	}
 }
 
