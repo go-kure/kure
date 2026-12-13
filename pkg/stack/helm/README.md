@@ -175,11 +175,13 @@ The check does not cover:
 
 `WithAddressCheck` takes a function that is asked, at dial time, about each IP address a chart
 fetch attempts to connect to, together with the host name being dialled. It covers the same
-requests as the URL check. A refused connection is not made; when that fails the request, the
-render stops, and the error names the host and address and wraps the function's error.
-`CheckPublicAddress` refuses unspecified, loopback, private, link-local, shared, multicast and
-reserved addresses. To allow an internal source, return nil for it before calling
-`CheckPublicAddress`. To refuse plain `http://`, use `WithURLCheck`:
+requests as the URL check. A refused connection is not made. When a dial that met a refusal reaches
+no address, the render stops, and the error names the host and address and wraps the function's
+error. `CheckPublicAddress` refuses unspecified, loopback, private, link-local, shared, multicast
+and reserved addresses; a reserved range is refused whole, the few public addresses in some of them
+included. To allow an internal source, return nil for it before calling `CheckPublicAddress`. To
+refuse plain `http://`, use `WithURLCheck`, which also sees the archive URL a repository index
+names:
 
 <!-- doc-example: pkg/stack/helm ExampleWithAddressCheck -->
 ```go
@@ -216,6 +218,7 @@ What it does not cover:
 - A chart served from a content source, and `RenderChartFromArchive`. Neither makes a request.
 - An internal service on a public address. Refuse it in your own function.
 - A source allowed by host name. It is reached wherever that name resolves.
+- A NAT64 prefix of your own network. `CheckPublicAddress` knows `64:ff9b::/96` only.
 
 **Content source (optional):**
 
@@ -299,8 +302,8 @@ func WithURLCheck(check func(u *url.URL) error) RenderOption
 // fetch attempts to connect to; an error refuses the connection.
 func WithAddressCheck(check func(host string, addr netip.AddrPort) error) RenderOption
 
-// CheckPublicAddress returns an error naming the class of an address that is
-// not public.
+// CheckPublicAddress returns an error naming the class of an address it
+// refuses as not public.
 func CheckPublicAddress(addr netip.Addr) error
 
 // WithDigest pins an OCI chart to a manifest digest ("sha256:" + 64 lowercase

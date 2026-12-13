@@ -157,6 +157,7 @@ type requestGate struct {
 	addressCheck func(string, netip.AddrPort) error
 	mu           sync.Mutex
 	refusal      error
+	ended        bool // the render's outcome is settled
 }
 
 // ask returns nil when the request to u may be sent. The URL check gets a clone
@@ -175,17 +176,19 @@ func (g *requestGate) ask(u *url.URL) error {
 // parallel pull's, or the context's.
 func (ro renderOptions) unlessRefused(out []byte, err error) ([]byte, error) {
 	if ro.gate != nil {
-		if refusal := ro.gate.refused(); refusal != nil {
+		if refusal := ro.gate.end(); refusal != nil {
 			return nil, refusal
 		}
 	}
 	return out, err
 }
 
-// refused returns the refusal the gate keeps, or nil.
-func (g *requestGate) refused() error {
+// end returns the refusal the gate keeps, or nil, and closes the gate to dials:
+// one Go's transport still has pending calls no address check.
+func (g *requestGate) end() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	g.ended = true
 	return g.refusal
 }
 
