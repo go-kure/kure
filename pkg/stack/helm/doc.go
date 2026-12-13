@@ -11,6 +11,7 @@
 // its own and rendered. WithDigestVersion
 // renders an OCI chart at the version Flux's helm-controller installs it as,
 // the chart version with the pulled manifest digest as build metadata.
+// WithURLCheck lets the caller refuse a request of a chart fetch by its URL.
 //
 // SplitByHookWeight groups rendered objects into HookGroup values by their
 // helm.sh/hook phase and helm.sh/hook-weight, in deployment order, and drops

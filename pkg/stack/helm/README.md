@@ -152,6 +152,22 @@ fmt.Print(string(manifests))
 ```
 <!-- doc-example:end -->
 
+**URL check (optional):**
+
+`WithURLCheck` takes a function that is asked about the URL of every HTTP request a chart fetch
+makes, before it is sent. An error it returns stops the render with an error that names the host and
+wraps that error. For an HTTP repository this covers the index, the archive the index names (an
+`oci://` one included) and their redirects. For an OCI chart it covers the registry, its token
+service and blob redirects. The function may be asked about a URL more than once, and must be safe
+to call from several goroutines.
+
+The check does not cover:
+
+- the IP address a host name resolves to;
+- a proxy set in the environment (the check sees the target URL);
+- a chart served from a content source, which makes no request;
+- `RenderChartFromArchive`, which makes no request either.
+
 **Content source (optional):**
 
 `WithContentSource` lets a caller that keeps the charts it has fetched serve one again without the
@@ -161,8 +177,8 @@ host a request went to (the registry, the host of its token service when it answ
 challenge, each blob redirect, an HTTP repository's index and archive hosts, each redirect hop) to
 `Store`. A failing `Lookup` is a miss and a failing `Store` is
 ignored, so a source never fails a render and never changes its output: a stored copy renders
-byte for byte as the fetched one. kure keeps no store and applies no host policy; the caller
-checks `Hosts` against its own before it serves a stored copy, and decides for itself whether a
+byte for byte as the fetched one. kure keeps no store and applies no host policy to a stored copy;
+the caller checks `Hosts` against its own before it serves one, and decides for itself whether a
 token service host counts.
 
 A stored OCI copy is checked as a pulled child is: its manifest is no index, names no subject and
@@ -225,6 +241,10 @@ func WithReleaseName(name string) RenderOption
 
 // WithNamespace sets the release namespace used during rendering.
 func WithNamespace(namespace string) RenderOption
+
+// WithURLCheck asks check about the URL of every HTTP request a chart fetch
+// makes; an error refuses the request and stops the render.
+func WithURLCheck(check func(u *url.URL) error) RenderOption
 
 // WithDigest pins an OCI chart to a manifest digest ("sha256:" + 64 lowercase
 // hex). A pulled image index listing an image manifest with that digest has

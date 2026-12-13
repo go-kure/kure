@@ -52,8 +52,8 @@ type Content struct {
 	// during the fetch: the repository index host, the archive host and each
 	// redirect hop for an HTTP chart; the registry host, the host of its token
 	// service when it answers with a bearer challenge, and each blob redirect
-	// for an OCI chart. kure applies no host policy; a caller checks Hosts
-	// against its own before it serves a stored copy, and decides for itself
+	// for an OCI chart. kure applies no host policy to a stored copy; a caller
+	// checks Hosts against its own before it serves one, and decides for itself
 	// whether a token service host counts.
 	Hosts []string
 }
@@ -268,26 +268,38 @@ func (b *releaseOnClose) Close() error {
 	return err
 }
 
-// recordingTransport records the host of every request, a redirect hop
-// included, and sends it on through base.
+// recordingTransport records the host of every request check allows, a redirect
+// hop included, and sends it on through base.
 type recordingTransport struct {
 	hosts *hostSet
+	check func(*url.URL) error
 	base  http.RoundTripper
 }
 
 func (t *recordingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if err := t.check(req.URL); err != nil {
+		// A RoundTripper closes the body, on an error too.
+		if req.Body != nil {
+			_ = req.Body.Close()
+		}
+		return nil, err
+	}
 	t.hosts.add(req.URL.Host)
 	return t.base.RoundTrip(req)
 }
 
 // recordingHTTPTransport returns the transport Helm's HTTP getter would use
-// itself, recording the host of every request in hosts: Helm takes a
-// *http.Transport only, and its Proxy function is asked once per request,
-// redirect hops included.
-func recordingHTTPTransport(hosts *hostSet) *http.Transport {
+// itself, asking check about every request and recording the host of each it
+// allows in hosts: Helm takes a *http.Transport only, and its Proxy function is
+// asked before a request is sent, redirect hops included. An error from it
+// fails the request unsent.
+func recordingHTTPTransport(hosts *hostSet, check func(*url.URL) error) *http.Transport {
 	return &http.Transport{
 		DisableCompression: true,
 		Proxy: func(req *http.Request) (*url.URL, error) {
+			if err := check(req.URL); err != nil {
+				return nil, err
+			}
 			hosts.add(req.URL.Host)
 			return http.ProxyFromEnvironment(req)
 		},
