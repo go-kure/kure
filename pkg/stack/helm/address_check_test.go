@@ -166,6 +166,17 @@ func TestRenderChart_AddressCheck_RefusesResolvedName(t *testing.T) {
 	}
 }
 
+// A name with a refused address is still reached at an allowed one. Where
+// localhost resolves to 127.0.0.1 only, nothing is refused.
+func TestRenderChart_AddressCheck_ReachesAllowedAddressOfName(t *testing.T) {
+	repo, _ := countingServer(t, chartFiles(buildMinimalChartTar(t, "testchart", "0.1.0"), "testchart-0.1.0.tgz"))
+	want := mustRender(t, repo.URL+"/testchart", "0.1.0")
+	got := mustRender(t, "http://localhost:"+portOf(repo)+"/testchart", "0.1.0", WithAddressCheck(allowServers(repo)))
+	if !bytes.Equal(got, want) {
+		t.Errorf("render by name differs:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func portOf(srv *httptest.Server) string {
 	_, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
 	return port
