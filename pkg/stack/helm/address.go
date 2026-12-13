@@ -38,9 +38,9 @@ func WithAddressCheck(check func(host string, addr netip.AddrPort) error) Render
 	return func(o *renderOptions) { o.addressCheck = check }
 }
 
-// reservedPrefixes are the ranges CheckPublicAddress refuses as "reserved":
-// IANA special-purpose assignments not named by another class. For IPv6 they
-// are the ones inside the global unicast range, which is all it accepts.
+// reservedPrefixes are special-purpose ranges CheckPublicAddress refuses as
+// "reserved". An IPv6 address outside the global unicast range is refused as
+// that without being listed here.
 var reservedPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("192.0.0.0/24"),
 	netip.MustParsePrefix("192.0.2.0/24"),
@@ -66,9 +66,9 @@ var (
 
 // CheckPublicAddress returns nil when addr is a public address, and otherwise
 // an error naming its class: unspecified, loopback, private, link-local, shared
-// (carrier-grade NAT), multicast or reserved. An IPv6 address is public only
-// within 2000::/3; an IPv4-mapped or NAT64 (64:ff9b::/96) address is judged by
-// the IPv4 address it holds.
+// (carrier-grade NAT), multicast or reserved. An IPv4-mapped or NAT64
+// (64:ff9b::/96) address is judged by the IPv4 address it holds; any other IPv6
+// address is public only within 2000::/3.
 func CheckPublicAddress(addr netip.Addr) error {
 	if class := addressClass(addr); class != "" {
 		return errors.Errorf("%s address is not public", class)
@@ -164,10 +164,10 @@ func (g *requestGate) dialContext(d net.Dialer) func(ctx context.Context, networ
 	}
 }
 
-// guardedTransport is a transport with base's settings that dials through the
-// address check. It is built anew rather than cloned: a base cloned from
-// http.DefaultTransport may carry a TLS dial hook, which would connect without
-// the check.
+// guardedTransport is a transport that dials through the address check, with
+// base's proxy, TLS, HTTP/2, idle connection and timeout settings. It is built
+// anew rather than cloned: a base cloned from http.DefaultTransport may carry a
+// TLS dial hook, which would connect without the check.
 func (g *requestGate) guardedTransport(base http.RoundTripper) *http.Transport {
 	t, ok := base.(*http.Transport)
 	if !ok {
