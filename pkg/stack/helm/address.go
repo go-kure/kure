@@ -18,10 +18,11 @@ import (
 // HTTP repository and of an OCI pull. A connection the check refuses is not
 // made. When a dial that met a refusal reaches no address, the render stops and
 // RenderChart returns an error that names the host and address and wraps the
-// check's error. A name with both a refused and an allowed address is reached
-// at the allowed one. One render does not call check concurrently, with itself
-// or with a URL check, and does not call it after RenderChart returns. A nil
-// check is no check.
+// check's error; a render that fails for another reason while that dial is
+// still under way, a cancel say, may return that error instead. A name with
+// both a refused and an allowed address is reached at the allowed one. One
+// render does not call check concurrently, with itself or with a URL check, and
+// does not call it after RenderChart returns. A nil check is no check.
 //
 // CheckPublicAddress is a ready policy to call from check; allow an internal
 // source by returning nil for it first.
@@ -38,8 +39,8 @@ func WithAddressCheck(check func(host string, addr netip.AddrPort) error) Render
 	return func(o *renderOptions) { o.addressCheck = check }
 }
 
-// reservedPrefixes are special-purpose ranges, and the IPv6 blocks IANA keeps
-// in reserve, that CheckPublicAddress refuses as "reserved". An IPv6 address
+// reservedPrefixes are special-purpose ranges, and the IPv6 blocks IANA lists
+// as reserved, that CheckPublicAddress refuses as "reserved". An IPv6 address
 // outside the global unicast range is refused as that without being listed
 // here.
 var reservedPrefixes = []netip.Prefix{
@@ -71,10 +72,10 @@ var (
 // an error naming the class: unspecified, loopback, private, link-local, shared
 // (carrier-grade NAT), multicast or reserved. Reserved is a special-purpose
 // range, refused whole with the few public addresses some of them hold, an IPv6
-// block IANA keeps in reserve, or an IPv6 address outside 2000::/3. An
-// IPv4-mapped or NAT64 (64:ff9b::/96) address is judged by the IPv4 address it
-// holds. A NAT64 prefix of your own network is not recognised: refuse it in
-// your check.
+// block IANA lists as reserved, or an IPv6 address outside 2000::/3; other
+// unallocated space is not refused. An IPv4-mapped or NAT64 (64:ff9b::/96)
+// address is judged by the IPv4 address it holds. A NAT64 prefix of your own
+// network is not recognised: refuse it in your check.
 func CheckPublicAddress(addr netip.Addr) error {
 	if class := addressClass(addr); class != "" {
 		return errors.Errorf("%s address is not public", class)
@@ -186,9 +187,12 @@ func (g *requestGate) guardedTransport(base http.RoundTripper) *http.Transport {
 	guarded.DialContext = g.dialContext(net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second})
 	guarded.DialTLSContext = nil
 	guarded.DialTLS = nil //nolint:staticcheck // deprecated, and still dialled with when set
-	// An empty map is how HTTP/2 is turned off, so only hooks are removed.
+	// An empty map is how HTTP/2 is turned off, so only hooks are removed. An
+	// "h2" hook had HTTP/2 on, and the TLS config may still offer it.
 	if len(guarded.TLSNextProto) > 0 {
+		_, h2 := guarded.TLSNextProto["h2"]
 		guarded.TLSNextProto = nil
+		guarded.ForceAttemptHTTP2 = guarded.ForceAttemptHTTP2 || h2
 	}
 	return guarded
 }

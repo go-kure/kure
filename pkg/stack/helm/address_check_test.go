@@ -247,6 +247,10 @@ func TestRequestGate_GuardedTransport(t *testing.T) {
 	if got := (&requestGate{}).guardedTransport(off); got.TLSNextProto == nil {
 		t.Error("HTTP/2 turned off in base is turned on")
 	}
+	h2 := &http.Transport{TLSNextProto: map[string]func(string, *tls.Conn) http.RoundTripper{"h2": nil}}
+	if got := (&requestGate{}).guardedTransport(h2); got.TLSNextProto != nil || !got.ForceAttemptHTTP2 {
+		t.Error("HTTP/2 turned on by a hook of base is lost with the hook")
+	}
 	if got := (&requestGate{}).guardedTransport(nil); got.Proxy == nil || got.DialContext == nil {
 		t.Errorf("without a base transport: %+v, want the environment's proxy and the guarded dialer", got)
 	}

@@ -177,9 +177,11 @@ The check does not cover:
 fetch attempts to connect to, together with the host name being dialled. It covers the same
 requests as the URL check. A refused connection is not made. When a dial that met a refusal reaches
 no address, the render stops, and the error names the host and address and wraps the function's
-error. `CheckPublicAddress` refuses unspecified, loopback, private, link-local, shared, multicast
-and reserved addresses; a reserved range is refused whole, the few public addresses in some of them
-included. To allow an internal source, return nil for it before calling `CheckPublicAddress`. To
+error; a render that fails for another reason while that dial is still under way, a cancel say, may
+return that error instead. `CheckPublicAddress` refuses unspecified, loopback, private, link-local,
+shared, multicast and reserved addresses; a reserved range is refused whole, the few public
+addresses in some of them included, and unallocated IPv6 space IANA does not list as reserved is not
+refused. To allow an internal source, return nil for it before calling `CheckPublicAddress`. To
 refuse plain `http://`, use `WithURLCheck`, which also sees the archive URL a repository index
 names:
 
