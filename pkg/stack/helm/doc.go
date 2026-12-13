@@ -11,7 +11,9 @@
 // its own and rendered. WithDigestVersion
 // renders an OCI chart at the version Flux's helm-controller installs it as,
 // the chart version with the pulled manifest digest as build metadata.
-// WithURLCheck lets the caller refuse a request of a chart fetch by its URL.
+// WithURLCheck lets the caller refuse a request of a chart fetch by its URL,
+// and WithAddressCheck a connection of one by its IP address;
+// CheckPublicAddress is the policy that accepts public addresses only.
 //
 // SplitByHookWeight groups rendered objects into HookGroup values by their
 // helm.sh/hook phase and helm.sh/hook-weight, in deployment order, and drops

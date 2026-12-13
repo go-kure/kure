@@ -425,8 +425,8 @@ func TestRenderChart_URLCheck_UnsetKeepsOCIArchivePath(t *testing.T) {
 	}
 }
 
-// Without a check, a content source or a context, the registry client is built
-// with no option of the render's.
+// Without a URL or address check, a content source or a context, the registry
+// client is built with no option of the render's.
 func TestRenderChart_URLCheck_UnsetAddsNoClientOption(t *testing.T) {
 	fr := newFakeRegistry(t, "1")
 	orig := newRegistryClient
@@ -439,7 +439,9 @@ func TestRenderChart_URLCheck_UnsetAddsNoClientOption(t *testing.T) {
 	mustRender(t, fr.chartURL(), fr.tag)
 	mustRender(t, fr.chartURL(), fr.tag, WithURLCheck(nil))
 	mustRender(t, fr.chartURL(), fr.tag, WithURLCheck((&urlLog{}).check))
-	if want := []int{0, 0, 1}; !slices.Equal(given, want) {
+	mustRender(t, fr.chartURL(), fr.tag, WithAddressCheck(nil))
+	mustRender(t, fr.chartURL(), fr.tag, WithAddressCheck(allowServers(fr.srv)))
+	if want := []int{0, 0, 1, 0, 1}; !slices.Equal(given, want) {
 		t.Errorf("render options given to the client = %v, want %v", given, want)
 	}
 }
