@@ -157,31 +157,75 @@ func TestRenderChart_URLCheck_HTTPAllows(t *testing.T) {
 	store, _ := countingServer(t, chartFiles(archive, ""))
 	var repo *httptest.Server
 	repo, _ = countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/index.yaml" {
-			chartFiles(nil, repo.URL+"/download/testchart-0.1.0.tgz")(w, r)
-			return
+		switch r.URL.Path {
+		case "/index.yaml":
+			// Relative, so the next URL takes its user from this request's.
+			http.Redirect(w, r, "/moved/index.yaml", http.StatusFound)
+		case "/moved/index.yaml":
+			_, _ = w.Write([]byte(minimalIndexYAML("testchart", "0.1.0", repo.URL+"/download/testchart-0.1.0.tgz")))
+		default:
+			http.Redirect(w, r, store.URL+"/testchart-0.1.0.tgz", http.StatusFound)
 		}
-		http.Redirect(w, r, store.URL+"/testchart-0.1.0.tgz", http.StatusFound)
 	}))
 
 	want := mustRender(t, repo.URL+"/testchart", "0.1.0")
 	log := &urlLog{}
-	got := mustRender(t, repo.URL+"/testchart", "0.1.0", WithURLCheck(func(u *url.URL) error {
+	withUser := strings.Replace(repo.URL, "http://", "http://someone@", 1)
+	var users []string
+	got := mustRender(t, withUser+"/testchart", "0.1.0", WithURLCheck(func(u *url.URL) error {
 		err := log.check(u)
 		u.Host, u.Path = "invalid.invalid", "/changed"
+		if u.User != nil {
+			users = append(users, u.User.Username())
+			*u.User = *url.User("changed")
+		}
 		return err
 	}))
 	if !bytes.Equal(got, want) {
 		t.Errorf("render with the check differs:\n%s\nwant:\n%s", got, want)
 	}
+	if len(users) == 0 || slices.Contains(users, "changed") {
+		t.Errorf("users the check saw = %v, want the chart URL's own on every request", users)
+	}
 	wantURLs := []string{
-		repo.URL + "/index.yaml",
+		withUser + "/index.yaml",
+		withUser + "/moved/index.yaml",
 		repo.URL + "/download/testchart-0.1.0.tgz",
 		store.URL + "/testchart-0.1.0.tgz",
 	}
 	if !slices.Equal(log.urls, wantURLs) {
 		t.Errorf("check was asked about %v, want %v", log.urls, wantURLs)
 	}
+}
+
+// An oci:// archive an HTTP repository's index names is pulled with a registry
+// client, and the check is asked about its requests.
+func TestRenderChart_URLCheck_HTTPAllowsOCIArchive(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistry(t, "1")
+	repo, _ := countingServer(t, chartFiles(nil, "oci://"+hostOf(fr.srv)+"/"+fr.repo+":0.1.0"))
+	want := mustRender(t, fr.chartURL(), "0.1.0")
+
+	withAndWithoutSource(t, func(t *testing.T, src *memSource, opts []RenderOption) {
+		log := &urlLog{}
+		got := mustRender(t, repo.URL+"/testchart", "0.1.0", append(opts, WithURLCheck(log.check))...)
+		if !bytes.Equal(got, want) {
+			t.Errorf("render differs:\n%s\nwant:\n%s", got, want)
+		}
+		wantHosts := []string{hostOf(repo), hostOf(fr.srv)}
+		slices.Sort(wantHosts)
+		if hosts := log.hosts(); !slices.Equal(hosts, wantHosts) {
+			t.Errorf("check was asked about hosts %v, want %v", hosts, wantHosts)
+		}
+		if src == nil {
+			return
+		}
+		stored := slices.Clone(src.get(ContentKey{Kind: "chart", URL: repo.URL, Chart: "testchart", Version: "0.1.0"}).Hosts)
+		slices.Sort(stored)
+		if !slices.Equal(stored, wantHosts) {
+			t.Errorf("Store got hosts %v, want %v", stored, wantHosts)
+		}
+	})
 }
 
 // ociHosts is a fake registry that challenges for a bearer credential and
@@ -242,6 +286,31 @@ func TestRenderChart_URLCheck_OCIAllows(t *testing.T) {
 	slices.Sort(wantHosts)
 	if got := log.hosts(); !slices.Equal(got, wantHosts) {
 		t.Errorf("check was asked about hosts %v, want %v", got, wantHosts)
+	}
+}
+
+// A request the OCI client sends again, as it does after a 429, is asked about
+// again.
+func TestRenderChart_URLCheck_OCIRetry(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	fr := newFakeRegistry(t, "1")
+	var requests atomic.Int32
+	srv, _ := countingServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	var asked atomic.Int32
+	_, err := RenderChart("oci://"+hostOf(srv)+"/"+fr.repo, "0.1.0", nil, WithURLCheck(func(*url.URL) error {
+		if asked.Add(1) > 1 {
+			return errHostNotAllowed
+		}
+		return nil
+	}))
+	if !errors.Is(err, errHostNotAllowed) {
+		t.Fatalf("RenderChart error = %v, want the refusal of the second attempt", err)
+	}
+	if n := requests.Load(); n != 1 {
+		t.Errorf("the registry got %d requests, want the one the check allowed", n)
 	}
 }
 

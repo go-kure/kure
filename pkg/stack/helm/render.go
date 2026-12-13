@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Masterminds/semver/v3"
 	chartpkg "helm.sh/helm/v4/pkg/chart"
@@ -121,15 +122,18 @@ func WithContext(ctx context.Context) RenderOption {
 // WithURLCheck lets the caller refuse requests. check is asked about the URL of
 // every HTTP request a chart fetch makes, before it is sent. An error it
 // returns stops the render with an error that names the host and wraps that
-// error. For an HTTP repository this covers the index, the archive the index
-// names (an oci:// one included) and their redirects. For an OCI chart it covers
-// the registry, its token service and blob redirects. check gets a copy of the
-// URL. It may be asked about a URL more than once, and from several goroutines
-// at once. A nil check is no check.
+// error. Where the render's context is done or a request's timeout has passed by
+// then, the render may report that instead. For an HTTP repository the check
+// covers the index, the archive the index names (an oci:// one included) and
+// their redirects. For an OCI chart it covers the registry, its token service
+// and blob redirects. check gets a copy of the URL. It may be asked about a URL
+// more than once, and from several goroutines at once. A nil check is no check.
 //
 // The check does not cover:
 //   - The IP address a host name resolves to.
 //   - A proxy set in the environment. check sees the target URL.
+//   - A Docker credential helper. It is a separate program, and its requests
+//     are its own.
 //   - A chart served from a content source (WithContentSource). No request is
 //     made, so the caller still checks Content.Hosts.
 //   - RenderChartFromArchive, which makes no request.
@@ -138,13 +142,20 @@ func WithURLCheck(check func(u *url.URL) error) RenderOption {
 }
 
 // checkURL returns the refusal of u by the caller's check (WithURLCheck), or
-// nil. The check gets a copy of u, so it cannot change the request.
+// nil. The check gets a clone of u, so it cannot change the request.
 func (ro renderOptions) checkURL(u *url.URL) error {
 	if ro.urlCheck == nil {
 		return nil
 	}
-	asked := *u
-	return errors.Wrapf(ro.urlCheck(&asked), "request to host %s refused", u.Host)
+	return errors.Wrapf(ro.urlCheck(u.Clone()), "request to host %s refused", u.Host)
+}
+
+// checkedRegistryTransport is a registry client's own transport with the URL
+// check and host recording below its retries, so each attempt is asked about.
+func (ro renderOptions) checkedRegistryTransport(hosts *hostSet) http.RoundTripper {
+	t := registry.NewTransport(false)
+	t.Base = &recordingTransport{hosts: hosts, check: ro.checkURL, base: t.Base}
+	return t
 }
 
 // WithReleaseName sets the release name used during rendering (e.g. for
@@ -283,7 +294,7 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 		var rt http.RoundTripper = registry.NewTransport(false)
 		if ro.source != nil || ro.urlCheck != nil {
 			hosts = &hostSet{}
-			rt = &recordingTransport{hosts: hosts, check: ro.checkURL, base: rt}
+			rt = ro.checkedRegistryTransport(hosts)
 		}
 		if ro.ctx != nil {
 			rt = &contextTransport{ctx: ro.ctx, base: rt}
@@ -646,8 +657,8 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		}
 	}
 	if ro.source != nil || ro.urlCheck != nil {
-		// The getters send the index, the archive and every redirect through
-		// this transport, the OCI getter an oci:// archive takes included.
+		// The HTTP getter sends the index, the archive and every redirect
+		// through this transport.
 		hosts = &hostSet{}
 		transport := recordingHTTPTransport(hosts, ro.checkURL)
 		defer transport.CloseIdleConnections()
@@ -676,7 +687,20 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 	if err != nil {
 		return nil, errors.Wrapf(err, "no getter for scheme %q", parsed.Scheme)
 	}
-	buf, err := g.Get(archiveURL)
+	var getOpts []getter.Option
+	if parsed.Scheme == registry.OCIScheme && hosts != nil {
+		// An oci:// archive is pulled with a registry client, which keeps the
+		// HTTP/2 the transport above would not speak.
+		client, err := newRegistryClient(registry.ClientOptHTTPClient(&http.Client{
+			Transport: ro.checkedRegistryTransport(hosts),
+			Timeout:   getter.DefaultHTTPTimeout * time.Second,
+		}))
+		if err != nil {
+			return nil, errors.Wrap(err, "create registry client")
+		}
+		getOpts = append(getOpts, getter.WithRegistryClient(client))
+	}
+	buf, err := g.Get(archiveURL, getOpts...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "download chart %s", archiveURL)
 	}

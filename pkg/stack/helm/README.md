@@ -156,15 +156,17 @@ fmt.Print(string(manifests))
 
 `WithURLCheck` takes a function that is asked about the URL of every HTTP request a chart fetch
 makes, before it is sent. An error it returns stops the render with an error that names the host and
-wraps that error. For an HTTP repository this covers the index, the archive the index names (an
-`oci://` one included) and their redirects. For an OCI chart it covers the registry, its token
-service and blob redirects. The function may be asked about a URL more than once, and must be safe
-to call from several goroutines.
+wraps that error; where the render's context is done or a request's timeout has passed by then, the
+render may report that instead. For an HTTP repository the check covers the index, the archive the
+index names (an `oci://` one included) and their redirects. For an OCI chart it covers the registry,
+its token service and blob redirects. The function may be asked about a URL more than once, and must
+be safe to call from several goroutines.
 
 The check does not cover:
 
 - the IP address a host name resolves to;
 - a proxy set in the environment (the check sees the target URL);
+- a Docker credential helper, a separate program that makes its own requests;
 - a chart served from a content source, which makes no request;
 - `RenderChartFromArchive`, which makes no request either.
 
