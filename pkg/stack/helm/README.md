@@ -272,7 +272,10 @@ out, err := helm.RenderChart(
 //
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").
-// Only public unauthenticated repositories are supported.
+// Only public unauthenticated repositories are supported. An index of such a
+// repository may name an oci:// archive: RenderChart pulls it by the reference
+// in that URL, with or without a check option, and refuses it on the same
+// grounds as an oci:// chart URL (see Notes).
 //
 // version is the chart version tag (e.g. "1.16.5").
 // values are merged on top of the chart's default values.
@@ -356,8 +359,9 @@ func WithContentSource(src ContentSource) RenderOption
 // loads the archive), is the context the content
 // source gets, and rides on every request of an OCI registry pull, so a cancel
 // stops that pull in flight. The download of a chart from an HTTP repository
-// (Helm's getter takes no context) and the rendering of the templates run to
-// their end once started. A render that succeeded after its context went done
+// (Helm's getter takes no context, and nor does the pull of an oci:// archive
+// its index names) and the rendering of the templates run to their end once
+// started. A render that succeeded after its context went done
 // during the templates returns ctx.Err() and no output; one whose context went
 // done during the assembly of the rendered output may still return it, and one
 // that failed on its own returns its own error, which need not match ctx.Err().
@@ -486,6 +490,13 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
   pull. The index lists its children by media type only, without their content, so kure cannot
   tell a chart child from any other. Reference a chart pushed as a single manifest, not as an
   index, or select one child with `WithDigest`.
+- An `oci://` archive an HTTP repository's index names is pulled by the reference in its URL with
+  kure's own registry client, not Helm's OCI getter, so its root manifest is checked as an `oci://`
+  chart URL's is. With or without `WithURLCheck`, `WithAddressCheck` or `WithContentSource`, the
+  archive is refused on the grounds listed above, with an error naming its `oci://` URL and its tag
+  (its digest, for a URL with none), and an index naming one image manifest is rendered from that child, at the cost of the extra pull
+  described below. `WithDigest` cannot select a child there: it is refused for an HTTP repository.
+  The pull has the 120-second request timeout Helm's getter gave it.
 - An image index naming a single image manifest renders that child pulled on its own, by the
   digest the index lists, so the chart rendered is the one checked: the child is refused, naming
   `chartURL:version`, when its content is itself an index, names a `subject` or names a manifest as

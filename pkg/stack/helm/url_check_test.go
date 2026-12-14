@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"helm.sh/helm/v4/pkg/getter"
 	"helm.sh/helm/v4/pkg/registry"
 )
 
@@ -422,22 +423,39 @@ func TestRenderChart_URLCheck_RefusalUnderDoneContext(t *testing.T) {
 	}
 }
 
-// Without a check an oci:// archive an index names goes as before: kure builds
-// no registry client for it, with a content source too.
-func TestRenderChart_URLCheck_UnsetKeepsOCIArchivePath(t *testing.T) {
+// An oci:// archive an index names is pulled with a registry client kure builds,
+// whatever the render is set up with, so that its root manifest is checked
+// (go-kure/kure#1460). Its one option is the HTTP client, which carries the
+// request timeout Helm's OCI getter gave its own client. Before that change
+// kure built no client for an archive without a check.
+func TestRenderChart_URLCheck_OCIArchiveUsesKuresClient(t *testing.T) {
 	fr := newFakeRegistry(t, "1")
 	repo, _ := countingServer(t, chartFiles(nil, "oci://"+hostOf(fr.srv)+"/"+fr.repo+":0.1.0"))
 	orig := newRegistryClient
 	t.Cleanup(func() { newRegistryClient = orig })
-	built := 0
+	var given []int
 	newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, error) {
-		built++
-		return orig(opts...)
+		given = append(given, len(opts))
+		return registry.NewClient(append(opts, registry.ClientOptPlainHTTP(), registry.ClientOptWriter(io.Discard))...)
 	}
-	// Helm's OCI getter speaks HTTPS, so the pull fails on this plain server.
-	_, err := RenderChart(repo.URL+"/testchart", "0.1.0", nil, WithContentSource(newMemSource()))
-	if err == nil || built != 0 {
-		t.Errorf("error %v with %d registry clients built by kure, want the getter's own pull", err, built)
+	mustRender(t, repo.URL+"/testchart", "0.1.0")
+	mustRender(t, repo.URL+"/testchart", "0.1.0", WithContentSource(newMemSource()))
+	mustRender(t, repo.URL+"/testchart", "0.1.0", WithURLCheck((&urlLog{}).check))
+	if want := []int{1, 1, 1}; !slices.Equal(given, want) {
+		t.Errorf("options given to the client of each render = %v, want %v", given, want)
+	}
+}
+
+// The HTTP client of an oci:// archive's pull has the request timeout Helm's OCI
+// getter gives its own client, and the transport it is given.
+func TestArchiveClient_Timeout(t *testing.T) {
+	rt := http.DefaultTransport
+	c := archiveClient(rt)
+	if want := getter.DefaultHTTPTimeout * time.Second; c.Timeout != want {
+		t.Errorf("Timeout = %v, want %v", c.Timeout, want)
+	}
+	if c.Transport != rt {
+		t.Errorf("Transport = %v, want the one given", c.Transport)
 	}
 }
 
