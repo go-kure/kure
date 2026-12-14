@@ -22,8 +22,9 @@ import (
 // RenderChart returns an error that names the host and address and wraps the
 // check's error. So does a render that fails for another reason while that dial
 // is still under way, a deadline or a cancel say: the request ended before the
-// dial did, and the dial had reached no address. A dial that connects leaves no
-// refusal, so a failure after a connection is not reported as one. A name with
+// dial did, and the dial had reached no address. A dial that connects clears the
+// refusal it met, and only its own: one that another dial still under way met
+// stays. A name with
 // both a refused and an allowed address is reached at the allowed one. One
 // render does not call check concurrently, with itself or with a URL check, and
 // does not call it after RenderChart returns. A nil check is no check.
