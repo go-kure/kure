@@ -840,8 +840,8 @@ func archiveClient(rt http.RoundTripper) *http.Client {
 }
 
 // splitOCIRef splits an OCI reference without its scheme into its repository
-// and its version: the tag, or the digest of a reference that has none. The
-// version is empty for a reference with neither.
+// and its version: the tag, or the digest of a reference that has no tag. The
+// version is empty for a reference with neither, or with only an empty one.
 func splitOCIRef(ref string) (repo, version string) {
 	repo = ref
 	if i := strings.LastIndex(repo, "@"); i >= 0 {
@@ -849,7 +849,10 @@ func splitOCIRef(ref string) (repo, version string) {
 	}
 	// A colon with a slash after it belongs to a registry host's port, not a tag.
 	if i := strings.LastIndex(repo, ":"); i >= 0 && !strings.Contains(repo[i:], "/") {
-		repo, version = repo[:i], repo[i+1:]
+		if tag := repo[i+1:]; tag != "" {
+			version = tag
+		}
+		repo = repo[:i]
 	}
 	return repo, version
 }
