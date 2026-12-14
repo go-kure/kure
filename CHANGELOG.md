@@ -16,6 +16,42 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.6] - 2026-12-14
+
+### Added
+
+- Let a caller check every URL a chart fetch requests
+- Let a caller refuse a chart fetch's connection by address
+
+### Build
+
+- Update module github.com/cloudnative-pg/cloudnative-pg to v1.30.3
+- Update fluxcd
+- Update module golang.org/x/vuln to v1.11.0
+- Update dependency hugo to v0.172.1
+- Update dependency hugo to v0.172.2
+- Update dependency yq to v4.55.1
+
+### Fixed
+
+- Bump Go to 1.27.5 and golang.org/x/net to v0.64.0
+- Ask the URL check about each attempt and keep HTTP/2 for oci archives
+- Make a URL check refusal final and keep the unset path as it was
+- Return the URL check's refusal from every refused render
+- Keep a dial's refusal, stop checks after the render, keep transport settings
+- Keep HTTP/2 when a TLS hook had turned it on
+- Keep the HTTP version a transport with hooks had
+
+### Maintenance
+
+- Update go-kure/.github digest to 5b3dac9
+- Update go-kure/.github digest to 2b2dd00
+- Update go-kure/.github digest to d079c9b
+
+### Testing
+
+- Cover a name with a refused and an allowed address
+
 ## [0.2.0-rc.5] - 2026-12-10
 
 ### Added
