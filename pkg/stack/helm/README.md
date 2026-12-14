@@ -239,7 +239,9 @@ A stored OCI copy is checked as a pulled child is: its manifest is no index, nam
 no manifest as its config or a layer; its config is a Helm chart config; it has one chart layer, whose digest is the archive's; the
 archive loads; and with `WithDigest` its manifest has the pinned digest, so the pin is the trust
 root. The checks of an unpinned tag's root cannot run, because the root is not stored: the source
-vouches for which bytes belong to an unpinned tag. A call with `WithDigestVersion` and no
+vouches for which bytes belong to an unpinned tag. A stored copy of an HTTP repository's chart has no
+manifest to check either: one stored before kure checked the `oci://` archive an index names is served as
+stored. A call with `WithDigestVersion` and no
 `WithDigest` is never served from the source, because a tag that resolves to an image index naming
 one image manifest is versioned from the index digest, which the stored child does not carry; it
 is fetched and still stored. Any failed check is a miss and the fetch runs. A URL scheme other than

@@ -132,6 +132,13 @@ func TestSplitOCIRef(t *testing.T) {
 		"reg.example:5000/charts/x:1.2.3@" + d:    {"reg.example:5000/charts/x", "1.2.3"},
 		"reg.example/charts/x:1.2.3_build.7":      {"reg.example/charts/x", "1.2.3_build.7"},
 		"reg.example/charts/x:1.2.3+build.7@" + d: {"reg.example/charts/x", "1.2.3+build.7"},
+		// An empty tag or digest is no version, and never replaces a digest.
+		"reg.example/charts/x:":           {"reg.example/charts/x", ""},
+		"reg.example:5000/charts/x:":      {"reg.example:5000/charts/x", ""},
+		"reg.example/charts/x@":           {"reg.example/charts/x", ""},
+		"reg.example/charts/x:@" + d:      {"reg.example/charts/x", d},
+		"reg.example:5000/charts/x:@" + d: {"reg.example:5000/charts/x", d},
+		"reg.example/charts/x:1.2.3@":     {"reg.example/charts/x", "1.2.3"},
 	} {
 		if repo, version := splitOCIRef(ref); repo != want[0] || version != want[1] {
 			t.Errorf("splitOCIRef(%q) = %q, %q, want %q, %q", ref, repo, version, want[0], want[1])
