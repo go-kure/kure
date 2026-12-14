@@ -107,10 +107,11 @@ var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, e
 // WithContext lets the caller stop the render with ctx. A done ctx makes
 // RenderChart return an error that matches ctx.Err() under errors.Is, except
 // that an error of the render's own, a failed validation of the pull say, is
-// returned as it is. The one blur is at the end of an OCI blob: the registry
-// client reports a read the stop interrupted there as trailing data, as it
-// does a blob that really has some, so with ctx done that error is reported as
-// the stop.
+// returned as it is, and so is the refusal of an address check that a dial still
+// under way had met (WithAddressCheck). The one blur is at the end of an OCI
+// blob: the registry client reports a read the stop interrupted there as
+// trailing data, as it does a blob that really has some, so with ctx done that
+// error is reported as the stop.
 //
 // ctx is checked before the render starts and between its steps: before the
 // chart is looked up, before the index of an HTTP repository is fetched, before
@@ -159,6 +160,11 @@ type requestGate struct {
 	mu           sync.Mutex
 	refusal      error
 	ended        bool // the render's outcome is settled
+	// dials are the dials under way, in the order they began, each as the
+	// variable it keeps the first refusal it met in. A request that ends first,
+	// at its deadline say, returns its own error and not the dial's, which goes
+	// on, so the refusal a dial met is read from here and not from its result.
+	dials []*error
 }
 
 // ask returns nil when the request to u may be sent. The URL check gets a clone
@@ -177,7 +183,7 @@ func (g *requestGate) ask(u *url.URL) error {
 // parallel pull's, or the context's.
 func (ro renderOptions) unlessRefused(out []byte, err error) ([]byte, error) {
 	if ro.gate != nil {
-		if refusal := ro.gate.end(); refusal != nil {
+		if refusal := ro.gate.end(err != nil); refusal != nil {
 			return nil, refusal
 		}
 	}
@@ -185,11 +191,21 @@ func (ro renderOptions) unlessRefused(out []byte, err error) ([]byte, error) {
 }
 
 // end returns the refusal the gate keeps, or nil, and closes the gate to dials:
-// one Go's transport still has pending calls no address check.
-func (g *requestGate) end() error {
+// one Go's transport still has pending calls no address check. For a render that
+// failed it returns, where the gate keeps none, the refusal of the first dial
+// still under way that met one: that dial has reached no address, and the
+// render's error is of the request that ended before it did.
+func (g *requestGate) end(failed bool) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.ended = true
+	if g.refusal == nil && failed {
+		for _, met := range g.dials {
+			if *met != nil {
+				return *met
+			}
+		}
+	}
 	return g.refusal
 }
 
@@ -748,7 +764,7 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 			// The transport's own default dialer is the zero net.Dialer.
 			transport.DialContext = ro.gate.dialContext(net.Dialer{})
 		}
-		getters = getter.Getters(getter.WithTransport(transport))
+		getters = getter.Getters(getter.WithTransport(transport), getter.WithTimeout(getterTimeout))
 	}
 	// A source that waits for the context returns its error from Lookup, which
 	// lookup reads as a miss. The index request below takes no context, so a
@@ -832,6 +848,10 @@ func pullOCIArchive(archiveURL string, hosts *hostSet, ro renderOptions) ([]byte
 	}
 	return result.Chart.Data, nil
 }
+
+// getterTimeout is the request timeout of the HTTP getter that fetches an index
+// and an archive, Helm's own. Only tests change it, to end a fetch that stalls.
+var getterTimeout = getter.DefaultHTTPTimeout * time.Second
 
 // archiveClient is the HTTP client an oci:// archive is pulled with: rt, and
 // the request timeout Helm's OCI getter applies to its own client.

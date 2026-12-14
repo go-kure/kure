@@ -210,7 +210,7 @@ func TestRequestGate_NoAddressCheckAfterEnd(t *testing.T) {
 		t.Error("the check was called after the render ended")
 		return nil
 	}}
-	if err := g.end(); err != nil {
+	if err := g.end(false); err != nil {
 		t.Fatalf("end = %v, want no refusal", err)
 	}
 	conn, err := g.dialContext(net.Dialer{})(context.Background(), "tcp", srv.Listener.Addr().String())

@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"syscall"
 	"time"
 
@@ -19,8 +20,10 @@ import (
 // HTTP repository and of an OCI pull. A connection the check refuses is not
 // made. When a dial that met a refusal reaches no address, the render stops and
 // RenderChart returns an error that names the host and address and wraps the
-// check's error; a render that fails for another reason while that dial is
-// still under way, a cancel say, may return that error instead. A name with
+// check's error. So does a render that fails for another reason while that dial
+// is still under way, a deadline or a cancel say: the request ended before the
+// dial did, and the dial had reached no address. A dial that connects leaves no
+// refusal, so a failure after a connection is not reported as one. A name with
 // both a refused and an allowed address is reached at the allowed one. One
 // render does not call check concurrently, with itself or with a URL check, and
 // does not call it after RenderChart returns. A nil check is no check.
@@ -141,11 +144,29 @@ func (g *requestGate) askAddress(host, address string, refused *error) error {
 	return err
 }
 
-// keep returns the refusal a failed dial met, or nil, and makes it the render's
-// unless the render has one.
-func (g *requestGate) keep(refused *error) error {
+// begin records a dial under way: refused is where it keeps the first refusal
+// it meets.
+func (g *requestGate) begin(refused *error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	g.dials = append(g.dials, refused)
+}
+
+// finish ends the dial that began with refused. It returns the refusal a dial
+// that reached no address met, or nil, and makes it the render's unless the
+// render has one. A dial that connected leaves no refusal, and only its own:
+// another dial still under way keeps the one it met. A racer of a dial that lost
+// to a connection and asks about an address after this sets only refused, which
+// nothing reads once the dial is not in dials.
+func (g *requestGate) finish(refused *error, connected bool) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if i := slices.Index(g.dials, refused); i >= 0 {
+		g.dials = slices.Delete(g.dials, i, i+1)
+	}
+	if connected {
+		return nil
+	}
 	if g.refusal == nil {
 		g.refusal = *refused
 	}
@@ -154,7 +175,9 @@ func (g *requestGate) keep(refused *error) error {
 
 // dialContext dials as d does, putting every address it is about to connect to
 // to the address check. When the dial reaches no address and met a refusal,
-// that refusal is the dial's error and the render's.
+// that refusal is the dial's error and the render's. While the dial is under
+// way the refusal it met is the render's too, if the render ends before the
+// dial does (end).
 func (g *requestGate) dialContext(d net.Dialer) func(ctx context.Context, network, addr string) (net.Conn, error) {
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, _, err := net.SplitHostPort(addr)
@@ -162,15 +185,15 @@ func (g *requestGate) dialContext(d net.Dialer) func(ctx context.Context, networ
 			return nil, errors.Wrapf(err, "dial %s", addr)
 		}
 		var refused error // guarded by g.mu
+		g.begin(&refused)
 		dialer := d
 		dialer.Control = func(_, address string, _ syscall.RawConn) error {
 			return g.askAddress(host, address, &refused)
 		}
 		conn, err := dialer.DialContext(ctx, network, addr)
-		if err != nil {
-			if refusal := g.keep(&refused); refusal != nil {
-				return nil, refusal
-			}
+		refusal := g.finish(&refused, err == nil)
+		if err != nil && refusal != nil {
+			return nil, refusal
 		}
 		return conn, err
 	}
