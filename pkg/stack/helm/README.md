@@ -177,8 +177,10 @@ The check does not cover:
 fetch attempts to connect to, together with the host name being dialled. It covers the same
 requests as the URL check. A refused connection is not made. When a dial that met a refusal reaches
 no address, the render stops, and the error names the host and address and wraps the function's
-error; a render that fails for another reason while that dial is still under way, a cancel say, may
-return that error instead. `CheckPublicAddress` refuses unspecified, loopback, private, link-local,
+error. So does a render that fails for another reason while that dial is still under way, a deadline
+or a cancel say: the request ended before the dial did, and the dial had reached no address. A dial
+that connects leaves no refusal, so a failure after a connection is not reported as one.
+`CheckPublicAddress` refuses unspecified, loopback, private, link-local,
 shared, multicast and reserved addresses; a reserved range is refused whole, the few public
 addresses in some of them included. In IPv6 `2d00::/8`, `2e00::/7` and `3000::/4` are reserved
 ranges, and other unallocated space is not refused. To allow an internal source, return nil for it before calling `CheckPublicAddress`. To
@@ -366,7 +368,8 @@ func WithContentSource(src ContentSource) RenderOption
 // started. A render that succeeded after its context went done
 // during the templates returns ctx.Err() and no output; one whose context went
 // done during the assembly of the rendered output may still return it, and one
-// that failed on its own returns its own error, which need not match ctx.Err().
+// that failed on its own returns its own error, which need not match ctx.Err():
+// the refusal of an address check that a dial still under way had met is one.
 // Without it the render cannot be stopped.
 func WithContext(ctx context.Context) RenderOption
 
