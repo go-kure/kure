@@ -119,8 +119,9 @@ var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, e
 // handed to the content source (WithContentSource), and to every request of an
 // OCI registry pull, which a cancel therefore stops in flight. Two steps are
 // not interrupted once started: the download of a chart from an HTTP
-// repository, because Helm's HTTP getter takes no context, and the rendering
-// of the templates, an in-process call. Without WithContext the render cannot
+// repository, because Helm's HTTP getter takes no context (nor does the pull
+// of an oci:// archive its index names), and the rendering of the templates,
+// an in-process call. Without WithContext the render cannot
 // be stopped, and the content source gets context.Background().
 func WithContext(ctx context.Context) RenderOption {
 	return func(o *renderOptions) { o.ctx = ctx }
@@ -279,7 +280,10 @@ func WithDigestVersion() RenderOption {
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").
 // Only public unauthenticated repositories are supported; basic auth, client TLS,
-// and other credential mechanisms are not.
+// and other credential mechanisms are not. An index of such a repository may
+// name an oci:// archive: RenderChart pulls it by the reference in that URL,
+// with or without a check option, and refuses it on the same grounds as an
+// oci:// chart URL (below).
 //
 // version is the chart version tag (e.g. "1.16.5").
 // values are merged on top of the chart's default values.
@@ -389,14 +393,9 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 		}
 		versionDigest = result.Manifest.Digest
 	} else {
-		child, err := checkPullRoot(result.Manifest.Data)
+		result, err = checkedPull(client, chartURL, version, result)
 		if err != nil {
-			return nil, errors.Wrapf(err, "chart %s:%s", chartURL, version)
-		}
-		if child != "" {
-			if result, err = pullChild(client, chartURL, version, child, false); err != nil {
-				return nil, ro.stopped(err)
-			}
+			return nil, ro.stopped(err)
 		}
 	}
 	chrt, err := loader.LoadArchive(bytes.NewReader(result.Chart.Data))
@@ -549,6 +548,22 @@ func pullIndexChild(client *registry.Client, chartURL, version string, root *reg
 			"only an image manifest child is rendered", chartURL, version, digest, mt)
 	}
 	return pullChild(client, chartURL, version, digest, true)
+}
+
+// checkedPull returns the pull whose chart is rendered, given root, the pull of
+// chartURL at version with no digest to select a child by: root itself, once
+// checkPullRoot accepts its manifest, or for an image index naming one image
+// manifest that child, pulled on its own, once checkChild accepts it. Its
+// errors name chartURL and version.
+func checkedPull(client *registry.Client, chartURL, version string, root *registry.PullResult) (*registry.PullResult, error) {
+	child, err := checkPullRoot(root.Manifest.Data)
+	if err != nil {
+		return nil, errors.Wrapf(err, "chart %s:%s", chartURL, version)
+	}
+	if child == "" {
+		return root, nil
+	}
+	return pullChild(client, chartURL, version, child, false)
 }
 
 // pullChild pulls the image index child digest on its own, by digest, and
@@ -754,31 +769,15 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 	if err != nil {
 		return nil, errors.Wrapf(err, "parse archive URL %q", archiveURL)
 	}
-	g, err := getters.ByScheme(parsed.Scheme)
+	var data []byte
+	if parsed.Scheme == registry.OCIScheme {
+		data, err = pullOCIArchive(archiveURL, hosts, ro)
+	} else {
+		data, err = getArchive(getters, parsed.Scheme, archiveURL)
+	}
 	if err != nil {
-		return nil, errors.Wrapf(err, "no getter for scheme %q", parsed.Scheme)
+		return nil, err
 	}
-	var getOpts []getter.Option
-	if parsed.Scheme == registry.OCIScheme && ro.gate != nil {
-		// With a check, an oci:// archive is pulled with a registry client,
-		// which keeps the HTTP/2 the transport above would not speak.
-		rt, closeIdle := ro.checkedRegistryTransport(hosts)
-		defer closeIdle()
-		client, err := newRegistryClient(registry.ClientOptHTTPClient(&http.Client{
-			Transport: rt,
-			Timeout:   getter.DefaultHTTPTimeout * time.Second,
-		}))
-		if err != nil {
-			return nil, errors.Wrap(err, "create registry client")
-		}
-		getOpts = append(getOpts, getter.WithRegistryClient(client))
-	}
-	buf, err := g.Get(archiveURL, getOpts...)
-	if err != nil {
-		return nil, errors.Wrapf(err, "download chart %s", archiveURL)
-	}
-
-	data := buf.Bytes()
 	chrt, err := loader.LoadArchive(bytes.NewReader(data))
 	if err != nil {
 		return nil, errors.Wrap(err, "load chart archive")
@@ -787,6 +786,72 @@ func renderHTTP(chartURL, version string, values map[string]any, ro renderOption
 		ro.store(key, Content{Data: data, Hosts: hosts.list()})
 	}
 	return renderChart(chrt, values, opts...)
+}
+
+// getArchive downloads archiveURL with the getter for its scheme.
+func getArchive(getters getter.Providers, scheme, archiveURL string) ([]byte, error) {
+	g, err := getters.ByScheme(scheme)
+	if err != nil {
+		return nil, errors.Wrapf(err, "no getter for scheme %q", scheme)
+	}
+	buf, err := g.Get(archiveURL)
+	if err != nil {
+		return nil, errors.Wrapf(err, "download chart %s", archiveURL)
+	}
+	return buf.Bytes(), nil
+}
+
+// pullOCIArchive pulls the oci:// archive an HTTP repository's index names and
+// returns its chart archive. Helm's OCI getter returns only the chart layer, so
+// the root manifest it pulled could not be checked: the archive is pulled with
+// kure's own registry client instead, and goes through the checks an oci://
+// chart URL gets (checkedPull). hosts is the set a content source or a request
+// check records into, or nil when the render has neither.
+func pullOCIArchive(archiveURL string, hosts *hostSet, ro renderOptions) ([]byte, error) {
+	rt := http.RoundTripper(registry.NewTransport(false))
+	if hosts != nil {
+		var closeIdle func()
+		rt, closeIdle = ro.checkedRegistryTransport(hosts)
+		defer closeIdle()
+	}
+	client, err := newRegistryClient(registry.ClientOptHTTPClient(archiveClient(rt)))
+	if err != nil {
+		return nil, errors.Wrap(err, "create registry client")
+	}
+	// The reference is the one Helm's OCI getter pulled: the URL without its
+	// scheme, the render passing it no version.
+	ref := strings.TrimPrefix(archiveURL, registry.OCIScheme+"://")
+	result, err := client.Pull(ref)
+	if err != nil {
+		return nil, errors.Wrapf(err, "download chart %s", archiveURL)
+	}
+	repo, version := splitOCIRef(ref)
+	result, err = checkedPull(client, registry.OCIScheme+"://"+repo, version, result)
+	if err != nil {
+		return nil, err
+	}
+	return result.Chart.Data, nil
+}
+
+// archiveClient is the HTTP client an oci:// archive is pulled with: rt, and
+// the request timeout Helm's OCI getter applies to its own client.
+func archiveClient(rt http.RoundTripper) *http.Client {
+	return &http.Client{Transport: rt, Timeout: getter.DefaultHTTPTimeout * time.Second}
+}
+
+// splitOCIRef splits an OCI reference without its scheme into its repository
+// and its version: the tag, or the digest of a reference that has none. The
+// version is empty for a reference with neither.
+func splitOCIRef(ref string) (repo, version string) {
+	repo = ref
+	if i := strings.LastIndex(repo, "@"); i >= 0 {
+		repo, version = repo[:i], repo[i+1:]
+	}
+	// A colon with a slash after it belongs to a registry host's port, not a tag.
+	if i := strings.LastIndex(repo, ":"); i >= 0 && !strings.Contains(repo[i:], "/") {
+		repo, version = repo[:i], repo[i+1:]
+	}
+	return repo, version
 }
 
 // renderChart renders an already-loaded chart with the given values.
