@@ -179,7 +179,8 @@ requests as the URL check. A refused connection is not made. When a dial that me
 no address, the render stops, and the error names the host and address and wraps the function's
 error. So does a render that fails for another reason while that dial is still under way, a deadline
 or a cancel say: the request ended before the dial did, and the dial had reached no address. A dial
-that connects leaves no refusal, so a failure after a connection is not reported as one.
+that connects clears the refusal it met, and only its own: one that another dial still under way met
+stays.
 `CheckPublicAddress` refuses unspecified, loopback, private, link-local,
 shared, multicast and reserved addresses; a reserved range is refused whole, the few public
 addresses in some of them included. In IPv6 `2d00::/8`, `2e00::/7` and `3000::/4` are reserved

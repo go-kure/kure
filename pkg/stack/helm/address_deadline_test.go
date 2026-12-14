@@ -10,8 +10,11 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"os"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -37,17 +40,23 @@ const stallDeadline = time.Second
 // stallListener listens on a loopback port whose connections never complete: its
 // backlog is 0 and its accept queue is filled, so a further connect has its SYN
 // dropped and blocks. It returns the port, and a function that lets the next
-// connect complete: its retry, a second after its first SYN, then connects. It
-// closes both ends with t.Cleanup.
-func stallListener(t *testing.T) (port int, release func()) {
+// connect complete: its retry, a second after its first SYN, then connects.
+// Where a connect completed after the release, queued takes it off the queue
+// and reports that there was one. It closes every socket with t.Cleanup.
+func stallListener(t *testing.T) (port int, release func(), queued func() bool) {
 	t.Helper()
 	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM|syscall.SOCK_NONBLOCK, 0)
 	if err != nil {
 		t.Fatalf("socket: %v", err)
 	}
+	var mu sync.Mutex // guards fds and closed
 	fds := []int{fd}
-	var mu sync.Mutex
 	closed := map[int]bool{}
+	track := func(f int) {
+		mu.Lock()
+		defer mu.Unlock()
+		fds = append(fds, f)
+	}
 	closeFD := func(f int) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -57,7 +66,10 @@ func stallListener(t *testing.T) (port int, release func()) {
 		}
 	}
 	t.Cleanup(func() {
-		for _, f := range fds {
+		mu.Lock()
+		all := slices.Clone(fds)
+		mu.Unlock()
+		for _, f := range all {
 			closeFD(f)
 		}
 	})
@@ -80,11 +92,22 @@ func stallListener(t *testing.T) (port int, release func()) {
 		if err != nil {
 			t.Fatalf("socket: %v", err)
 		}
-		fds = append(fds, c)
+		track(c)
 		if i > 0 {
 			blocked = append(blocked, c)
 		}
-		_ = syscall.Connect(c, &syscall.SockaddrInet4{Addr: [4]byte{127, 0, 0, 1}, Port: port})
+		// A nonblocking connect is under way, or done on loopback.
+		if err := syscall.Connect(c, &syscall.SockaddrInet4{Addr: [4]byte{127, 0, 0, 1}, Port: port}); err != nil && err != syscall.EINPROGRESS {
+			t.Fatalf("connect: %v", err)
+		}
+	}
+	accept := func() bool {
+		nfd, _, err := syscall.Accept(fd)
+		if err != nil {
+			return false
+		}
+		track(nfd)
+		return true
 	}
 	var once sync.Once
 	release = func() {
@@ -94,21 +117,27 @@ func stallListener(t *testing.T) (port int, release func()) {
 			for _, c := range blocked {
 				closeFD(c)
 			}
-			if nfd, _, err := syscall.Accept(fd); err == nil {
-				fds = append(fds, nfd)
+			if !accept() {
+				t.Error("the queued connection was not there to take: the next connect stays blocked")
 			}
 		})
 	}
-	return port, release
+	return port, release, accept
 }
 
 // useStallName makes stallName resolve to fd00::1 and 127.0.0.1 for the rest of
 // the test. net.DefaultResolver is one variable for the whole test binary, so a
 // test that calls it does not call t.Parallel. Go creates the IPv6 socket before
 // it asks the check about the address, so the test needs IPv6 sockets, though no
-// IPv6 route; a kernel without them skips it.
+// IPv6 route; a kernel without them skips it, and so does an environment with a
+// proxy set, which the fetch would dial in place of the stalled address.
 func useStallName(t *testing.T) {
 	t.Helper()
+	for _, name := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
+		if os.Getenv(name) != "" {
+			t.Skipf("%s is set: the fetch would dial the proxy, not the stalled address", name)
+		}
+	}
 	probe, err := syscall.Socket(syscall.AF_INET6, syscall.SOCK_STREAM, 0)
 	if err != nil {
 		t.Skipf("no IPv6 sockets, so fd00::1 never reaches the address check: %v", err)
@@ -227,7 +256,7 @@ func metSignal() (check func(string, netip.AddrPort) error, met <-chan struct{})
 // render that failed reports the refusal; one that succeeded does not.
 func TestRequestGate_EndReportsTheRefusalOfADialUnderWay(t *testing.T) {
 	useStallName(t)
-	port, _ := stallListener(t)
+	port, _, _ := stallListener(t)
 	check, met := metSignal()
 	g := &requestGate{addressCheck: check}
 	done, cancel := stalledDial(t, g, met, port)
@@ -249,18 +278,27 @@ func TestRequestGate_EndReportsTheRefusalOfADialUnderWay(t *testing.T) {
 // still blocked keeps the refusal it met.
 func TestRequestGate_ADialThatConnectsClearsOnlyItsOwnRefusal(t *testing.T) {
 	useStallName(t)
-	blockedPort, _ := stallListener(t)
-	laterPort, releaseLater := stallListener(t)
-	// The dial of laterPort is let through when it meets its refusal, so it
-	// connects after meeting one.
-	released := func(addr netip.AddrPort) {
-		if int(addr.Port()) == laterPort {
-			releaseLater()
-		}
+	blockedPort, _, _ := stallListener(t)
+	// The dial of a later listener is let through when it meets its refusal, so
+	// it connects after meeting one. Each use takes a listener of its own: the
+	// release of one is spent once.
+	type later struct {
+		port     int
+		released func(netip.AddrPort)
 	}
-	dialLater := func(g *requestGate) {
+	newLater := func() later {
+		port, release, _ := stallListener(t)
+		return later{port, func(addr netip.AddrPort) {
+			if int(addr.Port()) == port {
+				release()
+			}
+		}}
+	}
+	dialLater := func(g *requestGate, l later) {
 		t.Helper()
-		conn, err := g.dialContext(net.Dialer{})(context.Background(), "tcp", net.JoinHostPort(stallName, fmt.Sprint(laterPort)))
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		conn, err := g.dialContext(net.Dialer{})(ctx, "tcp", net.JoinHostPort(stallName, fmt.Sprint(l.port)))
 		if err != nil {
 			t.Fatalf("a dial of a name with an allowed address: %v", err)
 		}
@@ -268,21 +306,25 @@ func TestRequestGate_ADialThatConnectsClearsOnlyItsOwnRefusal(t *testing.T) {
 	}
 
 	// A dial that connects after it met a refusal leaves none.
-	g := &requestGate{addressCheck: allowLoopbackV4(released)}
-	dialLater(g)
+	first := newLater()
+	g := &requestGate{addressCheck: allowLoopbackV4(first.released)}
+	dialLater(g, first)
 	if err := g.end(true); err != nil {
 		t.Errorf("end after a dial that connected = %v, want no refusal", err)
 	}
 
 	// With another dial blocked, the first one connecting leaves that one's refusal.
-	check, met := metSignal()
-	g = &requestGate{addressCheck: func(host string, addr netip.AddrPort) error {
-		released(addr)
-		return check(host, addr)
-	}}
-	laterPort, releaseLater = stallListener(t) // the first one's queue is spent
+	second := newLater()
+	var once sync.Once
+	met := make(chan struct{})
+	g = &requestGate{addressCheck: allowLoopbackV4(func(addr netip.AddrPort) {
+		second.released(addr)
+		if int(addr.Port()) == blockedPort {
+			once.Do(func() { close(met) })
+		}
+	})}
 	done, cancel := stalledDial(t, g, met, blockedPort)
-	dialLater(g)
+	dialLater(g, second)
 	if err := g.end(true); err == nil || !strings.Contains(err.Error(), refusedAt(blockedPort)) {
 		t.Errorf("end with a dial still blocked = %v, want %q", err, refusedAt(blockedPort))
 	}
@@ -319,11 +361,13 @@ func requireRefused(t *testing.T, err error, port int) {
 // address ends reports the refusal the dial met, in place of the deadline.
 func TestRenderChart_AddressCheck_OCIRefusalSurvivesTheCallersDeadline(t *testing.T) {
 	useStallName(t)
-	port, _ := stallListener(t)
+	port, _, _ := stallListener(t)
+	// The clock starts before the deadline does, so the render cannot end
+	// before stallDeadline has passed on it.
+	start := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), stallDeadline)
 	defer cancel()
 
-	start := time.Now()
 	_, err := RenderChart(fmt.Sprintf("oci://%s:%d/charts/testchart", stallName, port), "0.1.0", nil,
 		WithContext(ctx), WithAddressCheck(allowLoopbackV4(nil)))
 	requireStalled(t, start)
@@ -334,7 +378,7 @@ func TestRenderChart_AddressCheck_OCIRefusalSurvivesTheCallersDeadline(t *testin
 // allowed address ends reports the refusal the dial met, in place of the timeout.
 func TestRenderChart_AddressCheck_HTTPRefusalSurvivesTheClientTimeout(t *testing.T) {
 	useStallName(t)
-	port, _ := stallListener(t)
+	port, _, _ := stallListener(t)
 	previous := getterTimeout
 	getterTimeout = stallDeadline
 	t.Cleanup(func() { getterTimeout = previous })
@@ -350,17 +394,26 @@ func TestRenderChart_AddressCheck_HTTPRefusalSurvivesTheClientTimeout(t *testing
 // allowed address connects, after the dial met the refusal, and never answers.
 func TestRenderChart_AddressCheck_ATimeoutAfterAConnectionIsNoRefusal(t *testing.T) {
 	useStallName(t)
-	port, release := stallListener(t)
+	port, release, queued := stallListener(t)
 	previous := getterTimeout
 	// Over the second the connect takes to complete once it is released.
 	getterTimeout = 3 * stallDeadline
 	t.Cleanup(func() { getterTimeout = previous })
 
+	var met atomic.Bool
 	start := time.Now()
 	_, err := RenderChart(fmt.Sprintf("http://%s:%d/testchart", stallName, port), "0.1.0", nil,
-		WithAddressCheck(allowLoopbackV4(func(netip.AddrPort) { release() })))
+		WithAddressCheck(allowLoopbackV4(func(netip.AddrPort) { met.Store(true); release() })))
 	if elapsed := time.Since(start); elapsed < getterTimeout {
 		t.Errorf("the render ended after %v, before the client timeout of %v", elapsed, getterTimeout)
+	}
+	// The test means what it says only if the dial met the refusal and then
+	// connected: the listener holds the render's connection.
+	if !met.Load() {
+		t.Error("the dial never met the refusal")
+	}
+	if !queued() {
+		t.Error("the listener never got the render's connection")
 	}
 	if err == nil {
 		t.Fatal("the render of a server that never answers succeeded")
