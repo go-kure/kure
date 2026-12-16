@@ -1,4 +1,4 @@
-=== install bundle: 13 objects, sha256 08353cc88ce92aca9c374fab0259994ddac1f7e89cdd0462b3318443e500e8c7 ===
+=== install bundle: 13 objects, sha256 bd526de089236a46d66b0e3dcb00c21ae3d38897f03af3057bad2a645d4ebb89 ===
 ClusterRole: 4
 ClusterRoleBinding: 1
 CustomResourceDefinition: 4
