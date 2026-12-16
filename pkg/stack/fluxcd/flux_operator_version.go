@@ -11,4 +11,4 @@ package fluxcd
 // scripts/sync-flux-operator-pin.sh writes the value from go.mod's version,
 // together with the bundle, and Renovate runs it after a module bump. The
 // manual refresh procedure is on FluxOperatorInstallObjects.
-const FluxOperatorVersion = "v0.64.1" // doc-gate:trivial
+const FluxOperatorVersion = "v0.65.0" // doc-gate:trivial
