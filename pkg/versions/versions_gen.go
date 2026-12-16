@@ -45,9 +45,9 @@ var infrastructure = []Dependency{
 	{
 		Name:           "flux-operator",
 		GoModule:       "github.com/controlplaneio-fluxcd/flux-operator",
-		SupportedRange: "0.23 - 0.64",
+		SupportedRange: "0.23 - 0.65",
 		Min:            "0.23",
-		Max:            "0.64",
+		Max:            "0.65",
 		VersionBasis:   "semver",
 		FloorModule:    "",
 	},
