@@ -177,15 +177,17 @@ func stuckInTrailingDataRead(stop <-chan struct{}) bool {
 func TestRenderOptions_Stopped_TrailingData(t *testing.T) {
 	err := errors.Join(errors.New("pull"), content.ErrTrailingData)
 
-	if got := (renderOptions{ctx: cancelledCtx()}).stopped(err); !errors.Is(got, err) || errors.Is(got, context.Canceled) {
-		t.Errorf("with a done context, got %v, want the error as it was", got)
-	}
-	if got := (renderOptions{}).stopped(err); !errors.Is(got, err) {
-		t.Errorf("with no context, got %v, want the error as it was", got)
-	}
 	live, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if got := (renderOptions{ctx: live}).stopped(err); !errors.Is(got, err) {
-		t.Errorf("with a live context, got %v, want the error as it was", got)
+	cases := map[string]renderOptions{
+		"a done context": {ctx: cancelledCtx()},
+		"no context":     {},
+		"a live context": {ctx: live},
+	}
+	for name, o := range cases {
+		// The same value, not one that only matches it.
+		if got := o.stopped(err); got != err { //nolint:errorlint // identity is the claim
+			t.Errorf("with %s, got %v, want the error as it was", name, got)
+		}
 	}
 }
