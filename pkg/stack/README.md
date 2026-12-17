@@ -543,10 +543,9 @@ integration, the labels and annotations a bundle adds to its objects, and the as
 rendered templates are examples. The result of such a call is complete and correct; it only came
 after the context was done. A step that failed on its own returns its own error as it always did,
 with whatever it returned beside it, and that error need not match the context's. A step that
-failed because the context stopped it returns the context's error: so does an OCI blob read the
-stop interrupts at its end, where the registry client reports trailing data in place of the
-read's error. It reports the same for a blob that really has trailing data, so a trailing-data
-error that arrives once the context is done is returned as the context's error.
+failed because the context stopped it returns the context's error, an OCI blob read the stop
+interrupts at its end included. A defect of the data, such as a blob with trailing data, is
+returned as it is, even once the context is done.
 
 **Giving a config the context.** A config that does work a caller may want to stop implements
 `ContextApplicationConfig` next to `ApplicationConfig`:

@@ -425,9 +425,10 @@ func TestRenderChart_URLCheck_RefusalUnderDoneContext(t *testing.T) {
 
 // An oci:// archive an index names is pulled with a registry client kure builds,
 // whatever the render is set up with, so that its root manifest is checked
-// (go-kure/kure#1460). Its one option is the HTTP client, which carries the
-// request timeout Helm's OCI getter gave its own client. Before that change
-// kure built no client for an archive without a check.
+// (go-kure/kure#1460). Its options are the HTTP client, which carries the
+// request timeout Helm's OCI getter gave its own client, and the authorizer
+// every client of kure's gets (pullClient). Before that change kure built no
+// client for an archive without a check.
 func TestRenderChart_URLCheck_OCIArchiveUsesKuresClient(t *testing.T) {
 	fr := newFakeRegistry(t, "1")
 	repo, _ := countingServer(t, chartFiles(nil, "oci://"+hostOf(fr.srv)+"/"+fr.repo+":0.1.0"))
@@ -441,7 +442,7 @@ func TestRenderChart_URLCheck_OCIArchiveUsesKuresClient(t *testing.T) {
 	mustRender(t, repo.URL+"/testchart", "0.1.0")
 	mustRender(t, repo.URL+"/testchart", "0.1.0", WithContentSource(newMemSource()))
 	mustRender(t, repo.URL+"/testchart", "0.1.0", WithURLCheck((&urlLog{}).check))
-	if want := []int{1, 1, 1}; !slices.Equal(given, want) {
+	if want := []int{2, 2, 2}; !slices.Equal(given, want) {
 		t.Errorf("options given to the client of each render = %v, want %v", given, want)
 	}
 }
@@ -460,7 +461,8 @@ func TestArchiveClient_Timeout(t *testing.T) {
 }
 
 // Without a URL or address check, a content source or a context, the registry
-// client is built with no option of the render's.
+// client is built with no option of the render's, only the authorizer every
+// client of kure's gets (pullClient).
 func TestRenderChart_URLCheck_UnsetAddsNoClientOption(t *testing.T) {
 	fr := newFakeRegistry(t, "1")
 	orig := newRegistryClient
@@ -475,7 +477,7 @@ func TestRenderChart_URLCheck_UnsetAddsNoClientOption(t *testing.T) {
 	mustRender(t, fr.chartURL(), fr.tag, WithURLCheck((&urlLog{}).check))
 	mustRender(t, fr.chartURL(), fr.tag, WithAddressCheck(nil))
 	mustRender(t, fr.chartURL(), fr.tag, WithAddressCheck(allowServers(fr.srv)))
-	if want := []int{0, 0, 1, 0, 1}; !slices.Equal(given, want) {
+	if want := []int{1, 1, 2, 1, 2}; !slices.Equal(given, want) {
 		t.Errorf("render options given to the client = %v, want %v", given, want)
 	}
 }

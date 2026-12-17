@@ -78,9 +78,9 @@ func TestRenderChartFromArchive_WithContext_CheckedBeforeTheArchiveLoads(t *test
 
 // A registry that has sent the whole declared blob and stalls before the last
 // chunk of its chunked response leaves the pull reading to the end of the
-// blob. oras-go reads one more byte there, and turns the read error that the
-// caller's stop causes into content.ErrTrailingData. The caller still gets
-// its own error.
+// blob. oras-go reads one more byte there, and wraps the read error that the
+// caller's stop causes. The caller gets its own error, and no report of
+// trailing data.
 func TestRenderChart_WithContext_StoppedBeforeTheLastChunkOfABlob(t *testing.T) {
 	usePlainHTTPRegistry(t)
 	chartTar := buildLabelledChartTar(t, "0.1.0")
@@ -171,16 +171,14 @@ func stuckInTrailingDataRead(stop <-chan struct{}) bool {
 	return false
 }
 
-// stopped puts the context's error in place of a trailing-data error only
-// when the context is done: with no stop, trailing data is a defect of the
-// blob and is returned as it is. With a stop it cannot tell a stopped read
-// from real trailing data, since the registry client reports both alike, and
-// it reports the stop.
+// Trailing data is a defect of the blob, so stopped returns it as it is, with
+// the context done too: the registry client reports a read the stop interrupted
+// as a failed read, never as trailing data.
 func TestRenderOptions_Stopped_TrailingData(t *testing.T) {
 	err := errors.Join(errors.New("pull"), content.ErrTrailingData)
 
-	if got := (renderOptions{ctx: cancelledCtx()}).stopped(err); !errors.Is(got, context.Canceled) {
-		t.Errorf("with a done context, got %v, want one matching context.Canceled", got)
+	if got := (renderOptions{ctx: cancelledCtx()}).stopped(err); !errors.Is(got, err) || errors.Is(got, context.Canceled) {
+		t.Errorf("with a done context, got %v, want the error as it was", got)
 	}
 	if got := (renderOptions{}).stopped(err); !errors.Is(got, err) {
 		t.Errorf("with no context, got %v, want the error as it was", got)
