@@ -61,7 +61,7 @@
 // caller down: the document, or the list item, becomes one of those errors. It
 // names the object and carries the panic's value, as in
 //
-//	the decoder panicked on CiliumNetworkPolicy "default/p": runtime error: invalid memory address or nil pointer dereference
+//	the decoder panicked on Deployment "default/p": runtime error: invalid memory address or nil pointer dereference
 //
 // and the documents and items beside it are still returned. A panic whose
 // value is an error keeps it in the chain; the stack trace is not kept.
