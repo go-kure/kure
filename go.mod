@@ -81,6 +81,7 @@ require (
 	github.com/rajsinghtech/garage-operator v0.9.10
 	go.universe.tf/metallb v0.16.2
 	go.yaml.in/yaml/v2 v2.4.5
+	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/tools v0.54.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
