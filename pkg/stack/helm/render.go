@@ -28,7 +28,6 @@ import (
 	"helm.sh/helm/v4/pkg/getter"
 	"helm.sh/helm/v4/pkg/registry"
 	repov1 "helm.sh/helm/v4/pkg/repo/v1"
-	"oras.land/oras-go/v2/content"
 
 	"github.com/go-kure/kure/pkg/errors"
 )
@@ -70,18 +69,14 @@ func (ro renderOptions) context() context.Context {
 // an error of Helm's or the transport's making that wraps context.Canceled
 // (the transport cancels it) or context.DeadlineExceeded, and it is the
 // caller's own cancel or deadline that the caller must get back, as errors.Is
-// reads it. So does a stop that falls where the registry client reads one
-// byte past the end of a blob: oras-go turns that read's error into
-// content.ErrTrailingData, whatever its cause, and with the context done the
-// stop is taken to be the cause. Any other error, a failed validation of the pull say, is
-// returned as it is, even when the context is done.
+// reads it. Any other error, a failed validation of the pull or a blob with
+// trailing data say, is returned as it is, even when the context is done.
 func (ro renderOptions) stopped(err error) error {
 	if err == nil {
 		return nil
 	}
 	if ctxErr := ro.context().Err(); ctxErr != nil &&
-		(stderrors.Is(err, context.Canceled) || stderrors.Is(err, context.DeadlineExceeded) ||
-			stderrors.Is(err, content.ErrTrailingData)) {
+		(stderrors.Is(err, context.Canceled) || stderrors.Is(err, context.DeadlineExceeded)) {
 		return ctxErr
 	}
 	return err
@@ -97,9 +92,10 @@ type RenderOption func(*renderOptions)
 // hex, as an OCI registry reports a manifest digest.
 var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
-// newRegistryClient creates the client renderOCI pulls with. It is a variable
+// newRegistryClient creates the client a chart is pulled with. It is a variable
 // so tests can point it at a plain-HTTP registry served in-process. opts are
-// the options the render itself needs, such as a recording HTTP client.
+// what pullClient sets: the render's HTTP client, when it has one, such as a
+// recording one, and the authorizer.
 var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, error) {
 	return registry.NewClient(opts...)
 }
@@ -108,10 +104,7 @@ var newRegistryClient = func(opts ...registry.ClientOption) (*registry.Client, e
 // RenderChart return an error that matches ctx.Err() under errors.Is, except
 // that an error of the render's own, a failed validation of the pull say, is
 // returned as it is, and so is the refusal of an address check that a dial still
-// under way had met (WithAddressCheck). The one blur is at the end of an OCI
-// blob: the registry client reports a read the stop interrupted there as
-// trailing data, as it does a blob that really has some, so with ctx done that
-// error is reported as the stop.
+// under way had met (WithAddressCheck).
 //
 // ctx is checked before the render starts and between its steps: before the
 // chart is looked up, before the index of an HTTP repository is fetched, before
@@ -290,8 +283,11 @@ func WithDigestVersion() RenderOption {
 // RenderChart pulls a Helm chart and renders it client-side (equivalent to `helm template`),
 // returning multi-doc YAML.
 //
-// OCI registries: chartURL must start with "oci://". Authentication uses the
-// local Docker credential store (~/.docker/config.json).
+// OCI registries: chartURL must start with "oci://". Authentication reads Helm's
+// registry config, then the local Docker credential store
+// (~/.docker/config.json) for a host Helm's config has no entry for. A token
+// realm on a private or shared address is refused, unless its host name is the
+// registry's own.
 //
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").
@@ -372,7 +368,7 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 		}
 	}
 	var hosts *hostSet
-	var clientOpts []registry.ClientOption
+	var hc *http.Client
 	if ro.source != nil || ro.ctx != nil || ro.gate != nil {
 		// Helm's Pull takes no context, so the caller's rides on every request
 		// the client sends, and the URL check and host recording sit below it.
@@ -386,12 +382,12 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 		if ro.ctx != nil {
 			rt = &contextTransport{ctx: ro.ctx, base: rt}
 		}
-		clientOpts = append(clientOpts, registry.ClientOptHTTPClient(&http.Client{Transport: rt}))
+		hc = &http.Client{Transport: rt}
 	}
 	if err := ro.context().Err(); err != nil {
 		return nil, err
 	}
-	client, err := newRegistryClient(clientOpts...)
+	client, err := pullClient(hc)
 	if err != nil {
 		return nil, errors.Wrap(err, "create registry client")
 	}
@@ -830,7 +826,7 @@ func pullOCIArchive(archiveURL string, hosts *hostSet, ro renderOptions) ([]byte
 		rt, closeIdle = ro.checkedRegistryTransport(hosts)
 		defer closeIdle()
 	}
-	client, err := newRegistryClient(registry.ClientOptHTTPClient(archiveClient(rt)))
+	client, err := pullClient(archiveClient(rt))
 	if err != nil {
 		return nil, errors.Wrap(err, "create registry client")
 	}

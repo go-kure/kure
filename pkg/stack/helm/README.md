@@ -272,8 +272,11 @@ out, err := helm.RenderChart(
 ```go
 // RenderChart pulls a Helm chart and renders it client-side, returning multi-doc YAML.
 //
-// OCI registries: chartURL must start with "oci://". Authentication uses the
-// local Docker credential store (~/.docker/config.json).
+// OCI registries: chartURL must start with "oci://". Authentication reads Helm's
+// registry config, then the local Docker credential store
+// (~/.docker/config.json) for a host Helm's config has no entry for. A token
+// realm on a private or shared address is refused, unless its host name is the
+// registry's own.
 //
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").
@@ -461,7 +464,14 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
 
 ## Notes
 
-- OCI authentication uses the local Docker credential store (`~/.docker/config.json`).
+- OCI authentication reads Helm's registry config (what `helm registry login` writes), then the
+  local Docker credential store (`~/.docker/config.json`) for a host Helm's config has no entry
+  for.
+- A token realm, the token service a registry names when it asks for a bearer token, is refused
+  when its address is loopback, link-local, private (RFC 1918, IPv6 unique-local), shared
+  (100.64.0.0/10) or a cloud metadata address, unless its host name is the registry's own. No
+  option allows one. The realm's name is resolved when the challenge arrives;
+  `WithAddressCheck` checks the address each connection is made to.
 - Dependencies of a chart with `apiVersion` `v1` or `v2` are processed as `helm template`
   processes them: a subchart that its `condition` or `tags` disable is not rendered, and
   dependency aliases and `import-values` apply.
