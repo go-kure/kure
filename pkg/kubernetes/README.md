@@ -471,12 +471,15 @@ Status types are not entered. A kind's status is reported by the cluster and nev
 constructed by a caller, so a gate there says nothing about whether a manifest kure
 builds applies as written — and that is where most of the markers are.
 
-Against the current pins, the walk finds 131 maturity-carrying construction-side
+Against the current pins, the walk finds 134 maturity-carrying construction-side
 fields, of which 43 require a feature gate (42 in `k8s.io/api`, one in
-`k8s.io/apiextensions-apiserver`); 25 are documented alpha, 14 beta and 69
-deprecated, the remaining 23 are gated without a documented stability claim, and 97
-distinct status types are skipped. No CRD module kure pins uses `+featureGate` at
-all. These numbers move with the pins and are not asserted by any test; the pins
+`k8s.io/apiextensions-apiserver`); 25 are documented alpha, 14 beta and 72
+deprecated, the remaining 23 are gated without a documented stability claim, and 110
+distinct status types are skipped. Three of the deprecated fields came with
+CloudNativePG v1.31: `ClusterSpec.minSyncReplicas`, `ClusterSpec.maxSyncReplicas` and
+`PostgresConfiguration.syncReplicaElectionConstraint`, which upstream removes in
+v1.33 in favour of `postgresql.synchronous`. No CRD module kure pins uses
+`+featureGate` at all. These numbers move with the pins and are not asserted by any test; the pins
 themselves are not restated here — every generated row carries the module and
 version it was read from (a kind whose type kure holds itself names kure's own module
 with no version), and the exact build versions live in the generated

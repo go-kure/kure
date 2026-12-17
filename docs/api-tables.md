@@ -160,17 +160,17 @@ for the kinds whose scope the API server defines.
 | `operator.victoriametrics.com/v1` | `VTSingle` | Namespaced | `marker` | `VTSingle` | `github.com/go-kure/kure` |
 | `policy/v1` | `Eviction` | Namespaced | `builtin` | `Eviction` | `k8s.io/api@v0.37.4` |
 | `policy/v1` | `PodDisruptionBudget` | Namespaced | `builtin` | `PodDisruptionBudget` | `k8s.io/api@v0.37.4` |
-| `postgresql.cnpg.io/v1` | `Backup` | Namespaced | `crd` | `Backup` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `Cluster` | Namespaced | `crd` | `Cluster` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `ClusterImageCatalog` | Cluster | `marker` | `ClusterImageCatalog` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `Database` | Namespaced | `crd` | `Database` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `DatabaseRole` | Namespaced | `crd` | `DatabaseRole` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `FailoverQuorum` | Namespaced | `crd` | `FailoverQuorum` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `ImageCatalog` | Namespaced | `crd` | `ImageCatalog` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `Pooler` | Namespaced | `crd` | `Pooler` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `Publication` | Namespaced | `crd` | `Publication` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `ScheduledBackup` | Namespaced | `crd` | `ScheduledBackup` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `postgresql.cnpg.io/v1` | `Subscription` | Namespaced | `crd` | `Subscription` | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
+| `postgresql.cnpg.io/v1` | `Backup` | Namespaced | `crd` | `Backup` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `Cluster` | Namespaced | `crd` | `Cluster` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `ClusterImageCatalog` | Cluster | `marker` | `ClusterImageCatalog` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `Database` | Namespaced | `crd` | `Database` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `DatabaseRole` | Namespaced | `crd` | `DatabaseRole` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `FailoverQuorum` | Namespaced | `crd` | `FailoverQuorum` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `ImageCatalog` | Namespaced | `crd` | `ImageCatalog` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `Pooler` | Namespaced | `crd` | `Pooler` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `Publication` | Namespaced | `crd` | `Publication` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `ScheduledBackup` | Namespaced | `crd` | `ScheduledBackup` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `postgresql.cnpg.io/v1` | `Subscription` | Namespaced | `crd` | `Subscription` | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
 | `rbac.authorization.k8s.io/v1` | `ClusterRole` | Cluster | `builtin` | `ClusterRole` | `k8s.io/api@v0.37.4` |
 | `rbac.authorization.k8s.io/v1` | `ClusterRoleBinding` | Cluster | `builtin` | `ClusterRoleBinding` | `k8s.io/api@v0.37.4` |
 | `rbac.authorization.k8s.io/v1` | `Role` | Namespaced | `builtin` | `Role` | `k8s.io/api@v0.37.4` |
@@ -192,7 +192,7 @@ for the kinds whose scope the API server defines.
 | `volsync.backube/v1alpha1` | `ReplicationDestination` | Namespaced | `marker` | `ReplicationDestination` | `github.com/backube/volsync@v0.16.0` |
 | `volsync.backube/v1alpha1` | `ReplicationSource` | Namespaced | `marker` | `ReplicationSource` | `github.com/backube/volsync@v0.16.0` |
 
-## Field maturity (131)
+## Field maturity (134)
 
 kure neither warns nor filters on any of this: it reports, and a consumer with
 cluster knowledge decides. For built-in types the API server does not reject a
@@ -206,14 +206,17 @@ by a caller.
 |---|---|---|---|---|
 | `acme/v1.ACMEExternalAccountBinding` | `keyAlgorithm` | deprecated | — | `github.com/cert-manager/cert-manager@v1.21.3` |
 | `certmanager/v1.CertificateSpec` | `nameConstraints` | alpha | — | `github.com/cert-manager/cert-manager@v1.21.3` |
-| `api/v1.BootstrapInitDB` | `options` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.MonitoringConfiguration` | `enablePodMonitor` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.MonitoringConfiguration` | `podMonitorMetricRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.MonitoringConfiguration` | `podMonitorRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.PoolerMonitoringConfiguration` | `enablePodMonitor` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.PoolerMonitoringConfiguration` | `podMonitorMetricRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.PoolerMonitoringConfiguration` | `podMonitorRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
-| `api/v1.Probe` | `terminationGracePeriodSeconds` | beta | — | `github.com/cloudnative-pg/cloudnative-pg@v1.30.3` |
+| `api/v1.BootstrapInitDB` | `options` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.ClusterSpec` | `maxSyncReplicas` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.ClusterSpec` | `minSyncReplicas` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.MonitoringConfiguration` | `enablePodMonitor` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.MonitoringConfiguration` | `podMonitorMetricRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.MonitoringConfiguration` | `podMonitorRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.PoolerMonitoringConfiguration` | `enablePodMonitor` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.PoolerMonitoringConfiguration` | `podMonitorMetricRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.PoolerMonitoringConfiguration` | `podMonitorRelabelings` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.PostgresConfiguration` | `syncReplicaElectionConstraint` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
+| `api/v1.Probe` | `terminationGracePeriodSeconds` | beta | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
 | `externalsecrets/v1.ClusterExternalSecretSpec` | `namespaceSelector` | deprecated | — | `github.com/external-secrets/external-secrets/apis@v0.0.0-20261016092056-a82d14894fbc` |
 | `externalsecrets/v1.ClusterExternalSecretSpec` | `namespaces` | deprecated | — | `github.com/external-secrets/external-secrets/apis@v0.0.0-20261016092056-a82d14894fbc` |
 | `externalsecrets/v1.PulumiProvider` | `accessToken` | deprecated | — | `github.com/external-secrets/external-secrets/apis@v0.0.0-20261016092056-a82d14894fbc` |
