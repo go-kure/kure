@@ -90,9 +90,9 @@ var infrastructure = []Dependency{
 	{
 		Name:           "cnpg",
 		GoModule:       "github.com/cloudnative-pg/cloudnative-pg",
-		SupportedRange: "1.24 - 1.30",
+		SupportedRange: "1.24 - 1.31",
 		Min:            "1.24",
-		Max:            "1.30",
+		Max:            "1.31",
 		VersionBasis:   "semver",
 		FloorModule:    "",
 	},

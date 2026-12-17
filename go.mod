@@ -55,7 +55,7 @@ require (
 	github.com/cert-manager/cert-manager v1.21.3
 	github.com/cilium/cilium v1.20.6
 	github.com/cloudnative-pg/barman-cloud v0.7.0
-	github.com/cloudnative-pg/cloudnative-pg v1.30.3
+	github.com/cloudnative-pg/cloudnative-pg v1.31.0
 	github.com/cloudnative-pg/machinery v0.7.1
 	github.com/cloudnative-pg/plugin-barman-cloud v0.16.0
 	github.com/controlplaneio-fluxcd/flux-operator v0.65.0

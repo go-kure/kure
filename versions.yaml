@@ -239,7 +239,7 @@ infrastructure:
       The pin is v2.13.0, below the top of the supported range, on purpose (go-kure/kure#1316). From v2.14.0 the apis module requires a kube-openapi commit that builds on structured-merge-diff v7, while apimachinery v0.37 uses v6, and a module that imports kure ignores kure's replace directives, so it does not compile. Between the v2.13.0 and v2.15.0 pins the externalsecrets/v1 package differs only in comments, so kure loses nothing by the lower pin. renovate.json caps the release at 2.13.0. Raise the pin with the Kubernetes v0.38 GA bump (docs/dependency-updates.md).
   cnpg:
     go_module: "github.com/cloudnative-pg/cloudnative-pg"
-    supported_range: "1.24 - 1.30"
+    supported_range: "1.24 - 1.31"
     notes: |
       CloudNativePG operator for PostgreSQL on Kubernetes.
       Cluster CR (with managed roles), Database CR (postgresql.cnpg.io/v1),
@@ -250,6 +250,7 @@ infrastructure:
       underlying object-store API types — two distinct CNPG modules, not one.
       v1.30 is a routine minor with no changes to the imported postgresql.cnpg.io/v1
       types (Cluster, Database, Pooler, ScheduledBackup) — build + tests pass unchanged.
+      v1.31 adds optional API to the imported postgresql.cnpg.io/v1 types and removes or retypes nothing (verified against the upstream diff of api/v1 between v1.30.3 and v1.31.0; the module's go.mod is identical, so the barman-cloud and machinery pins stay). New: ClusterSpec immediateShutdownTimeout and resourcesUpdateStrategy, ClusterStatus divergedInstances, synchronous failure-domain keys, initdb allowPublicConnectToPostgres, pg_basebackup additionalArgs and tablespaceMapping, Database and schema permissions, DatabaseRole password, and client-certificate duration and renewBefore. ClusterSpec minSyncReplicas and maxSyncReplicas and PostgresConfiguration syncReplicaElectionConstraint are now marked Deprecated, for removal in CNPG 1.33.0 (use postgresql.synchronous); kure sets none of them, and the generated maturity tables list all three as deprecated. The operator's own behaviour also changes (smartShutdownTimeout defaults to 0, CONNECT is revoked from PUBLIC on databases the operator creates, and upgrading rolls each cluster once); a consumer that applies kure output to a v1.31 operator sees that, and no type reflects it. Build + tests pass unchanged.
     related_packages:
       - "github.com/cloudnative-pg/plugin-barman-cloud"
       - "github.com/cloudnative-pg/barman-cloud"
