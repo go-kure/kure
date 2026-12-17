@@ -1,14 +1,18 @@
 package io
 
 import (
+	"encoding/json"
 	stderrors "errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	goruntime "runtime"
 	"strings"
+	"sync"
 	"testing"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -16,19 +20,82 @@ import (
 	"github.com/go-kure/kure/pkg/kubernetes"
 )
 
-// ciliumPolicy is a CiliumNetworkPolicy with one ICMP field. A field that has
-// no type, or a null one, makes the UnmarshalJSON of the upstream type
-// dereference a nil pointer.
-func ciliumPolicy(name, field string) string {
-	return `{"apiVersion":"cilium.io/v2","kind":"CiliumNetworkPolicy","metadata":{"name":"` + name + `","namespace":"default"},` +
-		`"spec":{"endpointSelector":{},"ingress":[{"icmps":[{"fields":[` + field + `]}]}]}}`
+// The tests here need a registered type whose UnmarshalJSON panics. Kure owns
+// that trigger: a test of the recovery that leans on a bug of an upstream type
+// stops proving anything the day upstream fixes the bug (a CiliumNetworkPolicy
+// ICMP field without a type panicked until cilium v1.20.6). The types are
+// registered in kubernetes.Scheme under a group of their own, which no other
+// test names, and exist only in this package's test binary.
+var tripwireGV = schema.GroupVersion{Group: "decoderpanic.kure.test", Version: "v1"}
+
+// tripwire is a Kubernetes object whose UnmarshalJSON panics with a nil
+// pointer dereference when its spec says trip.
+type tripwire struct {
+	metav1.TypeMeta   `json:",inline"`
+	metav1.ObjectMeta `json:"metadata,omitempty"`
+	Spec              tripwireSpec `json:"spec"`
+
+	// next is never set: reading it is the panic.
+	next *tripwire
 }
 
-const (
-	icmpNoType   = `{"family":"IPv4"}`
-	icmpNullType = `{"family":"IPv4","type":null}`
-	icmpTyped    = `{"family":"IPv4","type":8}`
-)
+type tripwireSpec struct {
+	Trip bool `json:"trip,omitempty"`
+}
+
+func (w *tripwire) UnmarshalJSON(data []byte) error {
+	// plain has no UnmarshalJSON, so decoding into it does not come back here.
+	type plain tripwire
+	if err := json.Unmarshal(data, (*plain)(w)); err != nil {
+		return err
+	}
+	if w.Spec.Trip {
+		w.Spec.Trip = w.next.Spec.Trip
+	}
+	return nil
+}
+
+func (w *tripwire) DeepCopyObject() runtime.Object { c := *w; return &c }
+
+// tripwireList is the typed list of tripwires.
+type tripwireList struct {
+	metav1.TypeMeta `json:",inline"`
+	metav1.ListMeta `json:"metadata,omitempty"`
+	Items           []tripwire `json:"items"`
+}
+
+func (l *tripwireList) DeepCopyObject() runtime.Object { c := *l; return &c }
+
+var registerTripwire = sync.OnceFunc(func() {
+	kubernetes.Scheme.AddKnownTypeWithName(tripwireGV.WithKind("Tripwire"), &tripwire{})
+	kubernetes.Scheme.AddKnownTypeWithName(tripwireGV.WithKind("TripwireList"), &tripwireList{})
+})
+
+var tripwireKind = tripwireGV.WithKind("Tripwire")
+
+// tripwireDoc is a Tripwire that panics while it decodes when trip is true.
+func tripwireDoc(name string, trip bool) string {
+	spec := `{"trip":false}`
+	if trip {
+		spec = `{"trip":true}`
+	}
+	return `{"apiVersion":"decoderpanic.kure.test/v1","kind":"Tripwire","metadata":{"name":"` + name +
+		`","namespace":"default"},"spec":` + spec + `}`
+}
+
+// tripwireItemWithoutKind is a tripped item that leaves apiVersion and kind
+// out, as the items of an API server's list response do.
+const tripwireItemWithoutKind = `{"metadata":{"name":"p","namespace":"default"},"spec":{"trip":true}}`
+
+// tripwireListDoc is a typed list of the given items.
+func tripwireListDoc(items ...string) string {
+	return `{"apiVersion":"decoderpanic.kure.test/v1","kind":"TripwireList","items":[` + strings.Join(items, ",") + `]}`
+}
+
+// v1ListDoc is a v1 List of the given items.
+func v1ListDoc(items ...string) string {
+	return `{"apiVersion":"v1","kind":"List","items":[` + strings.Join(items, ",") + `]}`
+}
 
 func configMapDoc(name string) string {
 	return `{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"` + name + `"}}`
@@ -72,34 +139,33 @@ func parseErrorsOf(t *testing.T, err error) []error {
 // that panics must come back as a parse error that names what was being
 // decoded, in every position a document can have.
 func TestParse_DecoderPanicIsAnError(t *testing.T) {
-	const policy = `CiliumNetworkPolicy "default/p"`
+	registerTripwire()
+	const object = `Tripwire "default/p"`
 	for _, tc := range []struct {
 		name string
 		doc  string
 		opts ParseOptions
 		want []string // what the one error must contain
 	}{
-		{"a document, type absent", ciliumPolicy("p", icmpNoType), ParseOptions{}, []string{policy}},
-		{"a document, type null", ciliumPolicy("p", icmpNullType), ParseOptions{}, []string{policy}},
-		{"a document, unstructured allowed", ciliumPolicy("p", icmpNoType), ParseOptions{AllowUnstructured: true}, []string{policy}},
+		{"a document", tripwireDoc("p", true), ParseOptions{}, []string{object}},
+		{"a document, unstructured allowed", tripwireDoc("p", true), ParseOptions{AllowUnstructured: true}, []string{object}},
 		{
 			"an item of a v1 List",
-			`{"apiVersion":"v1","kind":"List","items":[` + ciliumPolicy("p", icmpNoType) + `]}`,
+			v1ListDoc(tripwireDoc("p", true)),
 			ParseOptions{},
-			[]string{policy, "item 0 of List"},
+			[]string{object, "item 0 of List"},
 		},
 		{
 			"an item of a typed list",
-			`{"apiVersion":"cilium.io/v2","kind":"CiliumNetworkPolicyList","items":[` + ciliumPolicy("p", icmpNoType) + `]}`,
+			tripwireListDoc(tripwireDoc("p", true)),
 			ParseOptions{},
-			[]string{policy, "item 0 of CiliumNetworkPolicyList"},
+			[]string{object, "item 0 of TripwireList"},
 		},
 		{
 			"an item of a typed list that leaves its kind out",
-			`{"apiVersion":"cilium.io/v2","kind":"CiliumNetworkPolicyList","items":[` +
-				`{"metadata":{"name":"p","namespace":"default"},"spec":{"endpointSelector":{},"ingress":[{"icmps":[{"fields":[` + icmpNoType + `]}]}]}}]}`,
+			tripwireListDoc(tripwireItemWithoutKind),
 			ParseOptions{},
-			[]string{policy, "item 0 of CiliumNetworkPolicyList"},
+			[]string{object, "item 0 of TripwireList"},
 		},
 	} {
 		for _, p := range parsers {
@@ -111,7 +177,7 @@ func TestParse_DecoderPanicIsAnError(t *testing.T) {
 				}()
 				objs, err := p.parse(t, tc.doc, tc.opts)
 				if err == nil {
-					t.Fatalf("a field without a type decoded without an error: %d objects", len(objs))
+					t.Fatalf("a tripped decoder returned without an error: %d objects", len(objs))
 				}
 				if len(objs) != 0 {
 					t.Errorf("%d objects returned beside the error", len(objs))
@@ -133,24 +199,25 @@ func TestParse_DecoderPanicIsAnError(t *testing.T) {
 // The message is part of what a caller reads: the position of an item first,
 // then the object, then the panic's own value.
 func TestParse_DecoderPanicMessage(t *testing.T) {
-	const panicked = `the decoder panicked on CiliumNetworkPolicy "default/p": ` +
+	registerTripwire()
+	const panicked = `the decoder panicked on Tripwire "default/p": ` +
 		`runtime error: invalid memory address or nil pointer dereference`
 	for _, tc := range []struct{ name, doc, want string }{
 		{
 			"a document",
-			ciliumPolicy("p", icmpNoType),
+			tripwireDoc("p", true),
 			"parse error in Kubernetes object: failed to decode object: " + panicked,
 		},
 		{
 			"an item of a v1 List",
-			`{"apiVersion":"v1","kind":"List","items":[` + ciliumPolicy("p", icmpNoType) + `]}`,
+			v1ListDoc(tripwireDoc("p", true)),
 			"parse error in Kubernetes object: item 0 of List: " +
 				"parse error in Kubernetes object: failed to decode object: " + panicked,
 		},
 		{
 			"an item of a typed list",
-			`{"apiVersion":"cilium.io/v2","kind":"CiliumNetworkPolicyList","items":[` + ciliumPolicy("p", icmpNoType) + `]}`,
-			"parse error in Kubernetes object: item 0 of CiliumNetworkPolicyList: " + panicked,
+			tripwireListDoc(tripwireDoc("p", true)),
+			"parse error in Kubernetes object: item 0 of TripwireList: " + panicked,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -220,16 +287,16 @@ func TestDecodeRegistered_PanicReturnsTheErrorAlone(t *testing.T) {
 	if err := kubernetes.RegisterSchemes(); err != nil {
 		t.Fatal(err)
 	}
-	policyKind := schema.GroupVersionKind{Group: "cilium.io", Version: "v2", Kind: "CiliumNetworkPolicy"}
+	registerTripwire()
 	for _, tc := range []struct {
 		name string
 		kind *schema.GroupVersionKind
 	}{
 		{"a document", nil},
-		{"a typed-list item", &policyKind},
+		{"a typed-list item", &tripwireKind},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			obj, actual, err := decodeRegistered([]byte(ciliumPolicy("p", icmpNoType)), tc.kind)
+			obj, actual, err := decodeRegistered([]byte(tripwireDoc("p", true)), tc.kind)
 			if err == nil || !strings.Contains(err.Error(), "the decoder panicked") {
 				t.Fatalf("want the panic as an error, got %v", err)
 			}
@@ -240,15 +307,15 @@ func TestDecodeRegistered_PanicReturnsTheErrorAlone(t *testing.T) {
 				t.Errorf("a kind is returned beside the error: %v", actual)
 			}
 
-			typed := []byte(ciliumPolicy("p", icmpTyped))
-			wantObj, wantKind, err := kubernetes.Codecs.UniversalDeserializer().Decode(typed, tc.kind, nil)
+			calm := []byte(tripwireDoc("p", false))
+			wantObj, wantKind, err := kubernetes.Codecs.UniversalDeserializer().Decode(calm, tc.kind, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if wantKind == nil || *wantKind != policyKind || wantObj.(client.Object).GetName() != "p" {
-				t.Fatalf("the deserializer returned %T and %v, not the policy", wantObj, wantKind)
+			if wantKind == nil || *wantKind != tripwireKind || wantObj.(client.Object).GetName() != "p" {
+				t.Fatalf("the deserializer returned %T and %v, not the tripwire", wantObj, wantKind)
 			}
-			obj, actual, err = decodeRegistered(typed, tc.kind)
+			obj, actual, err = decodeRegistered(calm, tc.kind)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -260,11 +327,12 @@ func TestDecodeRegistered_PanicReturnsTheErrorAlone(t *testing.T) {
 }
 
 // The panic of one document or item costs only that one: what stands beside it
-// is still returned, and the same kind decodes when its field has a type.
+// is still returned, and the same kind decodes when it does not trip.
 func TestParse_DecoderPanicLeavesTheRest(t *testing.T) {
+	registerTripwire()
 	for _, p := range parsers {
 		t.Run("documents of a stream, "+p.name, func(t *testing.T) {
-			doc := configMapDoc("before") + "\n---\n" + ciliumPolicy("p", icmpNoType) + "\n---\n" + configMapDoc("after") + "\n"
+			doc := configMapDoc("before") + "\n---\n" + tripwireDoc("p", true) + "\n---\n" + configMapDoc("after") + "\n"
 			objs, err := p.parse(t, doc, ParseOptions{})
 			if errs := parseErrorsOf(t, err); len(errs) != 1 || !strings.Contains(errs[0].Error(), "the decoder panicked") {
 				t.Errorf("want the one panic reported, got %v", err)
@@ -275,8 +343,7 @@ func TestParse_DecoderPanicLeavesTheRest(t *testing.T) {
 		})
 
 		t.Run("items of a list, "+p.name, func(t *testing.T) {
-			doc := `{"apiVersion":"v1","kind":"List","items":[` +
-				configMapDoc("before") + `,` + ciliumPolicy("p", icmpNoType) + `,` + configMapDoc("after") + `]}`
+			doc := v1ListDoc(configMapDoc("before"), tripwireDoc("p", true), configMapDoc("after"))
 			objs, err := p.parse(t, doc, ParseOptions{})
 			errs := parseErrorsOf(t, err)
 			if len(errs) != 1 || !strings.Contains(errs[0].Error(), "item 1 of List") || !strings.Contains(errs[0].Error(), "the decoder panicked") {
@@ -288,11 +355,10 @@ func TestParse_DecoderPanicLeavesTheRest(t *testing.T) {
 		})
 
 		t.Run("items of a typed list, "+p.name, func(t *testing.T) {
-			doc := `{"apiVersion":"cilium.io/v2","kind":"CiliumNetworkPolicyList","items":[` +
-				ciliumPolicy("before", icmpTyped) + `,` + ciliumPolicy("p", icmpNoType) + `,` + ciliumPolicy("after", icmpTyped) + `]}`
+			doc := tripwireListDoc(tripwireDoc("before", false), tripwireDoc("p", true), tripwireDoc("after", false))
 			objs, err := p.parse(t, doc, ParseOptions{})
 			errs := parseErrorsOf(t, err)
-			if len(errs) != 1 || !strings.Contains(errs[0].Error(), "item 1 of CiliumNetworkPolicyList") || !strings.Contains(errs[0].Error(), "the decoder panicked") {
+			if len(errs) != 1 || !strings.Contains(errs[0].Error(), "item 1 of TripwireList") || !strings.Contains(errs[0].Error(), "the decoder panicked") {
 				t.Errorf("want the one panic reported for item 1, got %v", err)
 			}
 			if len(objs) != 2 || objs[0].GetName() != "before" || objs[1].GetName() != "after" {
@@ -300,13 +366,13 @@ func TestParse_DecoderPanicLeavesTheRest(t *testing.T) {
 			}
 		})
 
-		t.Run("the same kind with a type, "+p.name, func(t *testing.T) {
-			objs, err := p.parse(t, ciliumPolicy("p", icmpTyped), ParseOptions{})
+		t.Run("the same kind that does not trip, "+p.name, func(t *testing.T) {
+			objs, err := p.parse(t, tripwireDoc("p", false), ParseOptions{})
 			if err != nil {
 				t.Fatal(err)
 			}
 			if len(objs) != 1 || objs[0].GetName() != "p" {
-				t.Errorf("want the policy, got %d objects", len(objs))
+				t.Errorf("want the tripwire, got %d objects", len(objs))
 			}
 		})
 	}

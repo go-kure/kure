@@ -67,12 +67,11 @@ and carries the panic's value, and the documents and items beside it are still
 returned:
 
 ```text
-parse error in Kubernetes object: failed to decode object: the decoder panicked on CiliumNetworkPolicy "default/p": runtime error: invalid memory address or nil pointer dereference
+parse error in Kubernetes object: failed to decode object: the decoder panicked on Deployment "default/p": runtime error: invalid memory address or nil pointer dereference
 ```
 
 A panic whose value is an error keeps it in the chain, for `errors.As`. The
-panic's stack trace is not kept. A known case is a `CiliumNetworkPolicy` whose ICMP
-field has no `type`, or `type: null`: the upstream type dereferences a nil pointer.
+panic's stack trace is not kept.
 
 ### Unstructured Fallback
 
