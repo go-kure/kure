@@ -35,8 +35,8 @@ for the kinds whose scope the API server defines.
 | `v1` | `Secret` | Namespaced | `builtin` | `Secret` | `k8s.io/api@v0.37.4` |
 | `v1` | `Service` | Namespaced | `builtin` | `Service` | `k8s.io/api@v0.37.4` |
 | `v1` | `ServiceAccount` | Namespaced | `builtin` | `ServiceAccount` | `k8s.io/api@v0.37.4` |
-| `acme.cert-manager.io/v1` | `Challenge` | Namespaced | `marker` | `Challenge` | `github.com/cert-manager/cert-manager@v1.21.4` |
-| `acme.cert-manager.io/v1` | `Order` | Namespaced | `marker` | `Order` | `github.com/cert-manager/cert-manager@v1.21.4` |
+| `acme.cert-manager.io/v1` | `Challenge` | Namespaced | `marker` | `Challenge` | `github.com/cert-manager/cert-manager@v1.22.0` |
+| `acme.cert-manager.io/v1` | `Order` | Namespaced | `marker` | `Order` | `github.com/cert-manager/cert-manager@v1.22.0` |
 | `admissionregistration.k8s.io/v1` | `MutatingAdmissionPolicy` | Cluster | `builtin` | `MutatingAdmissionPolicy` | `k8s.io/api@v0.37.4` |
 | `admissionregistration.k8s.io/v1` | `MutatingAdmissionPolicyBinding` | Cluster | `builtin` | `MutatingAdmissionPolicyBinding` | `k8s.io/api@v0.37.4` |
 | `admissionregistration.k8s.io/v1` | `MutatingWebhookConfiguration` | Cluster | `builtin` | `MutatingWebhookConfiguration` | `k8s.io/api@v0.37.4` |
@@ -54,10 +54,10 @@ for the kinds whose scope the API server defines.
 | `barmancloud.cnpg.io/v1` | `ObjectStore` | Namespaced | `crd` | `ObjectStore` | `github.com/cloudnative-pg/plugin-barman-cloud@v0.16.0` |
 | `batch/v1` | `CronJob` | Namespaced | `builtin` | `CronJob` | `k8s.io/api@v0.37.4` |
 | `batch/v1` | `Job` | Namespaced | `builtin` | `Job` | `k8s.io/api@v0.37.4` |
-| `cert-manager.io/v1` | `Certificate` | Namespaced | `marker` | `Certificate` | `github.com/cert-manager/cert-manager@v1.21.4` |
-| `cert-manager.io/v1` | `CertificateRequest` | Namespaced | `marker` | `CertificateRequest` | `github.com/cert-manager/cert-manager@v1.21.4` |
-| `cert-manager.io/v1` | `ClusterIssuer` | Cluster | `marker` | `ClusterIssuer` | `github.com/cert-manager/cert-manager@v1.21.4` |
-| `cert-manager.io/v1` | `Issuer` | Namespaced | `marker` | `Issuer` | `github.com/cert-manager/cert-manager@v1.21.4` |
+| `cert-manager.io/v1` | `Certificate` | Namespaced | `marker` | `Certificate` | `github.com/cert-manager/cert-manager@v1.22.0` |
+| `cert-manager.io/v1` | `CertificateRequest` | Namespaced | `marker` | `CertificateRequest` | `github.com/cert-manager/cert-manager@v1.22.0` |
+| `cert-manager.io/v1` | `ClusterIssuer` | Cluster | `marker` | `ClusterIssuer` | `github.com/cert-manager/cert-manager@v1.22.0` |
+| `cert-manager.io/v1` | `Issuer` | Namespaced | `marker` | `Issuer` | `github.com/cert-manager/cert-manager@v1.22.0` |
 | `cilium.io/v2` | `CiliumBGPAdvertisement` | Cluster | `marker` | `CiliumBGPAdvertisement` | `github.com/cilium/cilium@v1.20.6` |
 | `cilium.io/v2` | `CiliumBGPClusterConfig` | Cluster | `marker` | `CiliumBGPClusterConfig` | `github.com/cilium/cilium@v1.20.6` |
 | `cilium.io/v2` | `CiliumBGPNodeConfig` | Cluster | `marker` | `CiliumBGPNodeConfig` | `github.com/cilium/cilium@v1.20.6` |
@@ -123,13 +123,13 @@ for the kinds whose scope the API server defines.
 | `metallb.io/v1beta1` | `L2Advertisement` | Namespaced | `crd` | `L2Advertisement` | `go.universe.tf/metallb@v0.16.2` |
 | `metallb.io/v1beta1` | `ServiceBGPStatus` | Namespaced | `crd` | `ServiceBGPStatus` | `go.universe.tf/metallb@v0.16.2` |
 | `metallb.io/v1beta1` | `ServiceL2Status` | Namespaced | `crd` | `ServiceL2Status` | `go.universe.tf/metallb@v0.16.2` |
-| `monitoring.coreos.com/v1` | `Alertmanager` | Namespaced | `marker` | `Alertmanager` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring.coreos.com/v1` | `PodMonitor` | Namespaced | `marker` | `PodMonitor` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring.coreos.com/v1` | `Probe` | Namespaced | `marker` | `Probe` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring.coreos.com/v1` | `Prometheus` | Namespaced | `marker` | `Prometheus` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring.coreos.com/v1` | `PrometheusRule` | Namespaced | `marker` | `PrometheusRule` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring.coreos.com/v1` | `ServiceMonitor` | Namespaced | `marker` | `ServiceMonitor` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring.coreos.com/v1` | `ThanosRuler` | Namespaced | `marker` | `ThanosRuler` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
+| `monitoring.coreos.com/v1` | `Alertmanager` | Namespaced | `marker` | `Alertmanager` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring.coreos.com/v1` | `PodMonitor` | Namespaced | `marker` | `PodMonitor` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring.coreos.com/v1` | `Probe` | Namespaced | `marker` | `Probe` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring.coreos.com/v1` | `Prometheus` | Namespaced | `marker` | `Prometheus` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring.coreos.com/v1` | `PrometheusRule` | Namespaced | `marker` | `PrometheusRule` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring.coreos.com/v1` | `ServiceMonitor` | Namespaced | `marker` | `ServiceMonitor` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring.coreos.com/v1` | `ThanosRuler` | Namespaced | `marker` | `ThanosRuler` | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
 | `networking.k8s.io/v1` | `IPAddress` | Cluster | `builtin` | `IPAddress` | `k8s.io/api@v0.37.4` |
 | `networking.k8s.io/v1` | `Ingress` | Namespaced | `builtin` | `Ingress` | `k8s.io/api@v0.37.4` |
 | `networking.k8s.io/v1` | `IngressClass` | Cluster | `builtin` | `IngressClass` | `k8s.io/api@v0.37.4` |
@@ -204,8 +204,8 @@ by a caller.
 
 | Type | Field | Stability | Feature gates | Module |
 |---|---|---|---|---|
-| `acme/v1.ACMEExternalAccountBinding` | `keyAlgorithm` | deprecated | — | `github.com/cert-manager/cert-manager@v1.21.4` |
-| `certmanager/v1.CertificateSpec` | `nameConstraints` | alpha | — | `github.com/cert-manager/cert-manager@v1.21.4` |
+| `acme/v1.ACMEExternalAccountBinding` | `keyAlgorithm` | deprecated | — | `github.com/cert-manager/cert-manager@v1.22.0` |
+| `certmanager/v1.CertificateSpec` | `nameConstraints` | alpha | — | `github.com/cert-manager/cert-manager@v1.22.0` |
 | `api/v1.BootstrapInitDB` | `options` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
 | `api/v1.ClusterSpec` | `maxSyncReplicas` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
 | `api/v1.ClusterSpec` | `minSyncReplicas` | deprecated | — | `github.com/cloudnative-pg/cloudnative-pg@v1.31.0` |
@@ -226,25 +226,25 @@ by a caller.
 | `api/v2.Rollback` | `recreate` | deprecated | — | `github.com/fluxcd/helm-controller/api@v1.7.3` |
 | `api/v1beta3.AlertSpec` | `summary` | deprecated | — | `github.com/fluxcd/notification-controller/api@v1.10.2` |
 | `api/v1beta3.ProviderSpec` | `proxy` | deprecated | — | `github.com/fluxcd/notification-controller/api@v1.10.2` |
-| `monitoring/v1.APIServerConfig` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.AlertmanagerEndpoints` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.AlertmanagerSpec` | `baseImage` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.AlertmanagerSpec` | `persistentVolumeClaimRetentionPolicy` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.AlertmanagerSpec` | `sha` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.AlertmanagerSpec` | `tag` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.CommonPrometheusFields` | `persistentVolumeClaimRetentionPolicy` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.Endpoint` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.HTTPConfigWithoutTLS` | `bearerTokenSecret` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.PodMetricsEndpoint` | `targetPort` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.PrometheusSpec` | `allowOverlappingBlocks` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.PrometheusSpec` | `prometheusRulesExcludedFromEnforce` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.PrometheusSpec` | `shardRetentionPolicy` | beta | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.RemoteReadSpec` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.RemoteWriteSpec` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.RollingUpdateStatefulSetStrategy` | `maxUnavailable` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.ShardingStrategy` | `mode` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.StorageSpec` | `ephemeral` | beta | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
-| `monitoring/v1.ThanosRulerSpec` | `prometheusRulesExcludedFromEnforce` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.95.2` |
+| `monitoring/v1.APIServerConfig` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.AlertmanagerEndpoints` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.AlertmanagerSpec` | `baseImage` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.AlertmanagerSpec` | `persistentVolumeClaimRetentionPolicy` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.AlertmanagerSpec` | `sha` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.AlertmanagerSpec` | `tag` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.CommonPrometheusFields` | `persistentVolumeClaimRetentionPolicy` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.Endpoint` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.HTTPConfigWithoutTLS` | `bearerTokenSecret` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.PodMetricsEndpoint` | `targetPort` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.PrometheusSpec` | `allowOverlappingBlocks` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.PrometheusSpec` | `prometheusRulesExcludedFromEnforce` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.PrometheusSpec` | `shardRetentionPolicy` | beta | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.RemoteReadSpec` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.RemoteWriteSpec` | `bearerTokenFile` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.RollingUpdateStatefulSetStrategy` | `maxUnavailable` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.ShardingStrategy` | `mode` | alpha | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.StorageSpec` | `ephemeral` | beta | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
+| `monitoring/v1.ThanosRulerSpec` | `prometheusRulesExcludedFromEnforce` | deprecated | — | `github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring@v0.96.0` |
 | `api/v1beta2.BGPPeerSpec` | `disableMP` | deprecated | — | `go.universe.tf/metallb@v0.16.2` |
 | `apps/v1.RollingUpdateStatefulSetStrategy` | `maxUnavailable` | beta | `MaxUnavailableStatefulSet` | `k8s.io/api@v0.37.4` |
 | `autoscaling/v2.HPAScalingRules` | `tolerance` | stable | `HPAConfigurableTolerance` | `k8s.io/api@v0.37.4` |
