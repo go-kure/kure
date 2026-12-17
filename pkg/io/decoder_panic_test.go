@@ -202,34 +202,56 @@ func TestParse_DecoderPanicMessage(t *testing.T) {
 	registerTripwire()
 	const panicked = `the decoder panicked on Tripwire "default/p": ` +
 		`runtime error: invalid memory address or nil pointer dereference`
-	for _, tc := range []struct{ name, doc, want string }{
+	for _, tc := range []struct {
+		name string
+		doc  string
+		opts ParseOptions
+		want string
+	}{
 		{
 			"a document",
 			tripwireDoc("p", true),
+			ParseOptions{},
+			"parse error in Kubernetes object: failed to decode object: " + panicked,
+		},
+		{
+			"a document, unstructured allowed",
+			tripwireDoc("p", true),
+			ParseOptions{AllowUnstructured: true},
 			"parse error in Kubernetes object: failed to decode object: " + panicked,
 		},
 		{
 			"an item of a v1 List",
 			v1ListDoc(tripwireDoc("p", true)),
+			ParseOptions{},
 			"parse error in Kubernetes object: item 0 of List: " +
 				"parse error in Kubernetes object: failed to decode object: " + panicked,
 		},
 		{
 			"an item of a typed list",
 			tripwireListDoc(tripwireDoc("p", true)),
+			ParseOptions{},
+			"parse error in Kubernetes object: item 0 of TripwireList: " + panicked,
+		},
+		{
+			"an item of a typed list that leaves its kind out",
+			tripwireListDoc(tripwireItemWithoutKind),
+			ParseOptions{},
 			"parse error in Kubernetes object: item 0 of TripwireList: " + panicked,
 		},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := ParseYAML([]byte(tc.doc))
-			if err == nil || err.Error() != tc.want {
-				t.Errorf("got  %v\nwant %s", err, tc.want)
-			}
-			var runtimeErr goruntime.Error
-			if !stderrors.As(err, &runtimeErr) {
-				t.Errorf("the panic's own error is not in the chain of %v", err)
-			}
-		})
+		for _, p := range parsers {
+			t.Run(tc.name+", "+p.name, func(t *testing.T) {
+				_, err := p.parse(t, tc.doc, tc.opts)
+				if err == nil || err.Error() != tc.want {
+					t.Errorf("got  %v\nwant %s", err, tc.want)
+				}
+				var runtimeErr goruntime.Error
+				if !stderrors.As(err, &runtimeErr) {
+					t.Errorf("the panic's own error is not in the chain of %v", err)
+				}
+			})
+		}
 	}
 }
 
