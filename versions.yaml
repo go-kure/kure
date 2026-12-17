@@ -59,7 +59,7 @@ infrastructure:
       v1.21 removed the deprecated ObjectReference type (#8625); kure already uses
       IssuerReference (plus LocalObjectReference/SecretKeySelector from meta/v1), so the
       imported certmanager/v1 + acme/v1 + meta/v1 surface is unaffected — build + tests pass.
-      v1.22 removes, renames and retypes no type or field in the imported certmanager/v1, acme/v1 and meta/v1 packages. It adds, among others, the ACME issuer renewalInformationSource, DNS01 solver nameservers, an NGTS workspace ID and the MLDSA key algorithm. It tightens Certificate and Issuer admission: a new or changed value is rejected for duplicate dnsNames or ipAddresses, a renewBeforePercentage outside 1-99 or one that renews less than 5 minutes before expiry, a windowDuration of zero or less, and acmeDNS combined with another DNS01 provider. An existing object stays updatable while its duplicate list, renewal block, DNS01 solver or a percentage in 1-99 that passed before is unchanged. An invalid nameConstraints CIDR is rejected on every write. Operator defaults change too: a newly generated ECDSA key with no size set is 384-bit, and an ECDSA or Ed25519 certificate with no usages no longer gets key encipherment.
+      v1.22 removes, renames and retypes no type or field in the imported certmanager/v1, acme/v1 and meta/v1 packages. It adds, among others, the ACME issuer renewalInformationSource, DNS01 solver nameservers, an NGTS workspace ID and the MLDSA key algorithm. kure sets no key algorithm, size or usages. v1.22 also validates more strictly and changes some operator defaults; see the cert-manager v1.22 release notes.
   cilium:
     go_module: "github.com/cilium/cilium"
     supported_range: "1.18 - 1.20"
