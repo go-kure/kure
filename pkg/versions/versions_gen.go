@@ -18,9 +18,9 @@ var infrastructure = []Dependency{
 	{
 		Name:           "cert-manager",
 		GoModule:       "github.com/cert-manager/cert-manager",
-		SupportedRange: "1.14 - 1.21",
+		SupportedRange: "1.14 - 1.22",
 		Min:            "1.14",
-		Max:            "1.21",
+		Max:            "1.22",
 		VersionBasis:   "semver",
 		FloorModule:    "",
 	},
@@ -72,9 +72,9 @@ var infrastructure = []Dependency{
 	{
 		Name:           "prometheus-operator",
 		GoModule:       "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring",
-		SupportedRange: "0.75 - 0.95",
+		SupportedRange: "0.75 - 0.96",
 		Min:            "0.75",
-		Max:            "0.95",
+		Max:            "0.96",
 		VersionBasis:   "semver",
 		FloorModule:    "",
 	},

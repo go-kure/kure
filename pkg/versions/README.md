@@ -107,8 +107,9 @@ structs, and a module that requires kure builds against at least the dependency 
 pins, so a release that removes or retypes a field breaks a caller's assignment to it even when
 kure's own code uses none of them (gateway-api v1.7.0 reshapes the experimental-channel
 `SessionPersistence` and retypes `ForwardBodyConfig.MaxSize`; prometheus-operator v0.95.0
-retypes `WebTLSConfig.ClientAuthType` from `*string` to `*ClientAuthType`). The widening's note in
-`docs/compatibility.md` names such fields.
+retypes `WebTLSConfig.ClientAuthType` from `*string` to `*ClientAuthType`, and v0.96.0 retypes
+`RelabelConfig.Regex` from `string` to `*string`). The widening's note in `docs/compatibility.md`
+names such fields.
 
 A widening can also change nothing a caller sees. external-secrets v2.15.0 changes only the comments of its `apis` module, so the widening's note says that and nothing else moves.
 

@@ -53,12 +53,13 @@ infrastructure:
   cert-manager:
     go_module: "github.com/cert-manager/cert-manager"
     # Kure generates YAML compatible with these deployed versions
-    supported_range: "1.14 - 1.21"
+    supported_range: "1.14 - 1.22"
     notes: |
       Stable v1 APIs. v1.20 deprecated ObjectReference in favor of IssuerReference (type alias).
       v1.21 removed the deprecated ObjectReference type (#8625); kure already uses
       IssuerReference (plus LocalObjectReference/SecretKeySelector from meta/v1), so the
       imported certmanager/v1 + acme/v1 + meta/v1 surface is unaffected — build + tests pass.
+      v1.22 removes, renames and retypes no type or field in the imported certmanager/v1, acme/v1 and meta/v1 packages. It adds, among others, the ACME issuer renewalInformationSource, DNS01 solver nameservers, an NGTS workspace ID and the MLDSA key algorithm. It rejects some values older releases accepted (renewBeforePercentage outside 1-99, duplicate dnsNames or ipAddresses, invalid nameConstraints CIDRs, a windowDuration of zero or less, acmeDNS combined with another DNS01 provider), and changes operator defaults: ECDSA keys are 384-bit, and an ECDSA or Ed25519 certificate with no usages gets digital signature only.
   cilium:
     go_module: "github.com/cilium/cilium"
     supported_range: "1.18 - 1.20"
@@ -179,7 +180,7 @@ infrastructure:
       A v1beta1 BGPPeer is still parsed.
   prometheus-operator:
     go_module: "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring"
-    supported_range: "0.75 - 0.95"
+    supported_range: "0.75 - 0.96"
     notes: |
       Prometheus operator monitoring API types (ServiceMonitor, PodMonitor, PrometheusRule).
       Only the /pkg/apis/monitoring submodule is imported — not the full operator.
@@ -199,6 +200,7 @@ infrastructure:
       tags on TracingConfig, where omitempty sat outside the json tag string and is now
       inside it. kure does not reference TracingConfig. Nothing removed, nothing retyped.
       v0.95 (from v0.94.2) changes no API type kure imports in a way kure uses. ServiceMonitorSpec and PodMonitorSpec gain an optional ExtraScrapeMetrics *bool, which kure does not set and has no dedicated helper for (a caller can still assign it on the struct the builders return). PrometheusRule types are unchanged. WebTLSConfig.ClientAuthType is retyped from *string to *ClientAuthType, and the Alertmanager config gains AlertmanagerConfigFileSystemMode and Telegram botToken and botTokenFile fields; kure references none of WebTLSConfig, ClientAuthType or the Alertmanager config types, so only external callers that assign those fields would fail to compile. Wire format (monitoring.coreos.com/v1 JSON) is unchanged for generated ServiceMonitor, PodMonitor and PrometheusRule YAML.
+      v0.96 retypes one field in the imported monitoring/v1 package: RelabelConfig.Regex is *string, so a caller that assigns a string to it no longer compiles; kure assigns none. An unset regex is still omitted, and an explicit empty one can now be sent. No type or field is removed or renamed. It also validates more on the operator side (relabel configs of remote write, reserved or duplicate header names, matcher regexes of AlertmanagerConfig).
   external-secrets:
     go_module: "github.com/external-secrets/external-secrets/apis"
     upstream_repo: "external-secrets/external-secrets"
