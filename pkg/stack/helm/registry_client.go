@@ -17,10 +17,11 @@ import (
 // pullClient returns the registry client a chart is pulled with. hc is the HTTP
 // client of every request it sends; nil is Helm's own default.
 //
-// Its authorizer is the one registry.NewClient builds, with one difference: it
-// refuses a token realm on a private or shared address, which oras-go allows by
-// default since v2.7.0. registry.NewClient has no option for that list, so kure
-// builds the authorizer itself until it has one (helm/helm#33114).
+// Its authorizer is the one registry.NewClient builds, except that it refuses a
+// token realm on more addresses (blockedRealmPrefixes), private and shared ones
+// above all, which oras-go allows by default since v2.7.0. registry.NewClient has
+// no option for that list, so kure builds the authorizer itself until it has one
+// (helm/helm#33114).
 func pullClient(hc *http.Client) (*registry.Client, error) {
 	var opts []registry.ClientOption
 	if hc == nil {
@@ -42,9 +43,10 @@ func pullClient(hc *http.Client) (*registry.Client, error) {
 }
 
 // helmUserAgent is the user agent of a registry.NewClient client. Helm builds it
-// from a version it does not export; the same version is read here from the
-// capabilities a chart's templates see, at start-up, before an application can
-// have changed them.
+// from a version it does not export; the same version is read here, once at
+// start-up, from the capabilities a chart's templates see. An application that
+// sets a version there afterwards does not change it, though an init() that runs
+// before this package's still can.
 var helmUserAgent = "Helm/" + strings.TrimPrefix(common.DefaultCapabilities.HelmVersion.Version, "v")
 
 // blockedRealmPrefixes are the addresses a token realm is refused on: oras-go's

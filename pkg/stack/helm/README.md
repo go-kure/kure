@@ -466,8 +466,8 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
 
 - OCI authentication reads Helm's default registry config (`registry/config.json` in Helm's
   configuration directory; `HELM_REGISTRY_CONFIG` and `--registry-config` are not read), then the
-  local Docker credential store (`~/.docker/config.json`) for a host Helm's config has no entry
-  for.
+  local Docker credential store (`~/.docker/config.json`, or `config.json` under
+  `DOCKER_CONFIG` when that is set) for a host Helm's config has no entry for.
 - A token realm, the token service a registry names when it asks for a bearer token, is refused
   when its address is loopback, link-local, private (RFC 1918, IPv6 unique-local), shared
   (100.64.0.0/10) or a cloud metadata address, unless its host name is the registry's own. No
