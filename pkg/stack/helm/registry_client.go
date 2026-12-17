@@ -2,6 +2,7 @@ package helm
 
 import (
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"helm.sh/helm/v4/pkg/chart/common"
@@ -34,10 +35,28 @@ func pullClient(hc *http.Client) (*registry.Client, error) {
 	authorizer := auth.Client{
 		Client:               hc,
 		Credential:           credentials.Credential(store),
-		BlockedRealmPrefixes: append(auth.DefaultBlockedRealmPrefixes(), auth.PrivateRealmPrefixes()...),
+		BlockedRealmPrefixes: blockedRealmPrefixes(),
 	}
-	authorizer.SetUserAgent("Helm/" + strings.TrimPrefix(common.DefaultCapabilities.HelmVersion.Version, "v"))
+	authorizer.SetUserAgent(helmUserAgent)
 	return newRegistryClient(append(opts, registry.ClientOptAuthorizer(authorizer))...)
+}
+
+// helmUserAgent is the user agent of a registry.NewClient client. Helm builds it
+// from a version it does not export; the same version is read here from the
+// capabilities a chart's templates see, at start-up, before an application can
+// have changed them.
+var helmUserAgent = "Helm/" + strings.TrimPrefix(common.DefaultCapabilities.HelmVersion.Version, "v")
+
+// blockedRealmPrefixes are the addresses a token realm is refused on: oras-go's
+// default and private lists, and link-local multicast under every flag value
+// (ff02::/16 to fff2::/16), of which oras-go lists the first alone.
+func blockedRealmPrefixes() []netip.Prefix {
+	prefixes := append(auth.DefaultBlockedRealmPrefixes(), auth.PrivateRealmPrefixes()...)
+	for flags := range byte(16) {
+		group := netip.AddrFrom16([16]byte{0xff, flags<<4 | 0x02})
+		prefixes = append(prefixes, netip.PrefixFrom(group, 16))
+	}
+	return prefixes
 }
 
 // credentialStore is the store registry.NewClient reads credentials from:

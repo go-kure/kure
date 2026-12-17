@@ -3,6 +3,7 @@ package helm
 import (
 	"context"
 	"encoding/base64"
+	stderrors "errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +15,9 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"helm.sh/helm/v4/pkg/chart/common"
 	"helm.sh/helm/v4/pkg/registry"
+	"oras.land/oras-go/v2/registry/remote/auth"
 
 	"github.com/go-kure/kure/pkg/errors"
 )
@@ -122,8 +125,8 @@ func TestRenderChart_OCI_RegistryConfigs(t *testing.T) {
 			usePlainHTTPRegistry(t)
 			helmConfig, dockerConfig := registryConfigs(t)
 			br := newBasicRegistry(t, tc.admits)
-			// Each file also names another host, so that neither is read as
-			// unconfigured and sent to a credential helper.
+			// A file with no entry for the registry names another host, so that
+			// it is not read as unconfigured and sent to a credential helper.
 			hostOr := func(named bool) string {
 				if named {
 					return hostOf(br.srv)
@@ -134,8 +137,15 @@ func TestRenderChart_OCI_RegistryConfigs(t *testing.T) {
 			writeRegistryConfig(t, dockerConfig, hostOr(tc.dockerHost), fromDocker)
 
 			for path, render := range br.pullPaths(t) {
-				if err := render(); (err != nil) != tc.wantErr {
-					t.Errorf("%s: RenderChart error = %v, want an error: %v", path, err, tc.wantErr)
+				err := render()
+				switch {
+				case !tc.wantErr && err != nil:
+					t.Errorf("%s: RenderChart: %v", path, err)
+				case tc.wantErr && !stderrors.Is(err, auth.ErrBasicCredentialNotFound):
+					t.Errorf("%s: RenderChart error = %v, want the registry's challenge unanswered", path, err)
+				}
+				if len(br.seenAgents()) == 0 {
+					t.Errorf("%s: the registry got no request", path)
 				}
 			}
 		})
@@ -170,6 +180,12 @@ func TestPullClient_TokenRealmAddress(t *testing.T) {
 		refused  bool
 	}{
 		"public":                      {realmHost: publicHost},
+		"loopback":                    {realmHost: "127.0.0.1", refused: true},
+		"IPv6 loopback":               {realmHost: "[::1]", refused: true},
+		"link-local":                  {realmHost: "169.254.169.254", refused: true},
+		"IPv6 link-local":             {realmHost: "[fe80::1]", refused: true},
+		"link-local multicast":        {realmHost: "[ff02::1]", refused: true},
+		"flagged link-local group":    {realmHost: "[ff12::1]", refused: true},
 		"10.0.0.0/8":                  {realmHost: "10.0.0.1", refused: true},
 		"172.16.0.0/12":               {realmHost: "172.16.0.1", refused: true},
 		"192.168.0.0/16":              {realmHost: "192.168.0.1", refused: true},
@@ -235,8 +251,13 @@ func TestRenderChart_OCI_PrivateTokenRealm(t *testing.T) {
 	}
 }
 
-// A chart is pulled with the user agent a stock Helm registry client sends.
+// A chart is pulled with the user agent a stock Helm registry client sends,
+// also when the application has changed the Helm version its templates see.
 func TestRenderChart_OCI_UserAgentIsHelms(t *testing.T) {
+	built := common.DefaultCapabilities.HelmVersion.Version
+	t.Cleanup(func() { common.DefaultCapabilities.HelmVersion.Version = built })
+	common.DefaultCapabilities.HelmVersion.Version = "v0.0.0-application"
+
 	usePlainHTTPRegistry(t)
 	br := newBasicRegistry(t, "")
 	stock, err := registry.NewClient(registry.ClientOptPlainHTTP(), registry.ClientOptWriter(io.Discard))

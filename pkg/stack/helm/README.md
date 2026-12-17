@@ -464,7 +464,8 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
 
 ## Notes
 
-- OCI authentication reads Helm's registry config (what `helm registry login` writes), then the
+- OCI authentication reads Helm's default registry config (`registry/config.json` in Helm's
+  configuration directory; `HELM_REGISTRY_CONFIG` and `--registry-config` are not read), then the
   local Docker credential store (`~/.docker/config.json`) for a host Helm's config has no entry
   for.
 - A token realm, the token service a registry names when it asks for a bearer token, is refused
