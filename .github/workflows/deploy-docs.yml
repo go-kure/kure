@@ -118,7 +118,7 @@ jobs:
       run: echo "$HOME/bin" >> $GITHUB_PATH
 
     - name: Validate docs map (code↔docs sync)
-      uses: go-kure/.github/.github/actions/check-doc-sync@d079c9b8122ef25efadd93b38d5347db842e4858 # main
+      uses: go-kure/.github/.github/actions/check-doc-sync@c86558a3f53f691f19160068497f36e136595bda # main
 
     - name: Inject front matter
       run: bash site/scripts/inject-frontmatter.sh
@@ -164,7 +164,7 @@ jobs:
     # rejected because another slot's deploy landed first is written again on
     # the new tip and retried.
     - name: Deploy to go-kure.github.io
-      uses: go-kure/.github/.github/actions/deploy-docs-push@d079c9b8122ef25efadd93b38d5347db842e4858 # main
+      uses: go-kure/.github/.github/actions/deploy-docs-push@c86558a3f53f691f19160068497f36e136595bda # main
       with:
         target-path: deploy-target
         site-subdir: kure
