@@ -802,11 +802,12 @@ The `changes` job uses `dorny/paths-filter` to skip jobs when unrelated files ch
 - `go` output — gates `lint`, `test` and `Security`. It is a **deny-list** (go-kure/kure#800): true
   unless every changed file is documentation, meaning under `site/**` or `docs/**`, or a Markdown
   file anywhere (`**/*.md`). Every other path, including one nobody thought to classify, runs the Go
-  jobs. Docs files that `validate` reads are added back: `docs/compatibility.md`
+  jobs. Docs files that a gated job reads are added back: `docs/compatibility.md`
   (`sync-versions.sh check`), this file (the golangci-lint and govulncheck version-parity
-  checks), and `docs/api-tables.md` and `docs/api-tables.json` (written and compared by the
-  builder generator, `gen-builders.sh check`). A new docs file that a Go-gated job reads must be
-  added to `go_docs_inputs`. This replaced an allowlist whose silent failure mode was the problem: a path missing
+  checks), `docs/api-tables.md` and `docs/api-tables.json` (written and compared by the
+  builder generator, `gen-builders.sh check`), and `docs/functions.yaml` and
+  `docs/functions-surfaces.txt` (held to the code by the tests of `internal/functionsdoc`). A new
+  docs file that a Go-gated job reads must be added to `go_docs_inputs`. This replaced an allowlist whose silent failure mode was the problem: a path missing
   from it skipped `lint` and `test`, and a skipped required check still satisfies the ruleset, so
   the PR read green unexercised. Eight separate additions to that list were each made after such a
   miss. The cost of the inversion is a Go run on PRs that touch only an unusual non-Go, non-docs

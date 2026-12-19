@@ -20,7 +20,7 @@ functions:
     proof: pkg/stack/builders_test.go:TestComplexFluentBuilder
   - id: check-application-type
     name: Check your application type
-    does: Check from your own tests that your application type returns objects that nothing else shares.
+    does: Check in your tests that two calls of your application type return objects with no shared maps, slices or pointers.
     read: 2026-12-19
     surfaces: [/pkg/stack/stacktest]
     # also: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_FreshConfigPasses
@@ -52,11 +52,12 @@ functions:
     does: Render a Helm chart to YAML without a cluster, and group its objects by hook phase and weight.
     read: 2026-12-19
     surfaces: [/pkg/stack/helm]
-    # also: pkg/stack/helm/hooks_test.go:TestSplitByHookWeight_PreMainPost (grouping)
+    # also: pkg/stack/helm/hooks_test.go:TestSplitByHookWeight_PreMainPost (grouping by phase)
+    # also: pkg/stack/helm/hooks_test.go:TestSplitByHookWeight_MultiWeight_AscendingOrder (grouping by weight)
     proof: pkg/stack/helm/render_test.go:TestRenderChart_HTTP
   - id: kubernetes-objects
     name: Build Kubernetes objects
-    does: Build Kubernetes and Gateway API objects in Go, and check a pod spec against a Pod Security Standards level.
+    does: Build Kubernetes and Gateway API objects; check host namespaces and security contexts against Pod Security Standards.
     read: 2026-12-19
     surfaces: [/pkg/kubernetes]
     # also: pkg/kubernetes/psa_test.go:TestValidatePodSpecPSA (the Pod Security check)
@@ -76,7 +77,9 @@ functions:
     surfaces:
       - /pkg/kubernetes/certmanager
       - /pkg/kubernetes/externalsecrets
+    # also: pkg/kubernetes/certmanager/golden_test.go:TestGolden_IssuerCA
     # also: pkg/kubernetes/externalsecrets/golden_test.go:TestGolden_ExternalSecret
+    # also: pkg/kubernetes/externalsecrets/golden_test.go:TestGolden_SecretStore
     proof: pkg/kubernetes/certmanager/golden_test.go:TestGolden_Certificate
   - id: network-objects
     name: Network objects
@@ -87,6 +90,8 @@ functions:
       - /pkg/kubernetes/metallb
     # also: pkg/kubernetes/cilium/golden_test.go:TestGolden_CiliumBGPClusterConfig (routing)
     # also: pkg/kubernetes/metallb/create_test.go:TestIPAddressPoolSetters
+    # also: pkg/kubernetes/metallb/create_test.go:TestBGPPeerSetters
+    # also: pkg/kubernetes/metallb/create_test.go:TestBGPAdvertisementSetters
     proof: pkg/kubernetes/cilium/golden_test.go:TestGolden_CiliumNetworkPolicySpec
   - id: databases-and-storage
     name: Databases and storage
@@ -98,7 +103,9 @@ functions:
       - /pkg/kubernetes/mariadb
       - /pkg/kubernetes/volsync
     # also: pkg/kubernetes/mariadb/golden_test.go:TestGolden_MariaDB
+    # also: pkg/kubernetes/cnpg/golden_test.go:TestGolden_Database
     # also: pkg/kubernetes/garage/golden_test.go:TestGolden_GarageBucket
+    # also: pkg/kubernetes/garage/golden_test.go:TestGolden_GarageKey
     # also: pkg/kubernetes/volsync/golden_test.go:TestGolden_ReplicationSourceRestic
     proof: pkg/kubernetes/cnpg/golden_test.go:TestGolden_ClusterMinimal
   - id: monitoring-objects
@@ -111,6 +118,7 @@ functions:
       - /pkg/kubernetes/victoriametrics/api/v1
       - /pkg/kubernetes/victoriametrics/api/v1alpha1
       - /pkg/kubernetes/victoriametrics/api/v1beta1
+    # also: pkg/kubernetes/prometheus/golden_test.go:TestGolden_PrometheusRule
     # also: pkg/kubernetes/victoriametrics/golden_test.go:TestGolden_VMSingle
     # also: pkg/kubernetes/victoriametrics/golden_test.go:TestGolden_VLSingle
     # also: pkg/kubernetes/victoriametrics/golden_test.go:TestGolden_VTSingle
@@ -129,15 +137,17 @@ functions:
     proof: pkg/io/runtime_test.go:TestParse
   - id: typed-config-files
     name: Read your own config types
-    does: Read YAML into your own Go types, picked by the apiVersion and kind of each document.
+    does: Register your own Go types for an apiVersion and kind, and read YAML documents into them.
     read: 2026-12-19
     surfaces: [/pkg/gvk]
+    # also: pkg/gvk/wrapper_test.go:TestTypedWrapper_FullRoundTrip (the values reach the type)
     proof: pkg/gvk/parsing_test.go:TestParseMultiple
   - id: supported-versions
     name: Supported versions
     does: Look up the versions of Kubernetes and other infrastructure tools that kure declares it supports.
     read: 2026-12-19
     surfaces: [/pkg/versions]
+    # also: pkg/versions/versions_test.go:TestAllEntriesPopulated (the other tools)
     proof: pkg/versions/versions_test.go:TestGetKubernetes
 planned: []
 internal:

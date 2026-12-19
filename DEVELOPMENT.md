@@ -227,7 +227,8 @@ remove a package, run `mise run functions:generate`, edit `docs/functions.yaml` 
 files.
 
 `internal/functionsdoc/functions_test.go` holds the two files to the code, and runs with the other
-tests (`mise run verify`). What to do when it fails:
+tests (`mise run verify`). CI runs those tests for a pull request that changes only one of the two
+files too: both are in `go_docs_inputs` in `.github/workflows/ci.yml`. What to do when it fails:
 
 | The message says | Do this |
 |---|---|
@@ -241,7 +242,7 @@ tests (`mise run verify`). What to do when it fails:
 | `functions` is empty, or `version` or `component` is wrong | Keep at least one function, `version: 1` and `component: kure`. |
 | `does` has too many characters, or none | Write one sentence of at most 120 characters that says what a person can do. |
 | `read` is wrong | Compare the sentence with the code, then write that day (YYYY-MM-DD). |
-| `proof` does not name a test | Name a test that shows the function works, as `path/file_test.go:TestName`, not under `testdata` and with no part of the path starting with `_` or a dot. Build tags and nested modules are not checked: make sure `mise run verify` runs it. |
+| `proof` does not name a test | Name a test that shows the function works, as `path/file_test.go:TestName`, not under `testdata` or `vendor`, with no part of the path starting with `_` or a dot, and not through a symbolic link. Build tags and nested modules are not checked: make sure `mise run verify` runs it. |
 | `next` names no id | Use the id of a function or of a planned one. |
 | an `id` or a `name` is missing, or an `id` is malformed or used twice | Give each entry a `name` and its own `id` (a-z, 0-9, dashes). A planned one also has an `issue`. |
 | write a value in quotes | A number or a boolean stands where text is read. Quote it. |

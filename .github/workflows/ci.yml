@@ -67,10 +67,12 @@ jobs:
     # every changed file is documentation, so a path nobody classified runs the Go
     # jobs instead of silently skipping them (a skipped required check still
     # satisfies the ruleset). The `nondocs` step matches files outside the docs
-    # paths; `go_docs_inputs` adds back the docs files that `validate` reads:
+    # paths; `go_docs_inputs` adds back the docs files that a gated job reads:
     # sync-versions.sh check reads docs/compatibility.md; the tool-version and
     # govulncheck parity checks read docs/github-workflows.md; the builder
-    # generator (gen-builders.sh check) writes and compares docs/api-tables.*.
+    # generator (gen-builders.sh check) writes and compares docs/api-tables.*;
+    # the tests of internal/functionsdoc read docs/functions.yaml and
+    # docs/functions-surfaces.txt.
     outputs:
       go: ${{ (steps.nondocs.outputs.go == 'true' || steps.filter.outputs.go_docs_inputs == 'true') && 'true' || 'false' }}
       docs: ${{ steps.filter.outputs.docs }}
@@ -124,6 +126,8 @@ jobs:
             - 'docs/github-workflows.md'
             - 'docs/api-tables.md'
             - 'docs/api-tables.json'
+            - 'docs/functions.yaml'
+            - 'docs/functions-surfaces.txt'
           consumer:
             - 'go.mod'
             - 'go.sum'
