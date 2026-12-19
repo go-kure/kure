@@ -3,6 +3,9 @@
 What each part of kure does today, what it leaves to you, and what is not built. The rows describe
 the code at the revision the page was built from.
 
+[functions.yaml](https://github.com/go-kure/kure/blob/main/docs/functions.yaml) lists what you can
+do with kure; this page gives the status and limits of each package.
+
 ## Words used on this site
 
 | Word | Meaning |

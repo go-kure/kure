@@ -96,6 +96,10 @@ run = "./scripts/gen-builders.sh check"
 description = "Run scripts/sync-versions.sh guard tests (hermetic, no network)"
 run = "bash scripts/test/run-tests.sh"
 
+[tasks."functions:generate"]
+description = "Write docs/functions-surfaces.txt, the public packages the function list is held to"
+run = "go test ./internal/functionsdoc -count=1 -run '^TestFunctionSurfacesAreCurrent$' -update-surfaces"
+
 [tasks."site:dev"]
 description = "Start local docs dev server"
 dir = "site"

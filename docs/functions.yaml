@@ -1,0 +1,147 @@
+# What a person who writes a Go program with kure can do, one function each, and the public packages behind each.
+# `surfaces` are lines of docs/functions-surfaces.txt, `proof` names a test that shows the function works, and `read`
+# is the day the sentence was last compared with the code. An `also:` comment names a further test for a part of the
+# sentence that the proof does not show.
+#
+# An entry names one package and not what lies below it: "/pkg/stack" does not cover "/pkg/stack/layout".
+#
+# internal/functionsdoc holds this file to the code: a new package fails it until a function or `internal` names it.
+# It cannot tell that a sentence is wrong. DEVELOPMENT.md, "The list of functions".
+version: 1
+component: kure
+purpose: A Go library that builds Kubernetes objects and GitOps files.
+functions:
+  - id: describe-cluster
+    name: Describe a cluster
+    does: "Describe a cluster in Go: its nodes, their bundles of applications, and the Kubernetes objects of each application."
+    read: 2026-12-19
+    surfaces: [/pkg/stack]
+    # also: examples/getting-started/main_test.go:TestRedisConfigGenerate (the objects of an application)
+    proof: pkg/stack/builders_test.go:TestComplexFluentBuilder
+  - id: check-application-type
+    name: Check your application type
+    does: Check from your own tests that your application type returns objects that nothing else shares.
+    read: 2026-12-19
+    surfaces: [/pkg/stack/stacktest]
+    # also: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_FreshConfigPasses
+    proof: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_SharingConfigFails
+  - id: generate-flux
+    name: Generate Flux objects
+    does: Generate the Flux Kustomizations and sources for a cluster you describe, and the manifests that install Flux.
+    read: 2026-12-19
+    surfaces: [/pkg/stack/fluxcd]
+    # also: pkg/stack/fluxcd/fluxcd_test.go:TestCreateSource_OCIRepository (sources)
+    # also: pkg/stack/fluxcd/bootstrap_generator_test.go:TestFluxOperatorBootstrapIncludesInstallBundle (install)
+    proof: pkg/stack/fluxcd/generate_from_layout_test.go:TestGenerateFromCluster_DefaultRules
+  - id: generate-argocd
+    name: Generate Argo CD Applications
+    does: Generate one Argo CD Application for each directory of a cluster's tree that holds bundles of applications.
+    read: 2026-12-19
+    surfaces: [/pkg/stack/argocd]
+    proof: pkg/stack/argocd/argo_test.go:TestGenerateFromCluster_ApplicationPathIsLayoutDir
+  - id: write-files
+    name: Write a cluster to files
+    does: Write a cluster as a directory tree of YAML and kustomization files, to disk or into a tar stream.
+    read: 2026-12-19
+    surfaces: [/pkg/stack/layout]
+    # also: examples/getting-started/main_test.go:TestRun (from a described cluster to the files on disk)
+    # also: pkg/stack/layout/tar_test.go:TestWriteToTar_BasicLayout (tar)
+    proof: pkg/stack/layout/write_test.go:TestWriteToDisk_KustomizationGenerated
+  - id: render-helm-charts
+    name: Render Helm charts
+    does: Render a Helm chart to YAML without a cluster, and group its objects by hook phase and weight.
+    read: 2026-12-19
+    surfaces: [/pkg/stack/helm]
+    # also: pkg/stack/helm/hooks_test.go:TestSplitByHookWeight_PreMainPost (grouping)
+    proof: pkg/stack/helm/render_test.go:TestRenderChart_HTTP
+  - id: kubernetes-objects
+    name: Build Kubernetes objects
+    does: Build Kubernetes and Gateway API objects in Go, and check a pod spec against a Pod Security Standards level.
+    read: 2026-12-19
+    surfaces: [/pkg/kubernetes]
+    # also: pkg/kubernetes/psa_test.go:TestValidatePodSpecPSA (the Pod Security check)
+    proof: pkg/kubernetes/identity_test.go:TestIdentity_ConstructorsEmitIdentityOnly
+  - id: flux-objects
+    name: Build Flux objects
+    does: Build single Flux and Flux Operator objects in Go, such as a GitRepository, a HelmRelease or a FluxInstance.
+    read: 2026-12-19
+    surfaces: [/pkg/kubernetes/fluxcd]
+    # also: pkg/kubernetes/fluxcd/create_test.go:TestHelmReleaseSetters (a HelmRelease)
+    # also: pkg/kubernetes/fluxcd/setters_test.go:TestSetFluxInstanceSync (a FluxInstance)
+    proof: pkg/kubernetes/fluxcd/create_test.go:TestGitRepositorySetters
+  - id: certificates-and-secrets
+    name: Certificates and secrets
+    does: Build cert-manager certificates and issuers, and External Secrets Operator secrets and secret stores.
+    read: 2026-12-19
+    surfaces:
+      - /pkg/kubernetes/certmanager
+      - /pkg/kubernetes/externalsecrets
+    # also: pkg/kubernetes/externalsecrets/golden_test.go:TestGolden_ExternalSecret
+    proof: pkg/kubernetes/certmanager/golden_test.go:TestGolden_Certificate
+  - id: network-objects
+    name: Network objects
+    does: Build Cilium network policy and routing objects, and MetalLB address pools, peers and advertisements.
+    read: 2026-12-19
+    surfaces:
+      - /pkg/kubernetes/cilium
+      - /pkg/kubernetes/metallb
+    # also: pkg/kubernetes/cilium/golden_test.go:TestGolden_CiliumBGPClusterConfig (routing)
+    # also: pkg/kubernetes/metallb/create_test.go:TestIPAddressPoolSetters
+    proof: pkg/kubernetes/cilium/golden_test.go:TestGolden_CiliumNetworkPolicySpec
+  - id: databases-and-storage
+    name: Databases and storage
+    does: Build CloudNativePG and MariaDB databases, Garage buckets and keys, and VolSync volume replication objects.
+    read: 2026-12-19
+    surfaces:
+      - /pkg/kubernetes/cnpg
+      - /pkg/kubernetes/garage
+      - /pkg/kubernetes/mariadb
+      - /pkg/kubernetes/volsync
+    # also: pkg/kubernetes/mariadb/golden_test.go:TestGolden_MariaDB
+    # also: pkg/kubernetes/garage/golden_test.go:TestGolden_GarageBucket
+    # also: pkg/kubernetes/volsync/golden_test.go:TestGolden_ReplicationSourceRestic
+    proof: pkg/kubernetes/cnpg/golden_test.go:TestGolden_ClusterMinimal
+  - id: monitoring-objects
+    name: Monitoring objects
+    does: Build Prometheus Operator monitors and rules, and VictoriaMetrics, VictoriaLogs and VictoriaTraces objects.
+    read: 2026-12-19
+    surfaces:
+      - /pkg/kubernetes/prometheus
+      - /pkg/kubernetes/victoriametrics
+      - /pkg/kubernetes/victoriametrics/api/v1
+      - /pkg/kubernetes/victoriametrics/api/v1alpha1
+      - /pkg/kubernetes/victoriametrics/api/v1beta1
+    # also: pkg/kubernetes/victoriametrics/golden_test.go:TestGolden_VMSingle
+    # also: pkg/kubernetes/victoriametrics/golden_test.go:TestGolden_VLSingle
+    # also: pkg/kubernetes/victoriametrics/golden_test.go:TestGolden_VTSingle
+    proof: pkg/kubernetes/prometheus/golden_test.go:TestGolden_ServiceMonitor
+  - id: read-and-write-yaml
+    name: Read and write YAML
+    does: Read Kubernetes YAML, write objects as YAML or JSON, and tell CRDs and namespaced objects apart.
+    read: 2026-12-19
+    surfaces:
+      - /pkg/io
+      - /pkg/manifest
+    # also: pkg/io/yaml_test.go:TestEncodeObjectsToYAMLWithOptions (writing YAML)
+    # also: pkg/io/printer_test.go:TestPrintObjectsAsJSON (writing JSON)
+    # also: pkg/manifest/manifest_test.go:TestIsCRD
+    # also: pkg/manifest/manifest_test.go:TestScope (namespaced objects)
+    proof: pkg/io/runtime_test.go:TestParse
+  - id: typed-config-files
+    name: Read your own config types
+    does: Read YAML into your own Go types, picked by the apiVersion and kind of each document.
+    read: 2026-12-19
+    surfaces: [/pkg/gvk]
+    proof: pkg/gvk/parsing_test.go:TestParseMultiple
+  - id: supported-versions
+    name: Supported versions
+    does: Look up the versions of Kubernetes and other infrastructure tools that kure declares it supports.
+    read: 2026-12-19
+    surfaces: [/pkg/versions]
+    proof: pkg/versions/versions_test.go:TestGetKubernetes
+planned: []
+internal:
+  # The error types kure returns: a caller meets them inside the other functions, they are no task of their own.
+  - /pkg/errors
+  # A logger that no library package imports: it is no part of what a program does with kure.
+  - /pkg/logger
