@@ -253,7 +253,7 @@ func checkFunctions(document []byte, patterns []string, root string, now time.Ti
 }
 
 // checkWritten returns what the typed decoding lets through: a number or a boolean where a reader of the file takes
-// text, an empty list item, which the decoding drops, and an `internal` entry with no comment that says why.
+// text, an empty list item, which the decoding drops, an alias, and an `internal` entry with no comment that says why.
 func checkWritten(document []byte) []string {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(document, &doc); err != nil {
@@ -277,8 +277,9 @@ func checkWritten(document []byte) []string {
 				}
 			}
 		case yaml.AliasNode:
-			// What an alias stands for is read where the alias stands.
-			walk(node.Alias, key)
+			// An alias hides a value from the checks here, and the list has no use for one.
+			findings = append(findings, fmt.Sprintf("line %d: write the value out: the list takes no alias like *%s",
+				node.Line, node.Value))
 		case yaml.ScalarNode:
 			// `version` is a number, and `read` may be written as a YAML date.
 			if key != "version" && key != "read" && node.Tag != "!!str" && node.Tag != "!!null" {
@@ -307,6 +308,10 @@ func checkProof(root, proof string) error {
 	}
 	if !filepath.IsLocal(file) {
 		return kureerrors.Errorf("names %s, which is not a path inside the repository", file)
+	}
+	// Cleaning a path drops ".." with the name before it, so a link there would not be seen below.
+	if slices.Contains(strings.Split(filepath.ToSlash(file), "/"), "..") {
+		return kureerrors.Errorf("names %s, which holds `..`, so write the path without it", file)
 	}
 	if slices.ContainsFunc(strings.Split(filepath.ToSlash(filepath.Clean(file)), "/"), leftOut) {
 		return kureerrors.Errorf("names %s, which Go leaves out of a test run", file)
@@ -578,56 +583,58 @@ func TestTheFunctionListCheckRefuses(t *testing.T) {
 		"an entry that names no package":          {old: "- /pkg/c/", new: "- /pkg/c/\n  - /pkg/nowhere # why", want: `"/pkg/nowhere" is no public package`},
 		"an entry that names a parent directory":  {old: "- /pkg/c/", new: "- /pkg/c/\n  - /pkg # why", want: `"/pkg" is no public package`},
 
-		"surfaces that are not sorted":            {old: `["/pkg/b"]`, new: `["/pkg/e", "/pkg/b"]`, more: []string{"PACKAGE /pkg/e"}, want: "not sorted"},
-		"surfaces that are sorted":                {old: `["/pkg/b"]`, new: `["/pkg/b", "/pkg/e"]`, more: []string{"PACKAGE /pkg/e"}},
-		"a next that names no function":           {old: "[later]", new: "[later, nowhere]", want: `names "nowhere"`},
-		"a next that names another function":      {old: "[later]", new: "[first, later]"},
-		"a proof file that is not there":          {old: lastFile, new: "gone_test.go:TestReal\n    next", want: "x/gone_test.go, which cannot be read"},
-		"a proof file that does not parse":        {old: "x/" + lastFile, new: "x/broken/bad_test.go:TestBroken\n    next", want: "cannot be read"},
-		"a proof outside the repository":          {old: "x/" + lastFile, new: "../beside_test.go:TestBeside\n    next", want: "a path inside the repository"},
-		"a proof file that links out":             {old: lastFile, new: "out_test.go:TestBeside\n    next", want: "a symbolic link"},
-		"a proof through a linked directory":      {old: "x/" + lastFile, new: "y/made_test.go:TestReal\n    next", want: "a symbolic link"},
-		"a number that an alias hands to text":    {old: "version: 1\ncomponent: kure\npurpose: A made-up list.", new: "version: &v 1\ncomponent: kure\npurpose: *v", want: "write \"1\" in quotes"},
-		"a proof test that stands in a comment":   {old: last, new: "TestInAComment\n    next", want: "does not declare"},
-		"a proof that is no test function":        {old: last, new: "TestWithoutT\n    next", want: "as a test"},
-		"a proof with another name for t":         {old: last, new: "TestOtherName\n    next"},
-		"a proof that Go skips for its name":      {old: last, new: "Testhelper\n    next", want: "does not name a test"},
-		"a proof with testing under another name": {old: lastFile, new: "alias_test.go:TestAliased\n    next"},
-		"a proof with testing dot-imported":       {old: lastFile, new: "dot_test.go:TestDotImported\n    next"},
-		"a proof of another package's T":          {old: lastFile, new: "impostor_test.go:TestImpostor\n    next", want: "as a test"},
-		"a proof of a local T":                    {old: lastFile, new: "nothing_test.go:TestLocalType\n    next", want: "as a test"},
-		"a number where text is read":             {old: "id: second", new: "id: 2", want: "write \"2\" in quotes"},
-		"a sentence that is a boolean":            {old: "Does the second thing.", new: "false", want: "write \"false\" in quotes"},
-		"an internal entry without a reason":      {old: "  # Not for a person.\n", new: "", want: "has no reason"},
-		"a reason on the entry's own line":        {old: "  # Not for a person.\n  - /pkg/c/", new: "  - /pkg/c/ # Not for a person."},
-		"a comment with no words":                 {old: "  # Not for a person.\n  - /pkg/c/", new: "  - /pkg/c/ #", want: "has no reason"},
-		"an empty item in next":                   {old: "[later]", new: "[later, null]", want: "an empty list item"},
-		"an empty item in surfaces":               {old: `["/pkg/b"]`, new: `["/pkg/b", ~]`, want: "an empty list item"},
-		"a proof file that starts with _":         {old: lastFile, new: "_retired_test.go:TestReal\n    next", want: "Go leaves out"},
-		"a proof file that starts with a dot":     {old: lastFile, new: ".hidden_test.go:TestReal\n    next", want: "Go leaves out"},
-		"a proof file under testdata":             {old: lastFile, new: "testdata/t_test.go:TestReal\n    next", want: "Go leaves out"},
-		"a proof file in a directory with _":      {old: "x/" + lastFile, new: "_old/t_test.go:TestReal\n    next", want: "Go leaves out"},
-		"a proof path that starts with ./":        {old: "x/" + lastFile, new: "./x/made_test.go:TestReal\n    next"},
-		"a proof with an empty result list":       {old: lastFile, new: "empty_test.go:TestEmpty\n    next"},
-		"an unknown key":                          {old: "component: kure", new: "component: kure\nstate: done", want: "field state not found"},
-		"a key of another kind of list":           {old: "id: second", new: "part_of: group/other:second\n    id: second", want: "field part_of not found"},
-		"an id twice":                             {old: "internal:", new: "  - {id: first, name: F, does: D., issue: o#2}\ninternal:", want: `the id "first" stands twice`},
-		"no id":                                   {old: "- id: first\n    name", new: "- name", want: "no `id` or no `name`"},
-		"no name":                                 {old: "    name: First\n", new: "", want: "no `id` or no `name`"},
-		"a planned function without an issue":     {old: ", issue: group/other#1", new: "", want: "an `issue`"},
-		"an empty sentence":                       {old: "Does the first thing.", new: `""`, want: "has 0 characters"},
-		"a sentence of 121 characters":            {old: "Does the first thing.", new: strings.Repeat("é", 121), want: "has 121 characters"},
-		"no read day":                             {old: "    read: 2026-01-02\n", new: "", want: "`read` is \"\""},
-		"a read day that has not come":            {old: "read: 2026-01-02", new: "read: 2026-12-20", want: "a day that has not come"},
-		"no surfaces":                             {old: `["/pkg/b"]`, new: "[]", without: []string{"PACKAGE /pkg/b"}, want: "has no `surfaces`"},
-		"no package found":                        {without: surfaces, want: "no package is found"},
-		"a planned id of spaces":                  {old: "internal:", new: "  - {id: \"  \", name: X, does: D., issue: o#2}\ninternal:", want: "give it an `id`"},
-		"a planned name of spaces":                {old: "name: Later", new: `name: "  "`, want: "give it an `id`"},
-		"a path that is empty":                    {old: "- /pkg/c/", new: "- /pkg/c/\n  - \"\" # why", want: "must start with /"},
-		"a path of the root":                      {old: "- /pkg/c/", new: "- /pkg/c/\n  - / # why", want: "must start with /"},
-		"a sentence of spaces":                    {old: "Does the first thing.", new: `"  "`, want: "has 0 characters"},
-		"a name of spaces":                        {old: "name: First", new: `name: "  "`, want: "no `id` or no `name`"},
-		"a second document":                       {old: "  - /pkg/c/\n", new: "  - /pkg/c/\n---\nstate: done\n", want: "second YAML document"},
+		"surfaces that are not sorted":             {old: `["/pkg/b"]`, new: `["/pkg/e", "/pkg/b"]`, more: []string{"PACKAGE /pkg/e"}, want: "not sorted"},
+		"surfaces that are sorted":                 {old: `["/pkg/b"]`, new: `["/pkg/b", "/pkg/e"]`, more: []string{"PACKAGE /pkg/e"}},
+		"a next that names no function":            {old: "[later]", new: "[later, nowhere]", want: `names "nowhere"`},
+		"a next that names another function":       {old: "[later]", new: "[first, later]"},
+		"a proof file that is not there":           {old: lastFile, new: "gone_test.go:TestReal\n    next", want: "x/gone_test.go, which cannot be read"},
+		"a proof file that does not parse":         {old: "x/" + lastFile, new: "x/broken/bad_test.go:TestBroken\n    next", want: "cannot be read"},
+		"a proof outside the repository":           {old: "x/" + lastFile, new: "../beside_test.go:TestBeside\n    next", want: "a path inside the repository"},
+		"a proof file that links out":              {old: lastFile, new: "out_test.go:TestBeside\n    next", want: "a symbolic link"},
+		"a proof through a linked directory":       {old: "x/" + lastFile, new: "y/made_test.go:TestReal\n    next", want: "a symbolic link"},
+		"a number that an alias hands to text":     {old: "version: 1\ncomponent: kure\npurpose: A made-up list.", new: "version: &v 1\ncomponent: kure\npurpose: *v", want: "no alias like *v"},
+		"an alias in a list":                       {old: "[later]", new: "[&l later, *l]", want: "no alias like *l"},
+		"a proof path that steps back over a link": {old: "x/" + lastFile, new: "y/../x/made_test.go:TestReal\n    next", want: "holds `..`"},
+		"a proof test that stands in a comment":    {old: last, new: "TestInAComment\n    next", want: "does not declare"},
+		"a proof that is no test function":         {old: last, new: "TestWithoutT\n    next", want: "as a test"},
+		"a proof with another name for t":          {old: last, new: "TestOtherName\n    next"},
+		"a proof that Go skips for its name":       {old: last, new: "Testhelper\n    next", want: "does not name a test"},
+		"a proof with testing under another name":  {old: lastFile, new: "alias_test.go:TestAliased\n    next"},
+		"a proof with testing dot-imported":        {old: lastFile, new: "dot_test.go:TestDotImported\n    next"},
+		"a proof of another package's T":           {old: lastFile, new: "impostor_test.go:TestImpostor\n    next", want: "as a test"},
+		"a proof of a local T":                     {old: lastFile, new: "nothing_test.go:TestLocalType\n    next", want: "as a test"},
+		"a number where text is read":              {old: "id: second", new: "id: 2", want: "write \"2\" in quotes"},
+		"a sentence that is a boolean":             {old: "Does the second thing.", new: "false", want: "write \"false\" in quotes"},
+		"an internal entry without a reason":       {old: "  # Not for a person.\n", new: "", want: "has no reason"},
+		"a reason on the entry's own line":         {old: "  # Not for a person.\n  - /pkg/c/", new: "  - /pkg/c/ # Not for a person."},
+		"a comment with no words":                  {old: "  # Not for a person.\n  - /pkg/c/", new: "  - /pkg/c/ #", want: "has no reason"},
+		"an empty item in next":                    {old: "[later]", new: "[later, null]", want: "an empty list item"},
+		"an empty item in surfaces":                {old: `["/pkg/b"]`, new: `["/pkg/b", ~]`, want: "an empty list item"},
+		"a proof file that starts with _":          {old: lastFile, new: "_retired_test.go:TestReal\n    next", want: "Go leaves out"},
+		"a proof file that starts with a dot":      {old: lastFile, new: ".hidden_test.go:TestReal\n    next", want: "Go leaves out"},
+		"a proof file under testdata":              {old: lastFile, new: "testdata/t_test.go:TestReal\n    next", want: "Go leaves out"},
+		"a proof file in a directory with _":       {old: "x/" + lastFile, new: "_old/t_test.go:TestReal\n    next", want: "Go leaves out"},
+		"a proof path that starts with ./":         {old: "x/" + lastFile, new: "./x/made_test.go:TestReal\n    next"},
+		"a proof with an empty result list":        {old: lastFile, new: "empty_test.go:TestEmpty\n    next"},
+		"an unknown key":                           {old: "component: kure", new: "component: kure\nstate: done", want: "field state not found"},
+		"a key of another kind of list":            {old: "id: second", new: "part_of: group/other:second\n    id: second", want: "field part_of not found"},
+		"an id twice":                              {old: "internal:", new: "  - {id: first, name: F, does: D., issue: o#2}\ninternal:", want: `the id "first" stands twice`},
+		"no id":                                    {old: "- id: first\n    name", new: "- name", want: "no `id` or no `name`"},
+		"no name":                                  {old: "    name: First\n", new: "", want: "no `id` or no `name`"},
+		"a planned function without an issue":      {old: ", issue: group/other#1", new: "", want: "an `issue`"},
+		"an empty sentence":                        {old: "Does the first thing.", new: `""`, want: "has 0 characters"},
+		"a sentence of 121 characters":             {old: "Does the first thing.", new: strings.Repeat("é", 121), want: "has 121 characters"},
+		"no read day":                              {old: "    read: 2026-01-02\n", new: "", want: "`read` is \"\""},
+		"a read day that has not come":             {old: "read: 2026-01-02", new: "read: 2026-12-20", want: "a day that has not come"},
+		"no surfaces":                              {old: `["/pkg/b"]`, new: "[]", without: []string{"PACKAGE /pkg/b"}, want: "has no `surfaces`"},
+		"no package found":                         {without: surfaces, want: "no package is found"},
+		"a planned id of spaces":                   {old: "internal:", new: "  - {id: \"  \", name: X, does: D., issue: o#2}\ninternal:", want: "give it an `id`"},
+		"a planned name of spaces":                 {old: "name: Later", new: `name: "  "`, want: "give it an `id`"},
+		"a path that is empty":                     {old: "- /pkg/c/", new: "- /pkg/c/\n  - \"\" # why", want: "must start with /"},
+		"a path of the root":                       {old: "- /pkg/c/", new: "- /pkg/c/\n  - / # why", want: "must start with /"},
+		"a sentence of spaces":                     {old: "Does the first thing.", new: `"  "`, want: "has 0 characters"},
+		"a name of spaces":                         {old: "name: First", new: `name: "  "`, want: "no `id` or no `name`"},
+		"a second document":                        {old: "  - /pkg/c/\n", new: "  - /pkg/c/\n---\nstate: done\n", want: "second YAML document"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if !strings.Contains(madeUpList, c.old) {
