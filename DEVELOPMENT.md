@@ -214,6 +214,46 @@ This will:
 - Check that the generated builders are up to date
 - Run the offline checks of CI's docs build (`make check-docs`)
 
+## The list of functions
+
+`docs/functions.yaml` says what a person who writes a Go program with kure can do, one function
+each. Every public package under `pkg/` belongs to one function or stands under `internal`, with a
+comment above or behind the entry that says why. An entry names one package and not what lies below
+it: `/pkg/stack` does not cover `/pkg/stack/layout`. The list of go-kure/launcher, whose form this
+is, matches by prefix instead.
+
+`docs/functions-surfaces.txt` is the list of those packages. It is generated: after you add, move or
+remove a package, run `mise run functions:generate`, edit `docs/functions.yaml` and commit both
+files.
+
+`internal/functionsdoc/functions_test.go` holds the two files to the code, and runs with the other
+tests (`mise run verify`). What to do when it fails:
+
+| The message says | Do this |
+|---|---|
+| the list cannot be read, or holds a second YAML document | Correct the key or the value that the message names. Keep one document. |
+| no function covers a package | Add its path to the `surfaces` of a function, or under `internal` with the reason. |
+| a path is no public package | Remove it, or correct it. |
+| two entries claim one path | Leave it with one of them. |
+| a path must start with `/` | Write it as `/pkg/...`. |
+| `surfaces` are not sorted | Write them in order. |
+| a function has no `surfaces` | Name the packages it covers. |
+| `functions` is empty, or `version` or `component` is wrong | Keep at least one function, `version: 1` and `component: kure`. |
+| `does` has too many characters, or none | Write one sentence of at most 120 characters that says what a person can do. |
+| `read` is wrong | Compare the sentence with the code, then write that day (YYYY-MM-DD). |
+| `proof` does not name a test | Name a test that shows the function works, as `path/file_test.go:TestName`, not under `testdata` and with no part of the path starting with `_` or a dot. Build tags and nested modules are not checked: make sure `mise run verify` runs it. |
+| `next` names no id | Use the id of a function or of a planned one. |
+| an `id` or a `name` is missing, or an `id` is malformed or used twice | Give each entry a `name` and its own `id` (a-z, 0-9, dashes). A planned one also has an `issue`. |
+| write a value in quotes | A number or a boolean stands where text is read. Quote it. |
+| an `internal` entry has no reason | Say why in a comment above the entry or behind it. |
+| an empty list item | Write the item, or remove the line. |
+| no package is found under `pkg/` | Repair `packageSurfaces` in the test. |
+| `docs/functions-surfaces.txt` is stale | Run `mise run functions:generate` and commit the result. |
+
+The test cannot tell that a sentence is wrong, or that a package stands under the wrong function,
+and a new feature inside an existing package does not fail it. Read the sentence against the code
+when you change what it describes.
+
 ## CI/CD Pipeline
 
 The project uses several GitHub Actions workflows:

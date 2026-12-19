@@ -31,7 +31,7 @@ Kubernetes objects. It has no command line of its own.
 | `pkg/versions` | The supported-version data as a Go API, generated from `versions.yaml`. | | [README](pkg/versions/README.md) |
 | `pkg/kubernetes/internal/*` | The generator and what it reads: `gen`, `kinds`, `markers`, `upstream`, `maturity`, and the `admission` classifier. Build time and tests only. | Be imported by a consumer. | doc comments |
 | `internal/{built,nilobj,kustomizeschema,gotk}` | Code the library itself imports: how kustomize reads a written resource, the nil-object test, kustomize's schema setup, the embedded Flux toolkit manifests. | Be imported by a consumer. | doc comments |
-| `internal/{crds,crdvalidate,kuretest,releaseconfig}` | Test support that validates output against the pinned CRDs, and a check of the release configuration. `crds` is also read by the generator, to find the scope of a kind. | Be imported by a consumer. | doc comments |
+| `internal/{crds,crdvalidate,functionsdoc,kuretest,releaseconfig}` | Test support that validates output against the pinned CRDs, a check of the release configuration, and the test of `docs/functions.yaml`. `crds` is also read by the generator, to find the scope of a kind. | Be imported by a consumer. | doc comments |
 
 Outside the code: `docs/` (reference, reviews, history), `examples/` (runnable programs), `site/` (the
 documentation site and `docs-map.yaml`), `scripts/` (generators and checks), `versions.yaml` and `VERSION` (the
@@ -84,6 +84,7 @@ version data).
 | Emitted objects are valid against the CRDs of the pinned API modules. This holds for the Flux, Cilium, cert-manager, CloudNativePG, Garage operator, MariaDB operator, MetalLB, VictoriaMetrics and VolSync families. The built-in Kubernetes types, External Secrets and Prometheus Operator have no definitions to read: only their metadata is checked. | Tests that use `internal/kuretest`. |
 | An `ApplicationConfig` returns objects nothing else shares. | `stacktest.AssertGeneration`, which fails the test, but only in the tests of whoever calls it. (`CheckGeneration` returns a report and a nil error even when objects are shared.) |
 | Every public package has an entry in `site/docs-map.yaml`. | CI job `docs-build` (`check-doc-sync`). |
+| Every public package belongs to a function in `docs/functions.yaml`, or stands under its `internal`. | `TestEveryPackageBelongsToAFunction` and `TestFunctionSurfacesAreCurrent` in `internal/functionsdoc`. |
 | A non-test source change to a mapped package touches that package's README or a mapped guide. | CI job `doc-gate`. Test files and a generated change that only moves a module version are exempt, the maintainer `docs-skip` label bypasses it, and the `internal/` packages at the module root are not mapped. The wider rule, code and documentation in one pull request, is review policy. |
 | Coverage is at least 90 percent in total and for each package outside `examples/`. | CI job `coverage-check`. |
 | No downstream project is named. | CI job `forbidden-terms`. |
