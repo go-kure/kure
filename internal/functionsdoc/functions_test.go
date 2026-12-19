@@ -74,7 +74,8 @@ type plannedFunction struct {
 }
 
 // packageSurfaces is what the list is held to: a line for each public package under pkg/. A package is a directory
-// with a Go file that is no test. What Go leaves out of a build, and `internal`, is not public.
+// with a Go file that is no test and no part of a command (package main), which nothing imports. What Go leaves out
+// of a build, and `internal`, is not public.
 func packageSurfaces(root string) ([]string, error) {
 	found := map[string]bool{}
 	err := filepath.WalkDir(filepath.Join(root, "pkg"), func(path string, entry fs.DirEntry, err error) error {
@@ -91,6 +92,13 @@ func packageSurfaces(root string) ([]string, error) {
 		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || leftOut(name) {
 			return nil
 		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.PackageClauseOnly)
+		if err != nil {
+			return err
+		}
+		if file.Name.Name == "main" {
+			return nil
+		}
 		directory, err := filepath.Rel(root, filepath.Dir(path))
 		if err != nil {
 			return err
@@ -103,7 +111,7 @@ func packageSurfaces(root string) ([]string, error) {
 
 // leftOut says whether Go leaves a file or a directory of this name out of a build.
 func leftOut(name string) bool {
-	return name == "testdata" || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".")
+	return name == "testdata" || name == "vendor" || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".")
 }
 
 // A reader of the list takes version 1, at least one function, and ids of this form.
@@ -268,6 +276,9 @@ func checkWritten(document []byte) []string {
 					}
 				}
 			}
+		case yaml.AliasNode:
+			// What an alias stands for is read where the alias stands.
+			walk(node.Alias, key)
 		case yaml.ScalarNode:
 			// `version` is a number, and `read` may be written as a YAML date.
 			if key != "version" && key != "read" && node.Tag != "!!str" && node.Tag != "!!null" {
@@ -300,9 +311,22 @@ func checkProof(root, proof string) error {
 	if slices.ContainsFunc(strings.Split(filepath.ToSlash(filepath.Clean(file)), "/"), leftOut) {
 		return kureerrors.Errorf("names %s, which Go leaves out of a test run", file)
 	}
-	parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, filepath.FromSlash(file)), nil, parser.SkipObjectResolution)
+	unreadable := kureerrors.Errorf("names the file %s, which cannot be read", file)
+	resolvedRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
-		return kureerrors.Errorf("names the file %s, which cannot be read", file)
+		return unreadable
+	}
+	resolved, err := filepath.EvalSymlinks(filepath.Join(root, filepath.FromSlash(file)))
+	if err != nil {
+		return unreadable
+	}
+	// A link may lead out of the repository, or to a place that no test run reaches under this name.
+	if resolved != filepath.Join(resolvedRoot, filepath.FromSlash(file)) {
+		return kureerrors.Errorf("names %s, which goes through a symbolic link, so name the file itself", file)
+	}
+	parsed, err := parser.ParseFile(token.NewFileSet(), resolved, nil, parser.SkipObjectResolution)
+	if err != nil {
+		return unreadable
 	}
 	for _, decl := range parsed.Decls {
 		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == name && takesTestingT(fn.Type, testingT(parsed)) {
@@ -442,6 +466,8 @@ func TestPackageSurfacesFindsPublicPackages(t *testing.T) {
 		"pkg/.hidden/h.go":            "package h\n",
 		"pkg/ignored/_f.go":           "package ignored\n",
 		"cmd/tool/main.go":            "package main\n",
+		"pkg/command/main.go":         "// A command.\npackage main\n",
+		"pkg/vendor/other/other.go":   "package other\n",
 	})
 
 	got, err := packageSurfaces(root)
@@ -510,6 +536,11 @@ func TestTheFunctionListCheckRefuses(t *testing.T) {
 		"repository/_old/t_test.go":       madeUpTests,
 		"repository/x/empty_test.go":      "package x\n\nimport \"testing\"\n\nfunc TestEmpty(t *testing.T) () {}\n",
 	})
+	for link, target := range map[string]string{"x/out_test.go": "../../beside_test.go", "y": "x"} {
+		if err := os.Symlink(target, filepath.Join(root, filepath.FromSlash(link))); err != nil {
+			t.Fatal(err)
+		}
+	}
 	surfaces := []string{"PACKAGE /pkg/a", "PACKAGE /pkg/a/sub", "PACKAGE /pkg/b", "PACKAGE /pkg/c"}
 	now := time.Date(2026, time.December, 18, 12, 0, 0, 0, time.UTC)
 	const last = "TestReal\n    next"
@@ -554,6 +585,9 @@ func TestTheFunctionListCheckRefuses(t *testing.T) {
 		"a proof file that is not there":          {old: lastFile, new: "gone_test.go:TestReal\n    next", want: "x/gone_test.go, which cannot be read"},
 		"a proof file that does not parse":        {old: "x/" + lastFile, new: "x/broken/bad_test.go:TestBroken\n    next", want: "cannot be read"},
 		"a proof outside the repository":          {old: "x/" + lastFile, new: "../beside_test.go:TestBeside\n    next", want: "a path inside the repository"},
+		"a proof file that links out":             {old: lastFile, new: "out_test.go:TestBeside\n    next", want: "a symbolic link"},
+		"a proof through a linked directory":      {old: "x/" + lastFile, new: "y/made_test.go:TestReal\n    next", want: "a symbolic link"},
+		"a number that an alias hands to text":    {old: "version: 1\ncomponent: kure\npurpose: A made-up list.", new: "version: &v 1\ncomponent: kure\npurpose: *v", want: "write \"1\" in quotes"},
 		"a proof test that stands in a comment":   {old: last, new: "TestInAComment\n    next", want: "does not declare"},
 		"a proof that is no test function":        {old: last, new: "TestWithoutT\n    next", want: "as a test"},
 		"a proof with another name for t":         {old: last, new: "TestOtherName\n    next"},
@@ -629,5 +663,8 @@ func TestAStaleSurfaceListIsNamed(t *testing.T) {
 		if !strings.Contains(difference, want) {
 			t.Errorf("difference = %q, want it to hold %q", difference, want)
 		}
+	}
+	if empty := surfaceDifference("", current); !strings.Contains(empty, "missing: PACKAGE /pkg/a") {
+		t.Errorf("difference of an empty file = %q, want it to name the missing packages", empty)
 	}
 }
