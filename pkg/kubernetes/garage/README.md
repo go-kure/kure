@@ -68,7 +68,7 @@ These points come from the operator at the pinned release. kure applies none of 
 - **An omitted `spec.globalAlias` takes `metadata.name`.** The alias must be 3 to 63 lowercase letters, digits, dots or hyphens, and start and end with a letter or digit.
 - **A `GarageKey`'s credentials go into a `Secret`** named after the key, or after `spec.secretTemplate.name`, under `access-key-id` and `secret-access-key` unless the template renames those data keys.
 - **A reference into another namespace needs a `GarageReferenceGrant`** in the target namespace. That covers a bucket or key whose `GarageCluster` is elsewhere, and a bucket and key that name each other across namespaces. The grant belongs to whoever administers the target namespace; kure does not build it.
-- **The operator needs cert-manager**, and its admission webhooks refuse some shapes its CustomResourceDefinitions allow: a `keyPermissions` entry that grants nothing, or `websiteExposure` without `website.enabled`.
+- **The operator's admission webhooks need cert-manager** and are on by default in its chart. They refuse some shapes its CustomResourceDefinitions allow, such as a `keyPermissions` entry that grants nothing.
 
 ## Validation
 

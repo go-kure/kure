@@ -117,9 +117,9 @@ var infrastructure = []Dependency{
 	{
 		Name:           "garage-operator",
 		GoModule:       "github.com/rajsinghtech/garage-operator",
-		SupportedRange: "0.9",
+		SupportedRange: "0.9 - 0.10",
 		Min:            "0.9",
-		Max:            "0.9",
+		Max:            "0.10",
 		VersionBasis:   "semver",
 		FloorModule:    "",
 	},
