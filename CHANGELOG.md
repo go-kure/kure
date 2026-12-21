@@ -16,6 +16,55 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.7] - 2026-12-21
+
+### Build
+
+- Update dependency hugo to v0.172.3
+- Update module github.com/rajsinghtech/garage-operator to v0.9.10
+- Update module github.com/controlplaneio-fluxcd/flux-operator to v0.65.0
+- Update module github.com/cilium/cilium to v1.20.6
+- Update module github.com/cloudnative-pg/cloudnative-pg to v1.31.0
+- Update module github.com/cert-manager/cert-manager to v1.21.4
+- Update go-minor (minor)
+- Update oras-go to v2.7.1, keep private token realms refused
+- Update dependency hugo to v0.172.4
+- Update module sigs.k8s.io/gateway-api to v1.7.1
+- Move garage-operator to v0.10.0 and widen the range to 0.9 - 0.10
+
+### Documentation
+
+- Widen flux-operator supported_range to 0.65
+- Describe the Go API flux-operator v0.65.0 adds
+- Describe the optional API and deprecations cnpg v1.31.0 adds
+- Say which cert-manager v1.22 rejections apply to updates
+- Point to the release notes for cert-manager v1.22 rules
+- Say what the pull client's authorizer and user agent guarantee
+- A tested list of what a library user can do with kure
+- Hold the list of functions to what its tests show, and run them in CI
+- Refuse a YAML alias and a `..` proof path in the function list check
+- Make four statements about the garage-operator exact
+- Qualify the bucket deletion and reference grant statements
+
+### Fixed
+
+- Check an oci:// archive an HTTP index names as an oci:// chart URL is
+- Keep the digest of an oci:// archive reference that has an empty tag
+- Report the address refusal of a dial the request outlived
+- Say what a connecting dial clears and tighten the deadline tests
+- Refuse flagged multicast realms and keep the build's user agent
+
+### Maintenance
+
+- Update marocchino/sticky-pull-request-comment action to v4
+- Update go-kure/.github digest to c86558a
+- Update go-kure/.github digest to ad5805b
+
+### Testing
+
+- Trigger the decoder-panic tests with a type of their own
+- Assert the whole panic message at every position, through both parsers
+
 ## [0.2.0-rc.6] - 2026-12-14
 
 ### Added
