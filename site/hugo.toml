@@ -1,5 +1,5 @@
 baseURL = 'https://www.gokure.dev/kure/'
-languageCode = 'en-us'
+locale = 'en-us'
 title = 'Go Kure'
 
 [params]
