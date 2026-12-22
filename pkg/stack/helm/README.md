@@ -272,11 +272,12 @@ out, err := helm.RenderChart(
 ```go
 // RenderChart pulls a Helm chart and renders it client-side, returning multi-doc YAML.
 //
-// OCI registries: chartURL must start with "oci://". Authentication reads Helm's
-// registry config, then the local Docker credential store
-// (~/.docker/config.json) for a host Helm's config has no entry for. A token
-// realm on a private or shared address is refused, unless its host name is the
-// registry's own.
+// OCI registries: chartURL must start with "oci://". Authentication asks Helm's
+// credential store (its registry config and the helpers that config names, or,
+// when the config holds no authentication, the platform's default helper if one
+// is installed), then the local Docker credential store (~/.docker/config.json)
+// for a host the first returns no credential for. A token realm on a private or
+// shared address is refused, unless its host name is the registry's own.
 //
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").
@@ -464,10 +465,13 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
 
 ## Notes
 
-- OCI authentication reads Helm's default registry config (`registry/config.json` in Helm's
-  configuration directory; `HELM_REGISTRY_CONFIG` and `--registry-config` are not read), then the
-  local Docker credential store (`~/.docker/config.json`, or `config.json` under
-  `DOCKER_CONFIG` when that is set) for a host Helm's config has no entry for.
+- OCI authentication asks Helm's credential store first: Helm's default registry config
+  (`registry/config.json` in Helm's configuration directory; `HELM_REGISTRY_CONFIG` and
+  `--registry-config` are not read) and the credential helpers it names, or, when that file holds no
+  authentication, the platform's default credential helper if one is installed. The local Docker
+  credential store (`~/.docker/config.json`, or `config.json` under `DOCKER_CONFIG` when that is
+  set) is asked only for a host for which Helm's store returns no credential. An error from Helm's
+  store ends the lookup.
 - A token realm, the token service a registry names when it asks for a bearer token, is refused
   when its address is loopback, link-local, private (RFC 1918, IPv6 unique-local), shared
   (100.64.0.0/10) or a cloud metadata address, unless its host name is the registry's own. No

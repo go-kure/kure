@@ -106,7 +106,7 @@ func registryConfigs(t *testing.T) (helmConfig, dockerConfig string) {
 }
 
 // A registry that asks for authentication gets the entry of Helm's registry
-// config, and Docker's when Helm's has none for the host.
+// config, and Docker's when Helm's store returns none for the host.
 func TestRenderChart_OCI_RegistryConfigs(t *testing.T) {
 	const fromHelm, fromDocker = "helm-user:helm-value", "docker-user:docker-value"
 	cases := map[string]struct {
