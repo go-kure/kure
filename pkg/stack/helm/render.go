@@ -283,11 +283,12 @@ func WithDigestVersion() RenderOption {
 // RenderChart pulls a Helm chart and renders it client-side (equivalent to `helm template`),
 // returning multi-doc YAML.
 //
-// OCI registries: chartURL must start with "oci://". Authentication reads Helm's
-// registry config, then the local Docker credential store
-// (~/.docker/config.json) for a host Helm's config has no entry for. A token
-// realm on a private or shared address is refused, unless its host name is the
-// registry's own.
+// OCI registries: chartURL must start with "oci://". Authentication asks Helm's
+// credential store (its registry config and the helpers that config names, or,
+// when the config holds no authentication, the platform's default helper if one
+// is installed), then the local Docker credential store (~/.docker/config.json)
+// for a host the first returns no credential for. A token realm on a private or
+// shared address is refused, unless its host name is the registry's own.
 //
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").

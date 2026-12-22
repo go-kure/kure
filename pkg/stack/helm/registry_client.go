@@ -62,7 +62,7 @@ func blockedRealmPrefixes() []netip.Prefix {
 }
 
 // credentialStore is the store registry.NewClient reads credentials from:
-// Helm's registry config, and Docker's for a host Helm's has none for. Helm
+// Helm's store, and Docker's for a host Helm's returns no credential for. Helm
 // goes on without Docker's when it cannot be opened, and so does this.
 func credentialStore() (credentials.Store, error) {
 	options := credentials.StoreOptions{AllowPlaintextPut: true, DetectDefaultNativeStore: true}

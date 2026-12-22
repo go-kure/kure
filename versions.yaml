@@ -223,7 +223,7 @@ infrastructure:
       esv1.SecretStoreSpec to a SecretStore or ClusterSecretStore. Kure is
       pre-1.0 (v0.2.0-beta) and does not populate that field itself, so this
       repo's own build is unaffected;
-      external consumers constructing SecretStoreSpec{RefreshInterval: <int>}
+      external consumers constructing `SecretStoreSpec{RefreshInterval: <int>}`
       will fail to compile against this bump.
       v2.10.0 adds providers/features only (no further apis type changes per
       the upstream changelog); build + tests pass unchanged.
