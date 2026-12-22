@@ -20,11 +20,11 @@ functions:
     proof: pkg/stack/builders_test.go:TestComplexFluentBuilder
   - id: check-application-type
     name: Check your application type
-    does: Check in your tests that your application type returns no shared data and that a wrapper keeps its optional methods.
+    does: Test that two calls of your application type share no data, and that a wrapper keeps kure's optional interfaces.
     read: 2026-12-23
     surfaces: [/pkg/stack/stacktest]
     # also: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_FreshConfigPasses
-    # also: pkg/stack/stacktest/stacktest_test.go:TestInterfacesOf_Wrappers (the optional methods of a wrapper)
+    # also: pkg/stack/stacktest/stacktest_test.go:TestInterfacesOf_Wrappers (the optional interfaces of a wrapper)
     proof: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_SharingConfigFails
   - id: generate-flux
     name: Generate Flux objects
@@ -109,7 +109,8 @@ functions:
     # also: pkg/kubernetes/mariadb/golden_test.go:TestGolden_MariaDB
     # also: pkg/kubernetes/mariadb/golden_test.go:TestGolden_Backup (backups)
     # also: pkg/kubernetes/cnpg/golden_test.go:TestGolden_Database
-    # also: pkg/kubernetes/cnpg/golden_test.go:TestGolden_ScheduledBackup (backups)
+    # also: pkg/kubernetes/cnpg/golden_test.go:TestGolden_ScheduledBackup (backup schedules)
+    # also: pkg/kubernetes/cnpg/zz_generated_create_test.go:TestGeneratedConstructors (backups)
     # also: pkg/kubernetes/garage/golden_test.go:TestGolden_GarageBucket
     # also: pkg/kubernetes/garage/golden_test.go:TestGolden_GarageKey
     # also: pkg/kubernetes/volsync/golden_test.go:TestGolden_ReplicationSourceRestic
@@ -132,7 +133,7 @@ functions:
     proof: pkg/kubernetes/prometheus/golden_test.go:TestGolden_ServiceMonitor
   - id: read-and-write-yaml
     name: Read and write YAML
-    does: Read Kubernetes YAML, write it as YAML or JSON, print it as a table, find CRDs, and tell whether a kind is namespaced.
+    does: Read Kubernetes YAML, write it as YAML or JSON, print tables, find CRDs, and tell whether a known kind is namespaced.
     read: 2026-12-23
     surfaces:
       - /pkg/io
@@ -160,8 +161,8 @@ functions:
     proof: pkg/versions/versions_test.go:TestGetKubernetes
 planned:
   - id: bootstrap-argocd
-    name: Install Argo CD
-    does: Generate the manifests that install Argo CD on a cluster you describe.
+    name: Bootstrap Argo CD
+    does: Generate the bootstrap objects that set up Argo CD for a cluster you describe.
     issue: go-kure/kure#144
   - id: external-secrets-3
     name: External Secrets 3
