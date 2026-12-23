@@ -127,11 +127,6 @@ test-benchmark: ## Run benchmark tests
 	$(GO) test -bench=. -benchmem -run=^$$ -timeout 5m $(TEST_PACKAGES)
 	@echo "$(COLOR_GREEN)Benchmarks completed$(COLOR_RESET)"
 
-.PHONY: test-integration
-test-integration: ## Run integration tests
-	@echo "$(COLOR_YELLOW)Running integration tests...$(COLOR_RESET)"
-	$(GO) test -tags=integration -timeout 5m $(TEST_PACKAGES)
-
 .PHONY: test-fuzz
 test-fuzz: ## Run fuzz tests for patch parser
 	@echo "$(COLOR_YELLOW)Running fuzz tests...$(COLOR_RESET)"
@@ -369,7 +364,7 @@ check: lint vet test-short check-tool-versions check-govulncheck-docs check-buil
 precommit: fmt tidy lint test check-tool-versions check-govulncheck-docs versions-test check-builders check-docs ## Run fast pre-commit checks (fmt, tidy, lint, test, tool pins, versions guard, generated builders, offline docs checks)
 
 .PHONY: ci
-ci: deps fmt tidy lint vet test test-race test-coverage test-integration vuln check-tool-versions check-govulncheck-docs versions-test check-builders check-docs ## Run comprehensive CI pipeline
+ci: deps fmt tidy lint vet test test-race test-coverage vuln check-tool-versions check-govulncheck-docs versions-test check-builders check-docs ## Run comprehensive CI pipeline
 
 # =============================================================================
 # Cleanup

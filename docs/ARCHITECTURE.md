@@ -365,7 +365,7 @@ func NewWorkflowEngine() *WorkflowEngine {
 **BootstrapGenerator** (`pkg/stack/fluxcd/bootstrap_generator.go`)
 - Bootstrap resource generation
 - GitOps system initialization
-- Mode-specific configurations (gitops-toolkit vs flux-operator)
+- Mode-specific configurations (gotk vs flux-operator)
 
 ### Extensibility Pattern
 

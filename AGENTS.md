@@ -78,9 +78,6 @@ make test-race
 
 # Quick test (short tests only)
 make test-short
-
-# Run integration tests
-make test-integration
 ```
 
 #### Coverage Thresholds

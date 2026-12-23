@@ -54,7 +54,7 @@ func TestClusterBuilder_WithGitOps(t *testing.T) {
 		Type: "flux",
 		Bootstrap: &BootstrapConfig{
 			Enabled:  true,
-			FluxMode: "gitops-toolkit",
+			FluxMode: "gotk",
 		},
 	}
 
@@ -223,7 +223,7 @@ func TestComplexFluentBuilder(t *testing.T) {
 		Type: "flux",
 		Bootstrap: &BootstrapConfig{
 			Enabled:  true,
-			FluxMode: "gitops-toolkit",
+			FluxMode: "gotk",
 		},
 	}
 

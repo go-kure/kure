@@ -3,7 +3,7 @@ gitops:
   type: flux
   bootstrap:
     enabled: true
-    fluxMode: gitops-toolkit
+    fluxMode: gotk
     fluxVersion: "v2.6.4"
     components:
       - source-controller
