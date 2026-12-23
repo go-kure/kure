@@ -746,7 +746,10 @@ func TestCallerObject_ListsHeldTwiceAreRefusedAtOnce(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "more than") {
 			t.Errorf("got %v, want a refusal naming the value limit", err)
 		}
-	case <-time.After(30 * time.Second):
+	// The call took 14 to 27 s in six green CI runs on two processors, and then
+	// passed 30 s with nothing wrong. 3 minutes still fails a call with no bound:
+	// with no memory of where it has been, these Lists are 2^60 steps.
+	case <-time.After(3 * time.Minute):
 		t.Fatal("the call did not end")
 	}
 }
