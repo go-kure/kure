@@ -1139,7 +1139,7 @@ jobs:
           Coverage threshold: ${{ steps.coverage.outputs.threshold }}
 
   # =============================================================================
-  # Stage 4: Build Gate (parallel with coverage-check)
+  # Stage 4: Build Gate
   # =============================================================================
 
   build:
