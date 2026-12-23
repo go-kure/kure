@@ -178,11 +178,12 @@ The queue tests the real merged result, so the pull request does not need to be 
 | Entries merged at once | Up to 3 |
 | Wait before merging | 0 minutes |
 | Grouping | All checks must pass; a failing entry is removed |
-| Check response timeout | 120 minutes |
+| Check response timeout | 240 minutes |
 
-The timeout is 120 minutes because kure and launcher share one self-hosted runner pool. A
-`merge_group` run waits behind pull request jobs from both repositories, and at 60 minutes the
-queue removed pull requests whose checks were still running.
+The timeout is 240 minutes because kure and launcher share one self-hosted runner pool. A
+`merge_group` run waits behind pull request jobs from both repositories, and that wait counts
+against the timeout. The queue has removed pull requests whose checks were still running, at 60
+minutes and again at 120.
 
 ### Required checks
 
