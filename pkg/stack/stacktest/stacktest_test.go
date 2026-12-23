@@ -1,10 +1,16 @@
 package stacktest_test
 
 import (
+	"context"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"math"
 	"reflect"
+	"regexp"
 	goruntime "runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -612,6 +618,9 @@ type fullConfig struct{}
 func (fullConfig) Generate(*stack.Application) ([]*client.Object, error) {
 	return objs(freshConfigMap()), nil
 }
+func (c fullConfig) GenerateContext(_ context.Context, app *stack.Application) ([]*client.Object, error) {
+	return c.Generate(app)
+}
 func (fullConfig) Validate() error                            { return nil }
 func (fullConfig) AugmentLayout(*layout.ManifestLayout) error { return nil }
 func (fullConfig) WantsOwnLayout() bool                       { return true }
@@ -620,16 +629,24 @@ type embeddingWrapper struct{ stack.ApplicationConfig }
 
 type concreteWrapper struct{ fullConfig }
 
-type forwardingWrapper struct{ inner fullConfig }
+// contextlessWrapper forwards everything but GenerateContext, so kure would
+// call it through Generate, without the context.
+type contextlessWrapper struct{ inner fullConfig }
 
-func (w forwardingWrapper) Generate(app *stack.Application) ([]*client.Object, error) {
+func (w contextlessWrapper) Generate(app *stack.Application) ([]*client.Object, error) {
 	return w.inner.Generate(app)
 }
-func (w forwardingWrapper) Validate() error { return w.inner.Validate() }
-func (w forwardingWrapper) AugmentLayout(ml *layout.ManifestLayout) error {
+func (w contextlessWrapper) Validate() error { return w.inner.Validate() }
+func (w contextlessWrapper) AugmentLayout(ml *layout.ManifestLayout) error {
 	return w.inner.AugmentLayout(ml)
 }
-func (w forwardingWrapper) WantsOwnLayout() bool { return w.inner.WantsOwnLayout() }
+func (w contextlessWrapper) WantsOwnLayout() bool { return w.inner.WantsOwnLayout() }
+
+type forwardingWrapper struct{ contextlessWrapper }
+
+func (w forwardingWrapper) GenerateContext(ctx context.Context, app *stack.Application) ([]*client.Object, error) {
+	return w.inner.GenerateContext(ctx, app)
+}
 
 type augmentOnlyWrapper struct{ inner fullConfig }
 
@@ -642,18 +659,19 @@ func (w augmentOnlyWrapper) AugmentLayout(ml *layout.ManifestLayout) error {
 
 func TestInterfacesOf_Wrappers(t *testing.T) {
 	want := stacktest.InterfacesOf(fullConfig{})
-	if want != (stacktest.Interfaces{Validator: true, LayoutAugmenter: true, LayoutIntentAugmenter: true}) {
-		t.Fatalf("InterfacesOf(fullConfig) = %+v, want all three", want)
+	if want != (stacktest.Interfaces{Validator: true, ContextApplicationConfig: true, LayoutAugmenter: true, LayoutIntentAugmenter: true}) {
+		t.Fatalf("InterfacesOf(fullConfig) = %+v, want all four", want)
 	}
 	cases := []struct {
 		name    string
 		wrapper stack.ApplicationConfig
 		missing []string
 	}{
-		{"embeds the interface", embeddingWrapper{fullConfig{}}, []string{"stack.Validator", "layout.LayoutAugmenter", "layout.LayoutIntentAugmenter"}},
+		{"embeds the interface", embeddingWrapper{fullConfig{}}, []string{"stack.Validator", "stack.ContextApplicationConfig", "layout.LayoutAugmenter", "layout.LayoutIntentAugmenter"}},
 		{"embeds the concrete type", concreteWrapper{}, nil},
 		{"forwards each interface", forwardingWrapper{}, nil},
-		{"forwards AugmentLayout only", augmentOnlyWrapper{}, []string{"stack.Validator", "layout.LayoutIntentAugmenter"}},
+		{"forwards all but GenerateContext", contextlessWrapper{}, []string{"stack.ContextApplicationConfig"}},
+		{"forwards AugmentLayout only", augmentOnlyWrapper{}, []string{"stack.Validator", "stack.ContextApplicationConfig", "layout.LayoutIntentAugmenter"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -665,5 +683,62 @@ func TestInterfacesOf_Wrappers(t *testing.T) {
 	}
 	if got := stacktest.InterfacesOf(nil); got != (stacktest.Interfaces{}) {
 		t.Errorf("InterfacesOf(nil) = %+v, want none", got)
+	}
+}
+
+// TestInterfaces_MatchesApplicationConfigList holds Interfaces to the list of
+// optional interfaces in the doc comment of stack.ApplicationConfig. It does
+// not see an interface kure asserts and that comment leaves out.
+func TestInterfaces_MatchesApplicationConfigList(t *testing.T) {
+	const (
+		source = "../application.go"
+		before = "The optional interfaces "
+		after  = " are found by type assertion"
+		fix    = "add the field to Interfaces, to InterfacesOf, to Missing and to fullConfig"
+	)
+	file, err := parser.ParseFile(token.NewFileSet(), source, nil, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc string
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		if spec, ok := gen.Specs[0].(*ast.TypeSpec); ok && spec.Name.Name == "ApplicationConfig" {
+			doc = strings.Join(strings.Fields(gen.Doc.Text()), " ")
+		}
+	}
+	_, rest, found := strings.Cut(doc, before)
+	list, _, closed := strings.Cut(rest, after)
+	if !found || !closed {
+		t.Fatalf("%s: the comment of ApplicationConfig no longer says %q...%q; point this test at the list of optional interfaces", source, before, after)
+	}
+	// The comment is in package stack, so it names that package's interfaces
+	// without a qualifier.
+	listed := regexp.MustCompile(`(?:\w+\.)?\b[A-Z]\w*`).FindAllString(list, -1)
+
+	all := stacktest.InterfacesOf(fullConfig{})
+	var fields []string
+	for f, v := range reflect.ValueOf(all).Fields() {
+		fields = append(fields, f.Name)
+		if !v.Bool() {
+			t.Errorf("InterfacesOf(fullConfig).%s = false: %s", f.Name, fix)
+		}
+	}
+	var reported, named []string
+	for _, name := range (stacktest.Interfaces{}).Missing(all) {
+		reported = append(reported, strings.TrimPrefix(name, "stack."))
+		_, short, _ := strings.Cut(name, ".")
+		named = append(named, short)
+	}
+	if !slices.Equal(named, fields) {
+		t.Errorf("Missing names %q for the fields %q: %s", named, fields, fix)
+	}
+	slices.Sort(reported)
+	slices.Sort(listed)
+	if !slices.Equal(reported, listed) {
+		t.Errorf("Missing names %q, the comment of ApplicationConfig names %q: %s", reported, listed, fix)
 	}
 }
