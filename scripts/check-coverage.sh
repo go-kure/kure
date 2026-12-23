@@ -46,21 +46,28 @@ echo "::notice::Test coverage ${COVERAGE}% meets required threshold"
 # Per-package coverage check — fail if any non-examples package is below PKG_THRESHOLD
 echo ""
 echo "Checking per-package coverage (threshold: ${PKG_THRESHOLD}%)..."
+#
+# A block can be listed more than once: CI joins one profile per part of a split
+# test job. It counts once, and is covered if any part covered it, as in the total.
 PKG_COVERAGE=$(awk '
 NR == 1 { next }
 {
-    split($1, a, ":")
-    file = a[1]
-    n = split(file, parts, "/")
-    pkg = ""
-    for (i = 1; i < n; i++) {
-        if (i > 1) pkg = pkg "/"
-        pkg = pkg parts[i]
-    }
-    total_stmts[pkg] += $2
-    if ($3 > 0) covered_stmts[pkg] += $2
+    stmts[$1] = $2
+    if ($3 > 0) hit[$1] = 1
 }
 END {
+    for (block in stmts) {
+        split(block, a, ":")
+        file = a[1]
+        n = split(file, parts, "/")
+        pkg = ""
+        for (i = 1; i < n; i++) {
+            if (i > 1) pkg = pkg "/"
+            pkg = pkg parts[i]
+        }
+        total_stmts[pkg] += stmts[block]
+        if (block in hit) covered_stmts[pkg] += stmts[block]
+    }
     for (pkg in total_stmts) {
         if (total_stmts[pkg] > 0) {
             pct = int(covered_stmts[pkg] / total_stmts[pkg] * 100)
