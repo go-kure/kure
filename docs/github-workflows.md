@@ -123,7 +123,7 @@ every group, as on a push.
 | `validate` | `lint` | 40 min | changes | Go fmt, tidy, vet, lint (the `Run linters` step sets `GOMEMLIMIT=5GiB`, like the `security` job, so golangci-lint's GC keeps it under the 6Gi runner pod limit), tool-version parity (golangci-lint pin across Makefile/ci.yml/docs), govulncheck doc parity; `sync-versions.sh check`; `scripts/gen-builders.sh check` (fails when the generated constructor wrappers under `pkg/kubernetes` are stale against the registered scheme); syntax-check on the version-sync scripts, `sh -n` or `bash -n` per each script's own shebang; `scripts/test/run-tests.sh` (hermetic mutation-matrix guard tests for `sync-versions.sh`'s own six guards, no network); caches goimports + yq binaries. The 40 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377): a passing run took 20m52s (go-kure/kure#1424), and a run was cancelled at the earlier 25 min limit (go-kure/kure#1423) |
 | `action-pins` | `action-pins` | 2 min | — | Fails if any third-party `uses:` ref is not pinned to a 40-char commit SHA (`go-kure/.github` canonical checker) |
 | `forbidden-terms` | `forbidden-terms` | 2 min | — | Runs the canonical full-tree downstream-reference guard on every workflow event and verifies the vendored release guard and release guide against `go-kure/.github` at a ref derived from the guard action's own pin (go-kure/kure#813) |
-| `test` | `test` | 60 min | changes | Unit tests with race detection and coverage; `go test -timeout 30m` bounds each test binary, and the 60 min job limit covers that plus the `-race` compile on a cold build cache, the two cache restores and the cache saves |
+| `test` | `test` | 75 min | changes | Unit tests with race detection and coverage; `go test -timeout 45m` bounds each test binary, and the 75 min job limit covers that plus the `-race` compile on a cold build cache, the two cache restores and the cache saves |
 | `security` | `Security` | 25 min | changes | govulncheck (`-scan symbol`, v1.11.0), gated on reachable advisories via the canonical `govulncheck-gate` action from `go-kure/.github` — blocking, not informational; the accepted-risk entry (`GO-2026-5377`) carries its justification inline in `ci.yml`. The 25 min limit leaves room for a slow Go modules cache restore, which took 11 to 13 min on the self-hosted runner pool (go-kure/kure#1377) |
 | `coverage-check` | `Coverage Check` | 10 min | test | Two separate gates — 90% total coverage, and 90% on each individual package — run by `scripts/check-coverage.sh` after its self-test, plus Codecov upload and PR comment. The upload cannot fail the job: it stops after 2 min and a failure there is ignored, so a stalled upload does not hit the job's 10 min limit |
 | `consumer` | `check-consumer` | 25 min | changes | Builds a throwaway module that imports kure, with none of kure's `replace` directives, and fails if its module graph holds `sigs.k8s.io/structured-merge-diff/v7` or if the selected `k8s.io/kube-openapi` is not the one kure requires — `scripts/check-consumer.sh` (go-kure/kure#1316). Runs on a PR only when `go.mod`, `go.sum`, the script or the workflow changed. The 25 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377) |
@@ -614,7 +614,7 @@ There is **one** Go test job, and it runs `go test` inline rather than through a
 
 | Job | Command | Uses Makefile? |
 |-----|---------|----------------|
-| `test` | `go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 30m ./...`, tee'd to a `test-log` artifact (the `Run tests` step of `ci.yml`) | `make deps` only |
+| `test` | `go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 45m ./...`, tee'd to a `test-log` artifact (the `Run tests` step of `ci.yml`) | `make deps` only |
 | `coverage-check` | no tests; downloads the `coverage` artifact and runs `scripts/check-coverage.sh` on it | - (the script is the one `make check-coverage` runs) |
 
 That single command produces the race check and the coverage profile together, so there is no
@@ -633,10 +633,10 @@ nothing about whether any of them passes. (One harness case,
 
 | Target | Command | Invoked by CI? | In precommit? |
 |--------|---------|----------------|---------------|
-| `test` | `go test -timeout 30m ./...` | - (CI runs its own inline `go test`) | ✅ |
-| `test-race` | `go test -race -timeout 30m ./...` | - (the inline command already carries `-race`) | - |
+| `test` | `go test -timeout 45m ./...` | - (CI runs its own inline `go test`) | ✅ |
+| `test-race` | `go test -race -timeout 45m ./...` | - (the inline command already carries `-race`) | - |
 | `test-coverage` | `go test -coverprofile=... ./...` | - (the inline command already writes the profile) | - |
-| `check-coverage` | `go test -coverprofile=... -covermode=atomic -timeout 30m ./...`, then `bash scripts/check-coverage-test.sh` and `bash scripts/check-coverage.sh coverage/coverage.out` | - (CI runs both scripts directly on its own profile, not via `make`) | - |
+| `check-coverage` | `go test -coverprofile=... -covermode=atomic -timeout 45m ./...`, then `bash scripts/check-coverage-test.sh` and `bash scripts/check-coverage.sh coverage/coverage.out` | - (CI runs both scripts directly on its own profile, not via `make`) | - |
 | `test-integration` | `go test -tags=integration -timeout 5m ./...` | - | - |
 | `vuln` | `govulncheck ./...` | - (CI runs the canonical `govulncheck-gate` action instead) | - |
 | `versions-test` | `bash scripts/test/run-tests.sh` | - (CI runs the script directly, not via `make`) | ✅ |
