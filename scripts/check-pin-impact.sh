@@ -1313,6 +1313,11 @@ if [[ ${#affected[@]} -gt 0 ]]; then
     echo "check-pin-impact: ACKNOWLEDGED via 'pin-impact-ack' label — merging despite the above; a maintainer reviewed this impact."
     exit 0
   fi
+  # CI never honours the label on a fork PR, so no override is offered there.
+  if [[ "${IS_FORK:-false}" == "true" ]]; then
+    echo "check-pin-impact: FAIL — this is a fork PR, where the 'pin-impact-ack' label is not honoured." >&2
+    exit 1
+  fi
   echo "check-pin-impact: FAIL — add the 'pin-impact-ack' label after review to merge anyway." >&2
   echo "check-pin-impact: the label starts no run: wait for this run to end, then re-run its failed jobs: gh run rerun ${GITHUB_RUN_ID:-<run-id>} --failed" >&2
   exit 1
