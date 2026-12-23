@@ -133,9 +133,6 @@ make test-coverage
 
 # Run benchmark tests
 make test-benchmark
-
-# Run integration tests (when available)
-make test-integration
 ```
 
 #### Tests run without network
@@ -371,7 +368,6 @@ For the full dependency update process (review, bundling, version tracking), see
 - `check-coverage` - Run the tests of every package with coverage (`TEST_PACKAGES` does not narrow
   it) and check the profile against CI's thresholds (`scripts/check-coverage.sh`)
 - `test-benchmark` - Run benchmark tests
-- `test-integration` - Run integration tests
 - `test-fuzz` - Fuzz target of the Makefile. It points at `./pkg/patch/...`, which no longer exists, so it fails
 
 ### Code Quality

@@ -1,18 +1,27 @@
-//go:build integration
-
 package stack_test
 
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/go-kure/kure/pkg/stack"
 	_ "github.com/go-kure/kure/pkg/stack/argocd"
-	_ "github.com/go-kure/kure/pkg/stack/fluxcd"
+	"github.com/go-kure/kure/pkg/stack/fluxcd"
 	"github.com/go-kure/kure/pkg/stack/layout"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 )
+
+// kindsAndNames names each object as Kind/name, in order.
+func kindsAndNames(objects []client.Object) []string {
+	names := make([]string, 0, len(objects))
+	for _, o := range objects {
+		names = append(names, o.GetObjectKind().GroupVersionKind().Kind+"/"+o.GetName())
+	}
+	return names
+}
 
 // MockAppConfig implements ApplicationConfig for integration testing
 type MockAppConfig struct {
@@ -48,8 +57,8 @@ func TestFullPipelineFlux(t *testing.T) {
 		Type: "flux",
 		Bootstrap: &stack.BootstrapConfig{
 			Enabled:     true,
-			FluxMode:    "gitops-toolkit",
-			FluxVersion: "v2.3.0",
+			FluxMode:    "gotk",
+			FluxVersion: fluxcd.GotkVersion,
 			SourceURL:   "oci://ghcr.io/example/manifests",
 		},
 	}
@@ -102,8 +111,11 @@ func TestFullPipelineFlux(t *testing.T) {
 		t.Fatalf("GenerateFromCluster failed: %v", err)
 	}
 
-	// Verify resources were generated (may be empty for mock, but shouldn't error)
-	t.Logf("Generated %d resources from cluster", len(resources))
+	// One Kustomization for each bundle
+	want := []string{"Kustomization/platform-services", "Kustomization/prometheus"}
+	if got := kindsAndNames(resources); !slices.Equal(got, want) {
+		t.Errorf("resources = %v, want %v", got, want)
+	}
 
 	// Test CreateLayoutWithResources
 	layoutResult, err := workflow.CreateLayoutWithResources(cluster, rules)
@@ -126,7 +138,9 @@ func TestFullPipelineFlux(t *testing.T) {
 		t.Fatalf("GenerateBootstrap failed: %v", err)
 	}
 
-	t.Logf("Generated %d bootstrap resources", len(bootstrapResources))
+	if len(bootstrapResources) == 0 {
+		t.Error("bootstrap generated no resources")
+	}
 }
 
 // TestFullPipelineArgoCD tests the complete generation workflow with ArgoCD
@@ -185,7 +199,10 @@ func TestFullPipelineArgoCD(t *testing.T) {
 		t.Fatalf("GenerateFromCluster failed: %v", err)
 	}
 
-	t.Logf("Generated %d ArgoCD resources", len(resources))
+	want := []string{"Application/web-services"}
+	if got := kindsAndNames(resources); !slices.Equal(got, want) {
+		t.Errorf("resources = %v, want %v", got, want)
+	}
 
 	// Test CreateLayoutWithResources
 	layoutResult, err := workflow.CreateLayoutWithResources(cluster, rules)
@@ -197,13 +214,11 @@ func TestFullPipelineArgoCD(t *testing.T) {
 		t.Fatal("layout result should not be nil")
 	}
 
-	// Test bootstrap generation
-	bootstrapResources, err := workflow.GenerateBootstrap(cluster.GitOps.Bootstrap, cluster.Node, layout.LayoutRules{})
-	if err != nil {
-		t.Fatalf("GenerateBootstrap failed: %v", err)
+	// ArgoCD bootstrap is refused until it is implemented
+	_, err = workflow.GenerateBootstrap(cluster.GitOps.Bootstrap, cluster.Node, layout.LayoutRules{})
+	if err == nil || err.Error() != "ArgoCD bootstrap is not yet implemented" {
+		t.Errorf("GenerateBootstrap error = %v, want the not-implemented refusal", err)
 	}
-
-	t.Logf("Generated %d ArgoCD bootstrap resources", len(bootstrapResources))
 }
 
 // TestLayoutGeneration tests directory structure creation with WriteManifest
@@ -362,7 +377,10 @@ func TestMultiNodeClusterGeneration(t *testing.T) {
 		t.Fatalf("GenerateFromCluster failed: %v", err)
 	}
 
-	t.Logf("Generated %d resources for multi-node cluster", len(resources))
+	want := []string{"Kustomization/cert-manager"}
+	if got := kindsAndNames(resources); !slices.Equal(got, want) {
+		t.Errorf("resources = %v, want %v", got, want)
+	}
 
 	// Test layout generation
 	layoutResult, err := workflow.CreateLayoutWithResources(cluster, rules)
@@ -375,8 +393,16 @@ func TestMultiNodeClusterGeneration(t *testing.T) {
 		t.Fatal("expected *layout.ManifestLayout result")
 	}
 
-	// Verify layout has children for each node
-	t.Logf("Generated layout with %d child layouts", len(manifestLayout.Children))
+	// Verify the layout nests the child node under the root node
+	var nodes []string
+	for _, child := range manifestLayout.Children {
+		for _, grandchild := range child.Children {
+			nodes = append(nodes, child.Name+"/"+grandchild.Name)
+		}
+	}
+	if !slices.Contains(nodes, "root/infrastructure") {
+		t.Errorf("layout nodes = %v, want root/infrastructure among them", nodes)
+	}
 }
 
 // TestWorkflowSwitching tests switching between Flux and ArgoCD workflows
@@ -423,7 +449,7 @@ func TestWorkflowSwitching(t *testing.T) {
 					Type: "flux",
 					Bootstrap: &stack.BootstrapConfig{
 						Enabled:  true,
-						FluxMode: "gitops-toolkit",
+						FluxMode: "gotk",
 					},
 				}
 			case "argocd":
@@ -446,7 +472,13 @@ func TestWorkflowSwitching(t *testing.T) {
 				t.Fatalf("GenerateFromCluster failed for %s: %v", provider, err)
 			}
 
-			t.Logf("%s generated %d resources", provider, len(resources))
+			want := []string{map[string]string{
+				"flux":   "Kustomization/test-bundle",
+				"argocd": "Application/test-bundle",
+			}[provider]}
+			if got := kindsAndNames(resources); !slices.Equal(got, want) {
+				t.Errorf("%s resources = %v, want %v", provider, got, want)
+			}
 
 			layoutResult, err := workflow.CreateLayoutWithResources(cluster, rules)
 			if err != nil {
@@ -470,8 +502,8 @@ func TestBootstrapModes(t *testing.T) {
 			name: "flux-gotk",
 			config: &stack.BootstrapConfig{
 				Enabled:     true,
-				FluxMode:    "gitops-toolkit",
-				FluxVersion: "v2.3.0",
+				FluxMode:    "gotk",
+				FluxVersion: fluxcd.GotkVersion,
 				Components:  []string{"source-controller", "kustomize-controller"},
 			},
 		},
@@ -509,11 +541,9 @@ func TestBootstrapModes(t *testing.T) {
 				t.Fatalf("GenerateBootstrap failed: %v", err)
 			}
 
-			if tc.config.Enabled && len(resources) == 0 {
-				t.Log("Warning: bootstrap enabled but no resources generated (may be expected for mock)")
+			if got := len(resources); (got > 0) != tc.config.Enabled {
+				t.Errorf("enabled %v, generated %d bootstrap resources", tc.config.Enabled, got)
 			}
-
-			t.Logf("%s: generated %d bootstrap resources", tc.name, len(resources))
 		})
 	}
 }

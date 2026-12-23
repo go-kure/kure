@@ -654,7 +654,6 @@ nothing about whether any of them passes. (One harness case,
 | `test-race` | `go test -race -timeout 45m ./...` | - (the inline command already carries `-race`) | - |
 | `test-coverage` | `go test -coverprofile=... ./...` | - (the inline command already writes the profile) | - |
 | `check-coverage` | `go test -coverprofile=... -covermode=atomic -timeout 45m ./...`, then `bash scripts/check-coverage-test.sh` and `bash scripts/check-coverage.sh coverage/coverage.out` | - (CI runs both scripts directly on its own profile, not via `make`) | - |
-| `test-integration` | `go test -tags=integration -timeout 5m ./...` | - | - |
 | `vuln` | `govulncheck ./...` | - (CI runs the canonical `govulncheck-gate` action instead) | - |
 | `versions-test` | `bash scripts/test/run-tests.sh` | - (CI runs the script directly, not via `make`) | ✅ |
 
@@ -664,10 +663,10 @@ Both are local aggregate targets. **Neither is what CI runs** — the pipeline c
 targets and its own inline commands, so `make ci` passing locally is not the pipeline passing, and
 the pipeline passing is not `make ci` passing.
 
-| Target | Tasks (`Makefile:369`, `:372`) | Use Case |
+| Target | Tasks (`Makefile:364`, `:367`) | Use Case |
 |--------|-------|----------|
 | `precommit` | fmt, tidy, lint, test, check-tool-versions, check-govulncheck-docs, versions-test, check-builders, check-docs | Local pre-commit gate. Dominated by `test`: `pkg/kubernetes/internal/gen` alone runs ~1 minute |
-| `ci` | deps, fmt, tidy, lint, vet, test, test-race, test-coverage, test-integration, vuln, check-tool-versions, check-govulncheck-docs, versions-test, check-builders, check-docs | Local superset — runs the race, coverage and integration passes `precommit` skips |
+| `ci` | deps, fmt, tidy, lint, vet, test, test-race, test-coverage, vuln, check-tool-versions, check-govulncheck-docs, versions-test, check-builders, check-docs | Local superset — runs the race and coverage passes `precommit` skips |
 
 ---
 

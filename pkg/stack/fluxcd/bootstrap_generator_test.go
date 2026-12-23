@@ -340,9 +340,14 @@ func TestGotkSourceKindOCIDefault(t *testing.T) {
 
 	rootNode := &stack.Node{Name: "cluster"}
 
-	// gotk mode may fail for component generation, but the source
-	// generation defaults to OCIRepository when SourceKind is empty.
-	_, _ = bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
+	// The source generation defaults to OCIRepository when SourceKind is empty.
+	resources, err := bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
+	if err != nil {
+		t.Fatalf("GenerateBootstrap() error = %v", err)
+	}
+	if len(resources) == 0 {
+		t.Error("GenerateBootstrap() returned no resources")
+	}
 }
 
 func TestV1alpha1BootstrapConfigSourceKind(t *testing.T) {
@@ -819,9 +824,13 @@ func TestGenerateFluxSystemKustomization_OCISourceKind(t *testing.T) {
 
 	// We call generateBootstrap which internally calls generateGotkBootstrap →
 	// generateFluxSystemKustomization with OCIRepository as sourceKind.
-	// The function may fail at generateGotkComponents (network) but the
-	// generateFluxSystemKustomization code is reached before the error.
-	_, _ = bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
+	resources, err := bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
+	if err != nil {
+		t.Fatalf("GenerateBootstrap() error = %v", err)
+	}
+	if len(resources) == 0 {
+		t.Error("GenerateBootstrap() returned no resources")
+	}
 }
 
 // TestGenerateFluxInstance_ComponentsBranch covers the Components field branch
