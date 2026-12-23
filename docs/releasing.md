@@ -167,7 +167,7 @@ Release: release-as-stable (later)
    branch, a branch other than `main` or `release/vX.Y` (unless it is a dry run), and any action
    other than `release` on a release branch.
 2. **Wait for CI on this commit** — real runs of the `release…` options only. The workflow waits up
-   to 30 minutes for CI to pass on the commit being released. A failed or unfinished CI run stops
+   to 100 minutes for CI to pass on the commit being released. A failed or unfinished CI run stops
    the release with nothing tagged, and so does a commit with no CI run at all after two minutes.
    The wait starts here, not at the push. The workflow accepts a CI run that already passed at once.
    If CI does not finish before this wait ends, the release stops with nothing tagged.
@@ -179,8 +179,8 @@ Release: release-as-stable (later)
    - checks the tree for downstream references, then pushes the branch and the tag (or `main` and
      the new release branch) in one atomic push.
 4. **Wait for Release / Publish** — only when a tag was pushed. The workflow waits up to 2 minutes
-   for Publish to start and up to 75 minutes for it to finish. Release fails if Publish does. The
-   75 minutes is the sum of the job limits on Publish's critical path, so a change to one of those
+   for Publish to start and up to 110 minutes for it to finish. Release fails if Publish does. The
+   110 minutes is the sum of the job limits on Publish's critical path, so a change to one of those
    limits needs this wait changed with it.
 
 Only one Release run per repository runs at a time. A second run waits for the first; if a third
