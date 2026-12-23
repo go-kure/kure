@@ -48,7 +48,9 @@ gate and `build`, not the whole suite, and both gates read the labels live. The 
 the same. On a fork PR, `pin-impact-ack` is never honoured; `docs-skip` works the same way there.
 
 **Removing a label still starts a run** (`unlabeled`), so that removing an override turns a green
-`build` red without anybody acting. It does so for every label, not only the two override ones.
+`build` red without anybody acting. It does so for every label, not only the two override ones. The
+one exception is CI's own removal of a stale `pin-impact-ack`: it is made with the workflow token,
+which starts no run.
 
 Skipping jobs for ordinary labels instead would not be safe: a job skipped by its condition counts as
 passed, and only the newest run of a workflow on a commit counts for a required check.

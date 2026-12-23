@@ -22,7 +22,7 @@ stamp='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 created=$(gh api "repos/$REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at) || created=""
 applied=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/events" \
     --jq ".[] | select(.event == \"labeled\" and .label.name == \"$label\") | .created_at") || applied=""
-applied=$(printf '%s\n' "$applied" | sort | tail -n 1)
+applied=$(printf '%s\n' "$applied" | sort | tail -n 1) || applied=""
 
 if [[ "$created" =~ $stamp && "$applied" =~ $stamp && "$applied" > "$created" ]]; then
     echo "strip-stale-ack: keeping '$label': applied $applied, after this run was created ($created)."

@@ -1160,9 +1160,9 @@ jobs:
     timeout-minutes: 1
     needs: [changes, validate, test, test-fluxcd, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer]
     # Not `always()`: that runs this job in a run that concurrency cancelled, where
-    # `changes` reads cancelled and the check below exits 1. A bot PR starts a run for
-    # opened and for each label it adds, so the superseded runs left a red `build` until
-    # the surviving run finished. `!cancelled()` still runs after a failed or skipped
+    # `changes` reads cancelled and the check below exits 1. While `labeled` was a trigger,
+    # a bot PR started a run for opened and for each label it added, and the superseded
+    # runs left a red `build` until the surviving run finished. `!cancelled()` still runs after a failed or skipped
     # job, and a run cancelled before this job starts reports `build` as cancelled,
     # which satisfies no required check. A `build` that already finished keeps its
     # result (go-kure/.github#398).
