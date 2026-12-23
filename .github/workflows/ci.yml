@@ -652,14 +652,14 @@ jobs:
   test:
     name: test
     runs-on: autops-kube-kure
-    # The job holds the race compile, two cache restores, the test run and a cache
-    # save. pkg/stack/fluxcd takes most of the run. This limit must stay above the
-    # -timeout of the test step plus that other work: a limit that is too low
-    # cancels the run before completion with no test failure. The work with a cold
-    # Go build cache (go-kure/kure#1377): 384 s of setup, about 908 s of race
-    # compile, the 2700 s -timeout, and two cache saves of up to 71 s each, which is
-    # 4134 s. 75 minutes is 4500 s, so a stuck binary ends at its -timeout with a
-    # goroutine dump before the job is cancelled.
+    # Every package but pkg/stack/fluxcd, which test-fluxcd runs. The job holds the
+    # race compile, two cache restores, the test run and a cache save. This limit
+    # must stay above the -timeout of the test step plus that other work: a limit
+    # that is too low cancels the run before completion with no test failure. The
+    # work with a cold Go build cache (go-kure/kure#1377): 384 s of setup, about
+    # 908 s of race compile, the 2700 s -timeout, and two cache saves of up to 71 s
+    # each, which is 4134 s. 75 minutes is 4500 s, so a stuck binary ends at its
+    # -timeout with a goroutine dump before the job is cancelled.
     timeout-minutes: 75
     needs: [changes]
     if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || needs.changes.outputs.go == 'true'
@@ -713,18 +713,20 @@ jobs:
     - name: Install dependencies
       run: make deps
 
-    # The pkg/stack/fluxcd test binary runs close to its -timeout and its time varies with the runner
-    # (go-kure/kure#1288): name the CPUs the job has next to the split the test binary prints.
-    - name: Log runner CPUs
-      run: |
-        echo "nproc=$(nproc)"
-        echo "cgroup cpu.max=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unavailable)"
-
     - name: Run tests
       run: |
         set -euo pipefail
         mkdir -p coverage
-        go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 45m ./... 2>&1 | tee /tmp/gotest.log
+        # A failing `go list` stops the step here; inside the `go test` line it would not.
+        packages=$(go list ./... | grep -v '/pkg/stack/fluxcd$')
+        mapfile -t list <<<"$packages"
+        go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 45m "${list[@]}" 2>&1 | tee /tmp/gotest.log
+
+    # test-fluxcd and Release / Publish restore this job's cache, so what main saves
+    # also holds what the fluxcd test binary builds.
+    - name: Build the fluxcd test binary into the cache
+      if: success() && steps.gocache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      run: go test -c -race -covermode=atomic -o /dev/null ./pkg/stack/fluxcd
 
     - name: Save Go build cache
       # Default-branch only: a PR's own gocache entry is dead the moment it merges (GitHub
@@ -759,6 +761,108 @@ jobs:
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: coverage
+        path: coverage/coverage.out
+        if-no-files-found: error
+        retention-days: 7
+
+  # pkg/stack/fluxcd in two halves, each on a runner of its own: as one test binary
+  # it ran close to its -timeout (go-kure/kure#1497).
+  test-fluxcd:
+    name: test-fluxcd (${{ matrix.half }})
+    runs-on: autops-kube-kure
+    # 384 s of setup and about 908 s of race compile with a cold Go build cache
+    # (go-kure/kure#1377), then the 2700 s -timeout, which is 3992 s. 75 minutes is
+    # 4500 s, so a stuck binary ends at its -timeout with a goroutine dump before
+    # the job is cancelled.
+    timeout-minutes: 75
+    needs: [changes]
+    if: (github.event_name != 'pull_request' && github.event_name != 'merge_group') || needs.changes.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # -run and -skip take the same expression, so every test is in exactly one half.
+        include:
+          - half: first
+            select: -run
+          - half: rest
+            select: -skip
+    env:
+      FLUXCD_SPLIT: '^Test[A-F]'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Install build tools
+      run: command -v gcc &>/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends build-essential)
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      with:
+        go-version-file: go.mod
+        cache: false
+
+    - name: Restore Go modules cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/go/pkg/mod
+        key: ${{ runner.os }}-gomod-${{ hashFiles('**/go.sum') }}
+        restore-keys: |
+          ${{ runner.os }}-gomod-
+
+    - name: Read Go version from go.mod
+      id: go-version
+      run: |
+        GO_VER=$(grep '^go ' go.mod | awk '{print $2}')
+        echo "version=$GO_VER" >> $GITHUB_OUTPUT
+        echo "Using Go version: $GO_VER"
+
+    # The cache the test job saves on main; this job saves none.
+    - name: Restore Go build cache
+      id: gocache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/.cache/go-build
+        key: ${{ runner.os }}-${{ runner.arch }}-go-${{ steps.go-version.outputs.version }}-gocache-test-race-cover-deps-${{ hashFiles('go.mod', 'go.sum') }}-src-${{ hashFiles('**/*.go', 'go.mod', 'go.sum', 'Makefile', '**/testdata/**') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ runner.arch }}-go-${{ steps.go-version.outputs.version }}-gocache-test-race-cover-deps-${{ hashFiles('go.mod', 'go.sum') }}-src-
+          ${{ runner.os }}-${{ runner.arch }}-go-${{ steps.go-version.outputs.version }}-gocache-test-race-cover-
+
+    - name: Log Go build cache restore
+      run: |
+        echo "cache-hit=${{ steps.gocache.outputs.cache-hit }}"
+        echo "primary-key=${{ steps.gocache.outputs.cache-primary-key }}"
+        echo "matched-key=${{ steps.gocache.outputs.cache-matched-key }}"
+
+    - name: Install dependencies
+      run: make deps
+
+    # The test binary's time varies with the runner (go-kure/kure#1288): name the CPUs
+    # the job has next to the split the test binary prints.
+    - name: Log runner CPUs
+      run: |
+        echo "nproc=$(nproc)"
+        echo "cgroup cpu.max=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unavailable)"
+
+    - name: Run tests
+      run: |
+        set -euo pipefail
+        mkdir -p coverage
+        go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 45m ${{ matrix.select }} "$FLUXCD_SPLIT" ./pkg/stack/fluxcd 2>&1 | tee /tmp/gotest.log
+
+    - name: Upload test log
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: always()
+      continue-on-error: true
+      with:
+        name: test-log-fluxcd-${{ matrix.half }}
+        path: /tmp/gotest.log
+        if-no-files-found: warn
+
+    - name: Upload coverage artifact
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: coverage-fluxcd-${{ matrix.half }}
         path: coverage/coverage.out
         if-no-files-found: error
         retention-days: 7
@@ -970,7 +1074,7 @@ jobs:
     name: Coverage Check
     runs-on: autops-kube-kure
     timeout-minutes: 10
-    needs: test
+    needs: [test, test-fluxcd]
 
     steps:
     - name: Checkout code
@@ -982,12 +1086,36 @@ jobs:
         go-version-file: go.mod
         cache: false
 
+    # One profile from `test` and one from each half of `test-fluxcd`.
     - name: Download coverage artifact
       id: download-coverage
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         name: coverage
-        path: coverage/
+        path: coverage/test/
+
+    - name: Download coverage of the first fluxcd half
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: coverage-fluxcd-first
+        path: coverage/fluxcd-first/
+
+    - name: Download coverage of the other fluxcd half
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: coverage-fluxcd-rest
+        path: coverage/fluxcd-rest/
+
+    # Each part by name, and each with records: a part that is absent or holds none
+    # fails here, and the gates below never judge the other parts alone.
+    - name: Join the coverage profiles
+      run: |
+        set -euo pipefail
+        parts=(coverage/test/coverage.out coverage/fluxcd-first/coverage.out coverage/fluxcd-rest/coverage.out)
+        for part in "${parts[@]}"; do
+          [ "$(wc -l < "$part")" -ge 2 ] || { echo "::error::no coverage records in $part"; exit 1; }
+        done
+        { head -n 1 "${parts[0]}"; tail -q -n +2 "${parts[@]}"; } > coverage/coverage.out
 
     # The gate is scripts/check-coverage.sh, which `mise run verify` runs too, so
     # the two cannot drift; the thresholds are set there.
@@ -1030,7 +1158,7 @@ jobs:
     name: build
     runs-on: autops-kube-kure
     timeout-minutes: 1
-    needs: [changes, validate, test, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer]
+    needs: [changes, validate, test, test-fluxcd, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer]
     # Not `always()`: that runs this job in a run that concurrency cancelled, where
     # `changes` reads cancelled and the check below exits 1. A bot PR starts a run for
     # opened and for each label it adds, so the superseded runs left a red `build` until
@@ -1046,6 +1174,7 @@ jobs:
         co="${{ needs.consumer.result }}"
         vl="${{ needs.validate.result }}"
         tt="${{ needs.test.result }}"
+        tf="${{ needs.test-fluxcd.result }}"
         db="${{ needs.docs-build.result }}"
         cc="${{ needs.coverage-check.result }}"
         dg="${{ needs.doc-gate.result }}"
@@ -1063,7 +1192,7 @@ jobs:
           echo "Forbidden-terms job did not succeed (result: $ft)"
           exit 1
         fi
-        for result in "$vl" "$tt" "$db" "$cc" "$dg" "$ap" "$sc" "$pi" "$co"; do
+        for result in "$vl" "$tt" "$tf" "$db" "$cc" "$dg" "$ap" "$sc" "$pi" "$co"; do
           if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
             echo "Required job failed or was cancelled (result: $result)"
             exit 1
@@ -1081,8 +1210,9 @@ jobs:
     # took 11 to 13 min on its own (go-kure/kure#1377).
     timeout-minutes: 25
     needs: [changes]
-    # Not gated on the filter for merge_group (go-kure/kure#1332): only lint, test and
-    # Security skip in the queue, so the site is built for every queue entry.
+    # Not gated on the filter for merge_group (go-kure/kure#1332): only lint, the test
+    # jobs, Coverage Check and Security skip in the queue, so the site is built for
+    # every queue entry.
     if: github.event_name != 'pull_request' || needs.changes.outputs.docs == 'true'
 
     steps:

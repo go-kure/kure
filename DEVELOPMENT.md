@@ -263,9 +263,11 @@ The project uses several GitHub Actions workflows:
 ### Main CI Pipeline (`.github/workflows/ci.yml`)
 - **Triggers**: push to `main`, `develop` and `release/*`; every pull request (any base branch);
   the merge queue; a daily schedule; manual dispatch
-- **Jobs** (job names as the required checks show them): `lint`, `test`, `build`, `Security`,
-  `Coverage Check`, `docs-build`, `doc-gate`, `forbidden-terms`, `action-pins`, `pin-impact` and
-  `Analyze Changes`
+- **Jobs** (job names as the required checks show them): `lint`, `test`, `test-fluxcd (first)`,
+  `test-fluxcd (rest)`, `build`, `Security`, `Coverage Check`, `docs-build`, `doc-gate`,
+  `forbidden-terms`, `action-pins`, `pin-impact`, `detect-changes`, `check-consumer` and
+  `Analyze Changes`. `test` runs every package but
+  `pkg/stack/fluxcd`, which the two `test-fluxcd` jobs run; `build`, a required check, needs all three
 
 ### Documentation (`.github/workflows/deploy-docs.yml`, `.github/workflows/manage-docs.yml`)
 - **Deploy Docs**: publishes the site on a push to `main` that touches `site/`, `docs/`, `pkg/**/*.md`,
@@ -393,7 +395,7 @@ Set from the environment (`?=`, so `VAR=value make <target>` and an exported `VA
 
 - `GOROOT` - Go root directory (default: `go env GOROOT`)
 - `VERSION` - Version string for builds (default: `git describe`, else `dev`)
-- `TEST_TIMEOUT` - Test timeout, applied per test binary (default: `45m`, the same value as the `test` job in CI)
+- `TEST_TIMEOUT` - Test timeout, applied per test binary (default: `45m`, the same value as the test jobs in CI)
 
 Assigned with `:=`, so the **environment does not reach them** — override with a make command-line
 assignment instead, as in `make test TEST_PACKAGES=./pkg/errors/`:

@@ -24,7 +24,7 @@ COVERAGE_DIR := coverage
 
 # Test configuration
 # go test -timeout is per test binary, so this must cover the slowest package,
-# not a typical one. It has the same value as the -timeout of the test job in ci.yml.
+# not a typical one. It has the same value as the -timeout of the test jobs in ci.yml.
 TEST_TIMEOUT ?= 45m
 TEST_PACKAGES := ./...
 

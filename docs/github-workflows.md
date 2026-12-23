@@ -89,12 +89,13 @@ Boxes are job ids from `ci.yml`; where a job's check name differs, it follows in
 No needs, start at once:  action-pins, forbidden-terms
 PR-only, no needs:        doc-gate, analyze-changes (Analyze Changes)
 PR and queue, no needs:   pin-impact
-needs changes:            consumer (check-consumer)
+needs changes:            consumer (check-consumer),
+                          test-fluxcd (two jobs; coverage-check waits for them as for test)
 
                  ┌───────┐
                  │ build │  ← aggregation gate (if: !cancelled()): changes, validate, test,
-                 └───────┘    coverage-check, security, docs-build, doc-gate, action-pins,
-                              forbidden-terms, pin-impact, consumer
+                 └───────┘    test-fluxcd, coverage-check, security, docs-build, doc-gate,
+                              action-pins, forbidden-terms, pin-impact, consumer
 ```
 
 The PR-only job `doc-gate` still feeds `build`; on a push or merge-queue run it is skipped, and
@@ -110,7 +111,7 @@ it runs on every merge-queue, push, scheduled and manual run.
 On `merge_group` events (merge queue), the checks run against the queue's temporary branch —
 the merged result — before the PR is allowed to land. `detect-changes` diffs the group head
 against its merge base with the branch it merges into, so a group that changes only
-documentation skips `lint`, `test` and `Security`; any other group runs them, and so does a
+documentation skips `lint`, `test`, `test-fluxcd` and `Security`; any other group runs them, and so does a
 group that changes a documentation file `lint` reads (see [Path Filters](#path-filters)). A job skipped by
 its own `if:` reports success, so the required checks still report. If the merge base cannot be
 found, `detect-changes` fails and `build` fails with it. `docs-build` and `consumer` run on
@@ -123,11 +124,12 @@ every group, as on a push.
 | `validate` | `lint` | 40 min | changes | Go fmt, tidy, vet, lint (the `Run linters` step sets `GOMEMLIMIT=5GiB`, like the `security` job, so golangci-lint's GC keeps it under the 6Gi runner pod limit), tool-version parity (golangci-lint pin across Makefile/ci.yml/docs), govulncheck doc parity; `sync-versions.sh check`; `scripts/gen-builders.sh check` (fails when the generated constructor wrappers under `pkg/kubernetes` are stale against the registered scheme); syntax-check on the version-sync scripts, `sh -n` or `bash -n` per each script's own shebang; `scripts/test/run-tests.sh` (hermetic mutation-matrix guard tests for `sync-versions.sh`'s own six guards, no network); caches goimports + yq binaries. The 40 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377): a passing run took 20m52s (go-kure/kure#1424), and a run was cancelled at the earlier 25 min limit (go-kure/kure#1423) |
 | `action-pins` | `action-pins` | 2 min | — | Fails if any third-party `uses:` ref is not pinned to a 40-char commit SHA (`go-kure/.github` canonical checker) |
 | `forbidden-terms` | `forbidden-terms` | 2 min | — | Runs the canonical full-tree downstream-reference guard on every workflow event and verifies the vendored release guard and release guide against `go-kure/.github` at a ref derived from the guard action's own pin (go-kure/kure#813) |
-| `test` | `test` | 75 min | changes | Unit tests with race detection and coverage; `go test -timeout 45m` bounds each test binary, and the 75 min job limit covers that plus the `-race` compile on a cold build cache, the two cache restores and the cache saves |
+| `test` | `test` | 75 min | changes | Unit tests with race detection and coverage, of every package but `pkg/stack/fluxcd`; `go test -timeout 45m` bounds each test binary, and the 75 min job limit covers that plus the `-race` compile on a cold build cache, the two cache restores and the cache saves |
+| `test-fluxcd` | `test-fluxcd (first)`, `test-fluxcd (rest)` | 75 min | changes | The tests of `pkg/stack/fluxcd` with race detection and coverage, in two halves on a runner each (go-kure/kure#1497). `first` runs `-run '^Test[A-F]'` and `rest` runs `-skip` with the same expression, so every test, example and fuzz seed is in exactly one half. `go test -timeout 45m` bounds each half, and the 75 min job limit covers that plus the setup and the `-race` compile on a cold build cache |
 | `security` | `Security` | 25 min | changes | govulncheck (`-scan symbol`, v1.11.0), gated on reachable advisories via the canonical `govulncheck-gate` action from `go-kure/.github` — blocking, not informational; the accepted-risk entry (`GO-2026-5377`) carries its justification inline in `ci.yml`. The 25 min limit leaves room for a slow Go modules cache restore, which took 11 to 13 min on the self-hosted runner pool (go-kure/kure#1377) |
-| `coverage-check` | `Coverage Check` | 10 min | test | Two separate gates — 90% total coverage, and 90% on each individual package — run by `scripts/check-coverage.sh` after its self-test, plus Codecov upload and PR comment. The upload cannot fail the job: it stops after 2 min and a failure there is ignored, so a stalled upload does not hit the job's 10 min limit |
+| `coverage-check` | `Coverage Check` | 10 min | test, test-fluxcd | Two separate gates — 90% total coverage, and 90% on each individual package outside `/examples/` — run by `scripts/check-coverage.sh` after its self-test, plus Codecov upload and PR comment. The upload cannot fail the job: it stops after 2 min and a failure there is ignored, so a stalled upload does not hit the job's 10 min limit |
 | `consumer` | `check-consumer` | 25 min | changes | Builds a throwaway module that imports kure, with none of kure's `replace` directives, and fails if its module graph holds `sigs.k8s.io/structured-merge-diff/v7` or if the selected `k8s.io/kube-openapi` is not the one kure requires — `scripts/check-consumer.sh` (go-kure/kure#1316). Runs on a PR only when `go.mod`, `go.sum`, the script or the workflow changed. The 25 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377) |
-| `build` | `build` | 1 min | changes, validate, test, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer | Aggregation gate (`if: ${{ !cancelled() }}`, so it does not run in a run that concurrency cancelled) — fails if any required job failed; `changes` and `forbidden-terms` must report success and may not be skipped |
+| `build` | `build` | 1 min | changes, validate, test, test-fluxcd, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer | Aggregation gate (`if: ${{ !cancelled() }}`, so it does not run in a run that concurrency cancelled) — fails if any required job failed; `changes` and `forbidden-terms` must report success and may not be skipped |
 | `analyze-changes` | `Analyze Changes` | 5 min | - | Changed files analysis, line counts against the PR's own base branch (for example `main` or a `release/vX.Y` branch), breaking change warnings (PR only) |
 | `docs-build` | `docs-build` | 25 min | changes | Hugo build; the 25 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377); separate Go + Hugo caches; validates the docs map and rendered internal links via the canonical `check-doc-sync`/`check-links` actions from `go-kure/.github`, the documented API references via `scripts/check-doc-api-refs.sh`, the Go blocks of every documentation page, generated from `Example` functions or marked as excerpts, via `scripts/gen-doc-examples.sh`, and absolute links to the site itself via `scripts/check-site-self-links.sh` |
 | `doc-gate` | `doc-gate` | 5 min | — | API changes need docs check (PR only; no `needs`, not path-filtered); runs the canonical `check-doc-gate` action from `go-kure/.github`. Bypass via the maintainer `docs-skip` label, or automatically for a generated-table row whose only change is a provenance field (`ModuleVersion` — pure version churn from a dependency bump); adding, removing, or re-scoping a kind is not exempt |
@@ -147,10 +149,11 @@ every group, as on a push.
 
 ### Features
 
-- **Independent jobs** - `validate`, `test` and `security` each depend only on `changes`, so a lint
-  failure in `validate` does not stop `test` or `security` from running; the `build` gate reports
-  all of them together
-- **Artifact sharing** - Coverage is uploaded as an artifact and reused by `coverage-check`; upload,
+- **Independent jobs** - `validate`, `test`, `test-fluxcd` and `security` each depend only on
+  `changes`, so a lint failure in `validate` does not stop the tests or `security` from running; the
+  `build` gate reports all of them together
+- **Artifact sharing** - `test` and each half of `test-fluxcd` upload a coverage profile, and
+  `coverage-check` joins them into one; upload,
   download, missing-file, and invalid-profile failures are blocking so the coverage gates cannot
   pass without valid data
 - **PR comments** - Coverage report comment on PRs
@@ -255,9 +258,10 @@ every group, as on a push.
   every enabled page, each ```` ```go ```` block is either
   generated from an `Example` function (between `<!-- doc-example: <pkgdir> <ExampleName> -->` and
   `<!-- doc-example:end -->`) or sits directly under `<!-- doc-example:excerpt <reason> -->`. The
-  generated block is the function body with its `// Output:` comment dropped, and the `test` job's
-  `go test` runs the function, so a snippet on an enabled page compiles and prints what its
-  `Output` says. `--check` fails on an unmarked block (`go` or `golang`, any case), an excerpt
+  generated block is the function body with its `// Output:` comment dropped, and the `go test` of
+  CI's test jobs compiles the function and, where it has an `// Output:` comment, runs it, so a
+  snippet on an enabled page compiles, and one with that comment prints what it says. `--check`
+  fails on an unmarked block (`go` or `golang`, any case), an excerpt
   without a reason or not directly above a ```` ```go ```` fence, a doc-example marker with no end
   marker, an unrecognised marker, a missing Example and a block that drifted from its function;
   `scripts/gen-doc-examples.sh` with no argument rewrites the blocks.
@@ -610,18 +614,20 @@ dev-slot link from any other page, fails the `docs-build` job
 
 ## Test Jobs in CI
 
-There is **one** Go test job, and it runs `go test` inline rather than through a `make` target.
+The unit tests run in two jobs, `test` and `test-fluxcd`, and both run `go test` inline rather than
+through a `make` target.
 
 | Job | Command | Uses Makefile? |
 |-----|---------|----------------|
-| `test` | `go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 45m ./...`, tee'd to a `test-log` artifact (the `Run tests` step of `ci.yml`) | `make deps` only |
-| `coverage-check` | no tests; downloads the `coverage` artifact and runs `scripts/check-coverage.sh` on it | - (the script is the one `make check-coverage` runs) |
+| `test` | `go test -v -race -coverprofile=coverage/coverage.out -covermode=atomic -timeout 45m` over every package of `go list ./...` but `pkg/stack/fluxcd`, tee'd to a `test-log` artifact (the `Run tests` step) | `make deps` only |
+| `test-fluxcd` | the same flags on `./pkg/stack/fluxcd`, with `-run '^Test[A-F]'` in one job and `-skip '^Test[A-F]'` in the other, tee'd to a `test-log-fluxcd-<half>` artifact | `make deps` only |
+| `coverage-check` | no tests; downloads the three coverage artifacts, joins them and runs `scripts/check-coverage.sh` on the result | - (the script is the one `make check-coverage` runs) |
 
-That single command produces the race check and the coverage profile together, so there is no
-separate race or coverage test run. **Nothing under `.github/workflows/` invokes `make test`,
+Each command produces the race check and the coverage profile together, so there is no separate race
+or coverage test run. **Nothing under `.github/workflows/` invokes `make test`,
 `make test-race`, `make test-coverage`, `make vuln`, `make precommit` or `make ci`** — the `make`
 targets CI does use are `deps`, `fmt`, `tidy`, `lint`, `vet`, `outdated`, `check-go-version`,
-`check-tool-versions` and `check-govulncheck-docs`.
+`check-tool-versions`, `check-govulncheck-docs` and `check-consumer`.
 
 ## Test Targets in Makefile
 
@@ -742,6 +748,8 @@ Purpose prefixes: `gocache-validate-`, `gocache-test-race-cover-`, `gocache-secu
 comes from a `Read Go version from go.mod` step. The source hash covers `**/*.go`, `go.mod`,
 `go.sum`, `Makefile`, `**/testdata/**`. Save runs only on a non-exact (fallback/miss) restore,
 only when the run succeeded (so a broken build never publishes a cache), and only on `main`.
+`test-fluxcd` restores the `gocache-test-race-cover-` entry and saves none; before `test` saves it on
+`main`, it builds the fluxcd test binary, so the entry holds what that package needs.
 
 **Cross-ref scoping.** GitHub caches are ref-scoped: a `merge_group` (queue) run cannot restore a
 `pull_request` run's cache — only the default branch (`main`) is shared. So these caches are warmed
@@ -799,7 +807,7 @@ The `docs-build` job uses two separate caches:
 
 The `changes` job uses `dorny/paths-filter` to skip jobs when unrelated files change:
 
-- `go` output — gates `lint`, `test` and `Security`. It is a **deny-list** (go-kure/kure#800): true
+- `go` output — gates `lint`, `test`, `test-fluxcd` and `Security`. It is a **deny-list** (go-kure/kure#800): true
   unless every changed file is documentation, meaning under `site/**` or `docs/**`, or a Markdown
   file anywhere (`**/*.md`). Every other path, including one nobody thought to classify, runs the Go
   jobs. Docs files that a gated job reads are added back: `docs/compatibility.md`

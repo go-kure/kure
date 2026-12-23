@@ -81,6 +81,13 @@ expect invalid-profile 1 "Coverage profile is invalid" invalid.out
 : > empty.out
 expect empty-profile 1 "Test coverage 0.0% is below required threshold of 90%" empty.out
 
+# A split test job joins one profile per part, so a package's blocks appear once
+# per part. A block is covered if any part covered it, and counts once.
+write_profile split-package.out a 90 10
+printf '%s\n' 'example.com/cov/a/f.go:3.19,5.5 90 0' 'example.com/cov/a/f.go:6.2,6.10 10 1' >> split-package.out
+expect split-package 0 "example.com/cov/a: 100%" split-package.out
+expect_output split-package 'coverage=100.0'
+
 # A stand-in `go` whose report ends in no number: no real profile produces one.
 mkdir stub
 printf '#!/bin/sh\necho "total: (statements) n/a"\n' > stub/go
