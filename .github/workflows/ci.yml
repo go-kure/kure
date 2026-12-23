@@ -12,15 +12,17 @@ on:
     # No draft gate below (2026-08-19, GitLab mr-review parity) — every job runs
     # on a draft PR the same as a ready one, so ready_for_review buys nothing
     # here and is left out of the default set (opened, synchronize, reopened).
-    # labeled/unlabeled added (2026-08-30, chatgpt-codex-connector review on
-    # go-kure/kure#729): without them, adding the pin-impact job's
-    # 'pin-impact-ack' override label doesn't start a new run, so the
-    # required `build` check stays failed until an unrelated push — the
-    # acknowledgement path existed but nothing re-evaluated it. This does
-    # mean ANY label add/remove on a PR reruns the whole pipeline, not just
-    # pin-impact — accepted: label changes are rare, deliberate maintainer
-    # actions, not routine PR activity.
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    # `labeled` is left out (go-kure/kure#1504): it started a second run for a
+    # commit that already had one, `concurrency` below cancelled the first, and
+    # a run cancelled before a job started cannot be re-run, so a green PR
+    # stayed blocked. Adding an override label ('pin-impact-ack', 'docs-skip')
+    # therefore starts nothing: the failed gate stays failed until somebody
+    # re-runs the failed jobs, and both gates read the labels live.
+    # `unlabeled` stays: removing an override must turn a green `build` red
+    # without anybody acting. Its cost is that removing any label starts a run.
+    # Do not replace this with job conditions: a skipped required job passes,
+    # and only the newest run of a workflow on a commit counts.
+    types: [opened, synchronize, reopened, unlabeled]
   merge_group:  # required: checks must report on the merge queue's temporary branch
   schedule:
     - cron: '0 4 * * *'  # 4am UTC daily - catch external changes
@@ -297,7 +299,7 @@ jobs:
         for f in scripts/sync-tool-versions.sh scripts/sync-govulncheck-docs.sh scripts/sync-go-version.sh; do
           sh -n "$f"
         done
-        for f in scripts/sync-eso-pin.sh scripts/sync-flux-operator-pin.sh scripts/sync-gotk-pin.sh scripts/sync-versions.sh scripts/test/run-tests.sh scripts/test/lib.sh scripts/test/pin-impact-lib.sh scripts/test/cases/*.sh scripts/check-pin-impact.sh; do
+        for f in scripts/sync-eso-pin.sh scripts/sync-flux-operator-pin.sh scripts/sync-gotk-pin.sh scripts/sync-versions.sh scripts/test/run-tests.sh scripts/test/lib.sh scripts/test/pin-impact-lib.sh scripts/test/strip-ack-lib.sh scripts/test/cases/*.sh scripts/check-pin-impact.sh scripts/strip-stale-ack.sh; do
           bash -n "$f"
         done
 
@@ -533,6 +535,7 @@ jobs:
     runs-on: autops-kube-kure
     timeout-minutes: 3
     permissions:
+      actions: read  # scripts/strip-stale-ack.sh reads this run's creation time
       contents: read
       pull-requests: write
     # The impact check is PR-only, like doc-gate: it needs a base-ref diff,
@@ -560,11 +563,11 @@ jobs:
     # Binds the ack to the SHA it was actually reviewed at: any new push
     # (synchronize) or reopen strips the label, so a stale ack from a prior
     # commit can't silently cover a later, unreviewed diff. A maintainer
-    # re-adds the label (a fresh 'labeled' event) once they've reviewed the
-    # new head. Fixes chatgpt-codex-connector's go-kure/kure#729 P1 review
-    # finding (2026-08-30): the ack was previously derived from the event
-    # payload's label snapshot alone, with nothing to invalidate it across
-    # pushes. Reopen added after a follow-up finding: a closed-then-reopened
+    # re-adds the label once they've reviewed the new head. Fixes
+    # chatgpt-codex-connector's go-kure/kure#729 P1 review finding
+    # (2026-08-30): the ack was previously derived from the event payload's
+    # label snapshot alone, with nothing to invalidate it across pushes.
+    # Reopen added after a follow-up finding: a closed-then-reopened
     # PR carries no synchronize event of its own, so a label added before
     # close would otherwise survive unreviewed into the reopened PR.
     #
@@ -580,22 +583,19 @@ jobs:
     # letting this step's exit code fail the whole job on a transient API
     # error (kure-bot unchecked-err finding).
     #
-    # Gotcha: the `if:` below reads `github.event.action`, which is frozen
-    # at whatever triggered this run *originally*. Re-running an old failed
-    # run (`gh run rerun`) replays that same frozen action and strips a
-    # freshly-added ack again before the gate re-checks it — even though
-    # nothing was actually pushed. It then fails exactly as before, which
-    # reads as "the ack didn't take"; it did, the rerun undid it. Re-add
-    # the label and leave the resulting fresh `labeled`-triggered run
-    # alone instead of rerunning the stale one. Full writeup:
-    # go-kure/.github's docs/standards.md § "Pin-impact-ack".
+    # A re-run replays the event, `github.event.action` included, and it is how
+    # an ack added after a failed gate takes effect. So the script keeps an ack
+    # applied after this run was created and strips any other; the run's
+    # creation time is the same on every attempt.
     - name: Strip stale pin-impact-ack on new commits
       id: strip-ack
       if: (github.event.action == 'synchronize' || github.event.action == 'reopened') && github.event.pull_request.head.repo.full_name == github.repository
       continue-on-error: true
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: gh pr edit "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --remove-label pin-impact-ack
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: ./scripts/strip-stale-ack.sh
 
     - name: Render and gate on go-kure/.github pin impact
       if: github.event_name == 'pull_request'
@@ -1563,9 +1563,31 @@ jobs:
       if: steps.yq-cache.outputs.cache-hit == 'true'
       run: echo "$HOME/bin" >> $GITHUB_PATH
 
+    # Read live: a re-run replays the event payload, so a `docs-skip` added
+    # after the run started would not be in it. A failed read means no bypass.
+    - name: Read the docs-skip label
+      id: docs-skip
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        if gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels -q '.labels[].name' | grep -qx docs-skip; then
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Enforce docs-with-code (Layer 3)
+      id: doc-gate
       uses: go-kure/.github/.github/actions/check-doc-gate@8421e954149d7207758f7811f62a149c645bd8cd # main
       with:
         base-ref: origin/${{ github.base_ref }}
-        skip: ${{ contains(github.event.pull_request.labels.*.name, 'docs-skip') }}
+        skip: ${{ steps.docs-skip.outputs.skip }}
+
+    - name: Say how to override a failed doc gate
+      if: failure() && steps.doc-gate.outcome == 'failure'
+      run: >-
+        echo "::notice::To bypass the doc gate, a maintainer adds the 'docs-skip' label.
+        The label starts no run: wait for this run to end, then re-run its failed jobs
+        with: gh run rerun $GITHUB_RUN_ID --failed"
 

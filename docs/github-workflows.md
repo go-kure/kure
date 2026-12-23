@@ -28,7 +28,7 @@ This document provides an overview of all GitHub Actions workflows used in the k
 
 - Push to: `main`, `develop`, `release/*`
 - Pull requests against any base branch, on types
-  `opened`, `synchronize`, `reopened`, `labeled`, `unlabeled`
+  `opened`, `synchronize`, `reopened`, `unlabeled`
 - Merge group (merge queue's temporary branch — required checks must report here)
 - Schedule: 4am UTC daily (catch external changes)
 - Manual dispatch
@@ -37,10 +37,21 @@ Every job runs on draft PRs the same as ready ones (2026-08-19, GitLab `mr-revie
 [Draft PRs](#draft-prs)), so `ready_for_review` is not declared: it would only re-trigger a suite
 that already ran.
 
-`labeled` and `unlabeled` are declared so that adding the `pin-impact` job's `pin-impact-ack`
-override label starts a new run — without them the required `build` check stayed failed until an
-unrelated push, so the acknowledgement path existed but nothing re-evaluated it. The cost is that
-**any** label change reruns the whole pipeline, not just a `pin-impact-ack` one.
+**Adding a label starts no run** (go-kure/kure#1504). With `labeled` declared, a label added
+seconds after a push started a second run for the same commit; [concurrency](#concurrency) cancelled
+the first, and a run cancelled before a job started cannot be re-run, which left a green PR blocked.
+
+So an override label (`pin-impact-ack`, `docs-skip`) takes effect when somebody evaluates the failed
+gate again: add the label, wait for the run to end, then re-run its failed jobs
+(`gh run rerun <run-id> --failed`, or "Re-run failed jobs" in the Actions UI). That runs the failed
+gate and `build`, not the whole suite, and both gates read the labels live. The gate's own output says
+the same. On a fork PR, `pin-impact-ack` is never honoured; `docs-skip` works the same way there.
+
+**Removing a label still starts a run** (`unlabeled`), so that removing an override turns a green
+`build` red without anybody acting. It does so for every label, not only the two override ones.
+
+Skipping jobs for ordinary labels instead would not be safe: a job skipped by its condition counts as
+passed, and only the newest run of a workflow on a commit counts for a required check.
 
 **No `branches:` filter on `pull_request`, so a stacked PR gets the full suite** (go-kure/kure#798).
 A `branches:` filter matches the PR's *base*, so with one a PR based on another feature branch ran
@@ -60,9 +71,8 @@ concurrency:
   cancel-in-progress: true
 ```
 
-A bot pull request starts one run when it opens and one for each label added right after (`labeled`
-is a trigger, so the `pin-impact-ack` label re-runs the pin-impact job), so the earlier runs are
-cancelled within seconds. The `build` gate does not start in a run cancelled before it (`if: ${{ !cancelled() }}`),
+A push while a run is going supersedes it, and so does removing a label; labels added when a bot
+opens a PR start nothing. The `build` gate does not start in a run cancelled before it (`if: ${{ !cancelled() }}`),
 so a superseded run reports `build` as cancelled and not failed; a `build` that already finished keeps
 its result. A failed job still runs the gate
 and it still fails; a job skipped where the script allows it stays accepted, as before
@@ -132,7 +142,7 @@ every group, as on a push.
 | `build` | `build` | 1 min | changes, validate, test, test-fluxcd, docs-build, coverage-check, doc-gate, action-pins, forbidden-terms, security, pin-impact, consumer | Aggregation gate (`if: ${{ !cancelled() }}`, so it does not run in a run that concurrency cancelled) — fails if any required job failed; `changes` and `forbidden-terms` must report success and may not be skipped |
 | `analyze-changes` | `Analyze Changes` | 5 min | - | Changed files analysis, line counts against the PR's own base branch (for example `main` or a `release/vX.Y` branch), breaking change warnings (PR only) |
 | `docs-build` | `docs-build` | 25 min | changes | Hugo build; the 25 min limit leaves room for a slow Go modules cache restore (go-kure/kure#1377); separate Go + Hugo caches; validates the docs map and rendered internal links via the canonical `check-doc-sync`/`check-links` actions from `go-kure/.github`, the documented API references via `scripts/check-doc-api-refs.sh`, the Go blocks of every documentation page, generated from `Example` functions or marked as excerpts, via `scripts/gen-doc-examples.sh`, and absolute links to the site itself via `scripts/check-site-self-links.sh` |
-| `doc-gate` | `doc-gate` | 5 min | — | API changes need docs check (PR only; no `needs`, not path-filtered); runs the canonical `check-doc-gate` action from `go-kure/.github`. Bypass via the maintainer `docs-skip` label, or automatically for a generated-table row whose only change is a provenance field (`ModuleVersion` — pure version churn from a dependency bump); adding, removing, or re-scoping a kind is not exempt |
+| `doc-gate` | `doc-gate` | 5 min | — | API changes need docs check (PR only; no `needs`, not path-filtered); runs the canonical `check-doc-gate` action from `go-kure/.github`. Bypass via the maintainer `docs-skip` label (read live; adding it starts no run, so re-run the failed jobs), or automatically for a generated-table row whose only change is a provenance field (`ModuleVersion` — pure version churn from a dependency bump); adding, removing, or re-scoping a kind is not exempt |
 | `pin-impact` | `pin-impact` | 3 min | — | On a merge-queue run, only checks that every `go-kure/.github` reference in the merged tree pins the same commit. On a PR, resolves every `go-kure/.github` action kure's workflows reference to the `scripts/*.sh` (and the sibling scripts those `source` or run, transitively) each runs, compares base vs. head, and fails if the pin bump touched a path kure actually executes — vendored `scripts/check-pin-impact.sh` (not a canonical action: it must run at the SHA it's vetting, not the SHA a bump would move it to) |
 
 ### Configuration
@@ -422,16 +432,15 @@ every group, as on a push.
   (`pin-impact-lib.sh` stubs `curl` and builds a throwaway git repo; no network). A maintainer who
   has reviewed a real hit and judged it safe adds
   the `pin-impact-ack` label to merge anyway — same convention as `check-doc-gate`'s `docs-skip`
-  label; there is no other override. **Rerun gotcha:** the `strip-ack` step only runs when the
-  triggering event's action was `synchronize` or `reopened`; re-running a stale/failed run of one of
-  *those* (`gh run rerun`, or the Actions UI) replays that same original action and silently strips
-  a freshly-added `pin-impact-ack` again before the gate re-checks it, even though nothing was
-  pushed. A rerun of an `opened`/`labeled`/`unlabeled`-triggered run is unaffected — `strip-ack`
-  skips it either way. **Scoped to same-repo PRs:** `strip-ack`'s `if:` also requires the PR's head
-  repo to equal this repo, so it never runs at all on a fork PR — but that's moot, since the gate
-  separately forces `PIN_IMPACT_ACK=false` unconditionally on forks; a fork PR has no acknowledgment
-  path regardless of labels. Add (or re-add) the label rather than rerunning, on a same-repo PR; full
-  writeup in `go-kure/.github`'s `docs/standards.md` § "Pin-impact-ack"
+  label; there is no other override. The label starts no run: wait for the failed run to end, then
+  re-run its failed jobs (see [Triggers](#triggers)). **An ack does not outlive a push:** on
+  `synchronize` and `reopened`, `scripts/strip-stale-ack.sh` removes the label unless it was applied
+  after the run was created. A run's creation time is the same on every re-run, so the re-run that
+  honours a new ack does not strip it, although it replays the same event. Equal times strip, as does
+  a time the script cannot read, and a removal that fails leaves the ack ignored for that run.
+  **Scoped to same-repo PRs:** the strip step's `if:` also requires the PR's head repo to equal this
+  repo, so it never runs on a fork PR — but that is moot, since the gate separately forces
+  `PIN_IMPACT_ACK=false` on forks; a fork PR has no acknowledgment path regardless of labels
 
   **In the merge queue** the job runs `check-pin-impact.sh --consistency` instead. It checks only
   that every `go-kure/.github` reference in the merged tree pins the same commit. It reads no base,

@@ -441,7 +441,8 @@ checkout for local use.
   enforces this, and rejects a dev-slot link from any other page (blocking, `docs-build`
   job; `mise run site:check-self-links`).
 - `check-doc-gate` — a mapped package's source change must touch its mapped docs
-  (the `doc-gate` job). Bypass with the maintainer-restricted `docs-skip` label, or
+  (the `doc-gate` job). Bypass with the maintainer-restricted `docs-skip` label (adding it
+  starts no run: re-run the failed jobs once the run has ended), or
   automatically for a generated-table row whose only change is a provenance field
   (`ModuleVersion` — pure version churn from a dependency bump); adding, removing, or
   re-scoping a kind is not exempt.

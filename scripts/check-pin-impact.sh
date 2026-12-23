@@ -1307,12 +1307,14 @@ if [[ ${#affected[@]} -gt 0 ]]; then
   # pass — this script's whole job is to make an unreviewed impact
   # unmergeable, not to make a reviewed one unmergeable too (P1 gap found by
   # chatgpt-codex-connector review on go-kure/kure#729, 2026-08-30: no
-  # acknowledgement path existed at all).
+  # acknowledgement path existed at all). Adding the label starts no run
+  # (go-kure/kure#1504), so the failure names the re-run.
   if [[ "${PIN_IMPACT_ACK:-false}" == "true" ]]; then
     echo "check-pin-impact: ACKNOWLEDGED via 'pin-impact-ack' label — merging despite the above; a maintainer reviewed this impact."
     exit 0
   fi
   echo "check-pin-impact: FAIL — add the 'pin-impact-ack' label after review to merge anyway." >&2
+  echo "check-pin-impact: the label starts no run: wait for this run to end, then re-run its failed jobs: gh run rerun ${GITHUB_RUN_ID:-<run-id>} --failed" >&2
   exit 1
 fi
 
