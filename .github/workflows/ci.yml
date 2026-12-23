@@ -1126,18 +1126,6 @@ jobs:
       id: coverage
       run: bash scripts/check-coverage.sh coverage/coverage.out
 
-    - name: Upload coverage to Codecov
-      # A stalled upload ends this step, never the job: the coverage gates above stay
-      # blocking, and the job limit no longer cancels the check (#1317).
-      continue-on-error: true
-      timeout-minutes: 2
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
-      with:
-        files: ./coverage/coverage.out
-        flags: unittests
-        name: codecov-umbrella
-        fail_ci_if_error: false
-
     - name: Comment coverage on PR
       if: github.event_name == 'pull_request'
       uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
