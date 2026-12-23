@@ -5,6 +5,8 @@ version: "2"
 
 run:
   modules-download-mode: readonly
+  # A second run on the same host waits for the first instead of failing.
+  allow-serial-runners: true
 
 linters:
   enable:

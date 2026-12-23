@@ -462,8 +462,15 @@ func TestHostileResources_NoEntryPointPanics(t *testing.T) {
 			cmd.Env = append(os.Environ(), hostileChildEnv+"="+name)
 			out, err := cmd.CombinedOutput()
 			if err != nil {
-				lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-				t.Errorf("the child failed: %v\n%s", err, strings.Join(lines[:min(len(lines), 12)], "\n"))
+				var shown []string
+				for i, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+					// A "FAIL: " line says why a child whose test passed
+					// still failed (kuretest.RunOffline).
+					if i < 12 || strings.HasPrefix(line, "FAIL: ") {
+						shown = append(shown, line)
+					}
+				}
+				t.Errorf("the child failed: %v\n%s", err, strings.Join(shown, "\n"))
 				return
 			}
 			var answers []string

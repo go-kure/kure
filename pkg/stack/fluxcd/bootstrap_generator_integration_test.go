@@ -20,7 +20,7 @@ func TestGenerateGotkBootstrap(t *testing.T) {
 
 	rootNode := &stack.Node{Name: "test-cluster"}
 
-	// gotk mode downloads manifests from GitHub — requires network access
+	// No FluxVersion: built from the vendored bundle, no network.
 	_, _ = bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
 }
 
@@ -30,7 +30,7 @@ func TestGenerateGotkBootstrapWithOptions(t *testing.T) {
 	config := &stack.BootstrapConfig{
 		Enabled:         true,
 		FluxMode:        "gotk",
-		FluxVersion:     "v2.0.0",
+		FluxVersion:     fluxstack.GotkVersion,
 		Registry:        "ghcr.io/fluxcd",
 		ImagePullSecret: "my-secret",
 		Components:      []string{"source-controller", "kustomize-controller"},
@@ -40,6 +40,6 @@ func TestGenerateGotkBootstrapWithOptions(t *testing.T) {
 
 	rootNode := &stack.Node{Name: "test-cluster"}
 
-	// gotk mode downloads manifests from GitHub — requires network access
+	// The vendored version: no network.
 	_, _ = bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
 }
