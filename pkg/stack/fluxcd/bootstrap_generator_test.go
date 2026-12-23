@@ -17,6 +17,24 @@ import (
 	"github.com/go-kure/kure/pkg/stack/layout"
 )
 
+// assertOCISource fails unless the resources hold an OCIRepository and a
+// Kustomization that reads it.
+func assertOCISource(t *testing.T, resources []client.Object) {
+	t.Helper()
+	var source, ref string
+	for _, obj := range resources {
+		switch o := obj.(type) {
+		case *sourcev1.OCIRepository:
+			source = o.Name
+		case *kustv1.Kustomization:
+			ref = o.Spec.SourceRef.Kind + "/" + o.Spec.SourceRef.Name
+		}
+	}
+	if source == "" || ref != "OCIRepository/"+source {
+		t.Errorf("OCIRepository %q, Kustomization sourceRef %q", source, ref)
+	}
+}
+
 // findFluxInstance locates the FluxInstance in a flux-operator bootstrap
 // resource list. Since v0.1.0-rc.5 the list also contains the Flux
 // Operator install bundle (Namespace, CRDs, RBAC, Deployment, Service)
@@ -345,9 +363,7 @@ func TestGotkSourceKindOCIDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GenerateBootstrap() error = %v", err)
 	}
-	if len(resources) == 0 {
-		t.Error("GenerateBootstrap() returned no resources")
-	}
+	assertOCISource(t, resources)
 }
 
 func TestV1alpha1BootstrapConfigSourceKind(t *testing.T) {
@@ -797,14 +813,18 @@ func TestGenerateGotkComponents_FieldBranches(t *testing.T) {
 		Registry:        "ghcr.io/fluxcd",
 		ImagePullSecret: "my-pull-secret",
 		Components:      []string{"source-controller", "kustomize-controller"},
+		SourceURL:       "oci://registry.example.com/fleet",
+		SourceRef:       "v1.0.0",
 	}
 	rootNode := &stack.Node{Name: "test"}
 
 	// The pinned version builds from the vendored bundle, so this runs offline
 	// and must succeed.
-	if _, err := bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{}); err != nil {
+	resources, err := bg.GenerateBootstrap(config, rootNode, layout.LayoutRules{})
+	if err != nil {
 		t.Fatalf("GenerateBootstrap() error = %v", err)
 	}
+	assertOCISource(t, resources)
 }
 
 // TestGenerateFluxSystemKustomization_OCISourceKind exercises the OCIRepository
@@ -828,9 +848,7 @@ func TestGenerateFluxSystemKustomization_OCISourceKind(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GenerateBootstrap() error = %v", err)
 	}
-	if len(resources) == 0 {
-		t.Error("GenerateBootstrap() returned no resources")
-	}
+	assertOCISource(t, resources)
 }
 
 // TestGenerateFluxInstance_ComponentsBranch covers the Components field branch

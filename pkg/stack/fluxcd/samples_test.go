@@ -22,8 +22,11 @@ func TestSampleFluxModesAreSupported(t *testing.T) {
 	modes := fluxcd.NewBootstrapGenerator().SupportedBootstrapModes()
 	checked := 0
 	err := filepath.WalkDir("../../../examples/demo", func(file string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(file) != ".yaml" {
+		if err != nil {
 			return err
+		}
+		if ext := filepath.Ext(file); entry.IsDir() || (ext != ".yaml" && ext != ".yml") {
+			return nil
 		}
 		data, err := os.ReadFile(file)
 		if err != nil {
