@@ -27,6 +27,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/filesys"
 	"sigs.k8s.io/yaml"
 
+	"github.com/go-kure/kure/internal/kuretest"
 	kerrors "github.com/go-kure/kure/pkg/errors"
 )
 
@@ -39,10 +40,12 @@ import (
 // to Flux's: once every test has run, it builds each tree buildLikeFlux built
 // again with SecureBuild, one at a time, and fails the package on any build
 // that gave something else.
+//
+// TestMain also runs the tests with downloads refused (go-kure/kure#1495).
 
 func TestMain(m *testing.M) {
 	start := time.Now()
-	code := m.Run()
+	code := kuretest.RunOffline(m.Run)
 	tests := time.Since(start)
 	// m.Run stops the -timeout alarm before it returns, so the replay keeps
 	// to what is left of the timeout under an alarm of its own, which fails

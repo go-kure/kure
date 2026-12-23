@@ -23,7 +23,7 @@ func TestBootstrap_RootNodeName(t *testing.T) {
 		return &stack.BootstrapConfig{
 			Enabled:     true,
 			FluxMode:    mode,
-			FluxVersion: "v2.4.0",
+			FluxVersion: fluxstack.GotkVersion,
 			Registry:    "registry.example.com",
 			SourceURL:   "https://github.com/example/fleet.git",
 			SourceRef:   "main",
@@ -110,7 +110,7 @@ func TestBootstrap_RootNodeName_NoSync(t *testing.T) {
 		return &stack.BootstrapConfig{
 			Enabled:     true,
 			FluxMode:    mode,
-			FluxVersion: "v2.4.0",
+			FluxVersion: fluxstack.GotkVersion,
 			Registry:    "registry.example.com",
 		}
 	}
@@ -168,7 +168,7 @@ func TestBootstrap_RootNodeName_SourceName(t *testing.T) {
 		return &stack.BootstrapConfig{
 			Enabled:     true,
 			FluxMode:    mode,
-			FluxVersion: "v2.4.0",
+			FluxVersion: fluxstack.GotkVersion,
 			Registry:    "registry.example.com",
 			SourceURL:   url,
 			SourceRef:   "main",

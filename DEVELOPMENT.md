@@ -138,6 +138,17 @@ make test-benchmark
 make test-integration
 ```
 
+#### Tests run without network
+
+Once the modules are cached, the tests need no network. In the packages that generate a
+Flux bootstrap (`pkg/stack` and `pkg/stack/fluxcd`), `TestMain` points the proxy
+variables at a local proxy that refuses every request. A gotk-mode test that asks for a
+Flux release other than the vendored one then fails instead of downloading it: set
+`FluxVersion` to `fluxcd.GotkVersion` or leave it unset. (flux-operator mode downloads
+nothing and requires a `FluxVersion`.) Only clients that read the proxy variables are
+stopped, the Flux download among them. A new test package that generates a bootstrap
+needs the same `TestMain` (`kuretest.RunOffline`).
+
 #### Golden fixtures and schema validation
 
 The builder families under `pkg/kubernetes` keep their expected output as golden fixtures in

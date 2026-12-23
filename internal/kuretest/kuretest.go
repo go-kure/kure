@@ -13,6 +13,9 @@
 // names and builds what each Flux Kustomization applies, as
 // kustomize-controller builds it.
 //
+// RunOffline refuses the requests a test binary makes through the proxy
+// variables, a Flux download among them.
+//
 // It is for tests only: it registers the -update flag and reads the module
 // cache through go list.
 package kuretest
