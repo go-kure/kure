@@ -63,9 +63,9 @@ again, so a shared `*Deployment` is one entry, not one per map inside it.
 
 ## Wrappers and optional interfaces
 
-kure finds `stack.Validator`, `layout.LayoutAugmenter` and `layout.LayoutIntentAugmenter` by type
-assertion on the config itself. A wrapper that embeds the `ApplicationConfig` interface hides
-them; compare it with the config it wraps:
+kure finds `stack.Validator`, `stack.ContextApplicationConfig`, `layout.LayoutAugmenter` and
+`layout.LayoutIntentAugmenter` by type assertion on the config itself. A wrapper that embeds the
+`ApplicationConfig` interface hides them; compare it with the config it wraps:
 
 <!-- doc-example: pkg/stack/stacktest ExampleInterfacesOf -->
 ```go

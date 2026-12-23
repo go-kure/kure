@@ -10,8 +10,9 @@
 //     also a selector). kure and its caller write into what Generate returns,
 //     so a shared value carries one result's edits into the other.
 //   - Lost optional interfaces. InterfacesOf reports which of stack.Validator,
-//     layout.LayoutAugmenter and layout.LayoutIntentAugmenter a config
-//     implements, so a wrapper can be compared with the config it wraps.
+//     stack.ContextApplicationConfig, layout.LayoutAugmenter and
+//     layout.LayoutIntentAugmenter a config implements, so a wrapper can be
+//     compared with the config it wraps.
 //
 // It checks two calls, not every call, and does not check concurrency safety
 // or what an augmenter adds.
@@ -28,18 +29,25 @@ import (
 // Interfaces records which optional interfaces kure finds on a config by type
 // assertion.
 type Interfaces struct {
-	Validator             bool // stack.Validator
-	LayoutAugmenter       bool // layout.LayoutAugmenter
-	LayoutIntentAugmenter bool // layout.LayoutIntentAugmenter
+	Validator                bool // stack.Validator
+	ContextApplicationConfig bool // stack.ContextApplicationConfig
+	LayoutAugmenter          bool // layout.LayoutAugmenter
+	LayoutIntentAugmenter    bool // layout.LayoutIntentAugmenter
 }
 
 // InterfacesOf reports the optional interfaces cfg implements. A nil cfg
 // implements none.
 func InterfacesOf(cfg stack.ApplicationConfig) Interfaces {
 	_, validator := cfg.(stack.Validator)
+	_, contextual := cfg.(stack.ContextApplicationConfig)
 	_, augmenter := cfg.(layout.LayoutAugmenter)
 	_, intent := cfg.(layout.LayoutIntentAugmenter)
-	return Interfaces{Validator: validator, LayoutAugmenter: augmenter, LayoutIntentAugmenter: intent}
+	return Interfaces{
+		Validator:                validator,
+		ContextApplicationConfig: contextual,
+		LayoutAugmenter:          augmenter,
+		LayoutIntentAugmenter:    intent,
+	}
 }
 
 // Missing returns the names of the interfaces want has and got lacks, in the
@@ -49,6 +57,9 @@ func (got Interfaces) Missing(want Interfaces) []string {
 	var missing []string
 	if want.Validator && !got.Validator {
 		missing = append(missing, "stack.Validator")
+	}
+	if want.ContextApplicationConfig && !got.ContextApplicationConfig {
+		missing = append(missing, "stack.ContextApplicationConfig")
 	}
 	if want.LayoutAugmenter && !got.LayoutAugmenter {
 		missing = append(missing, "layout.LayoutAugmenter")

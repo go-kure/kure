@@ -20,11 +20,11 @@ functions:
     proof: pkg/stack/builders_test.go:TestComplexFluentBuilder
   - id: check-application-type
     name: Check your application type
-    does: Test that two calls of your application type share no data, and that a wrapper keeps its validator and layout hooks.
+    does: Test that two calls of your application type share no data, and that a wrapper keeps every optional method kure uses.
     read: 2026-12-23
     surfaces: [/pkg/stack/stacktest]
     # also: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_FreshConfigPasses
-    # also: pkg/stack/stacktest/stacktest_test.go:TestInterfacesOf_Wrappers (the validator and layout hooks of a wrapper)
+    # also: pkg/stack/stacktest/stacktest_test.go:TestInterfacesOf_Wrappers (the optional methods of a wrapper)
     proof: pkg/stack/stacktest/stacktest_test.go:TestCheckGeneration_SharingConfigFails
   - id: generate-flux
     name: Generate Flux objects
