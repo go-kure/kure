@@ -81,6 +81,11 @@ make test    # Run tests
 make lint    # Run linter
 ```
 
+## Contributing
+
+Contributions are welcome. Read the [contribution rules](https://github.com/go-kure/.github/blob/main/CONTRIBUTING.md) before you
+open a pull request; they also cover changes written with AI tools.
+
 ## License
 
 This project is licensed under the [Apache License 2.0](LICENSE).
