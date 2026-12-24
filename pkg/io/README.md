@@ -95,6 +95,12 @@ that matched it as `*unstructured.Unstructured` must match the typed object inst
 still needs `AllowUnstructured`. The full list is the
 [generated table](/api-reference/api-tables/).
 
+A typed object holds the fields of the Go type kure builds with, and no others. A
+field that type does not know is dropped by the parse, so an encode does not write
+it back, and an encode can write a field of the type that the input left out. An
+`*unstructured.Unstructured` keeps a manifest's fields as they were, so both change
+for a kind when kure starts registering it.
+
 A list document is flattened into its items; the list itself is never returned.
 The items come back in the list's order and take the list's place in a
 multi-document stream, and an empty list yields nothing.

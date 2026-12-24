@@ -114,15 +114,17 @@ func HasResource(doc string) bool {
 }
 
 // FeatureGates returns the feature-gate names a doc comment declares, in the
-// order they appear. A field carries one marker per gate.
+// order they appear. A marker names one gate, or several separated by commas.
 func FeatureGates(doc string) []string {
 	var gates []string
 	for _, line := range markerLines(doc) {
 		if !strings.HasPrefix(line, featureGatePfx) {
 			continue
 		}
-		if name := strings.TrimSpace(strings.TrimPrefix(line, featureGatePfx)); name != "" {
-			gates = append(gates, name)
+		for _, name := range strings.Split(strings.TrimPrefix(line, featureGatePfx), ",") {
+			if name = strings.TrimSpace(name); name != "" {
+				gates = append(gates, name)
+			}
 		}
 	}
 	return gates
