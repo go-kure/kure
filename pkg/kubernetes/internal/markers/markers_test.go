@@ -137,6 +137,9 @@ func TestFeatureGates(t *testing.T) {
 			"// Resources is alpha.\n// +optional\n// +featureGate=PodLevelResources\n// +listType=atomic",
 			[]string{"PodLevelResources"},
 		},
+		{"two in one marker", "// +featureGate=A,B", []string{"A", "B"}},
+		{"two in one marker, spaced", "// +featureGate=A, B", []string{"A", "B"}},
+		{"trailing comma", "// +featureGate=A,", []string{"A"}},
 		{"empty gate name is not a gate", "// +featureGate=", nil},
 		{"prose mentioning a gate is not a marker", "// Gated behind +featureGate=Foo upstream.", nil},
 	} {

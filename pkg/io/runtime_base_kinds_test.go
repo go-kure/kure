@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	reflectorv1 "github.com/fluxcd/image-reflector-controller/api/v1"
@@ -82,6 +83,24 @@ func TestParseYAML_BaseKindsAreTyped(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// A typed object holds the pinned Go type's fields and no others, so what a
+// parse with AllowUnstructured kept while the kind was unregistered is not there
+// to encode once it is registered. pkg/io/README.md states this.
+func TestParseYAML_TypedKindKeepsOnlyKnownFields(t *testing.T) {
+	doc := "apiVersion: resource.k8s.io/v1\nkind: DeviceClass\nmetadata:\n  name: sample\nspec:\n  notAField: kept\n"
+	objs, err := ParseYAMLWithOptions([]byte(doc), ParseOptions{AllowUnstructured: true})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	out, err := EncodeObjectsToYAML([]*client.Object{&objs[0]})
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	if !strings.Contains(string(out), "name: sample") || strings.Contains(string(out), "notAField") {
+		t.Errorf("encoded = %q, want the object without the unknown field", out)
 	}
 }
 

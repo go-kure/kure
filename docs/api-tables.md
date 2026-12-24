@@ -335,9 +335,9 @@ by a caller.
 | `networking/v1.NetworkPolicySpec` | `policyTypes` | beta | — | `k8s.io/api@v0.37.4` |
 | `resource/v1.Device` | `allNodes` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
 | `resource/v1.Device` | `allowMultipleAllocations` | stable | `DRAConsumableCapacity` | `k8s.io/api@v0.37.4` |
-| `resource/v1.Device` | `bindingConditions` | beta | `DRADeviceBindingConditions,DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
-| `resource/v1.Device` | `bindingFailureConditions` | beta | `DRADeviceBindingConditions,DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
-| `resource/v1.Device` | `bindsToNode` | beta | `DRADeviceBindingConditions,DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `bindingConditions` | beta | `DRADeviceBindingConditions`, `DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `bindingFailureConditions` | beta | `DRADeviceBindingConditions`, `DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `bindsToNode` | beta | `DRADeviceBindingConditions`, `DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
 | `resource/v1.Device` | `consumesCounters` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
 | `resource/v1.Device` | `nodeAllocatableResources` | stable | `DRANodeAllocatableResources` | `k8s.io/api@v0.37.4` |
 | `resource/v1.Device` | `nodeName` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |

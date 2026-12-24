@@ -3213,7 +3213,8 @@
       "field": "bindingConditions",
       "goField": "BindingConditions",
       "gates": [
-        "DRADeviceBindingConditions,DRAResourceClaimDeviceStatus"
+        "DRADeviceBindingConditions",
+        "DRAResourceClaimDeviceStatus"
       ],
       "stability": "beta",
       "module": "k8s.io/api",
@@ -3225,7 +3226,8 @@
       "field": "bindingFailureConditions",
       "goField": "BindingFailureConditions",
       "gates": [
-        "DRADeviceBindingConditions,DRAResourceClaimDeviceStatus"
+        "DRADeviceBindingConditions",
+        "DRAResourceClaimDeviceStatus"
       ],
       "stability": "beta",
       "module": "k8s.io/api",
@@ -3237,7 +3239,8 @@
       "field": "bindsToNode",
       "goField": "BindsToNode",
       "gates": [
-        "DRADeviceBindingConditions,DRAResourceClaimDeviceStatus"
+        "DRADeviceBindingConditions",
+        "DRAResourceClaimDeviceStatus"
       ],
       "stability": "beta",
       "module": "k8s.io/api",

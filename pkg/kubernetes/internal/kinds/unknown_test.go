@@ -24,8 +24,10 @@ const (
 	nameTaken    = "v1, not registered: core Event has the constructor name"
 )
 
-// unknownScope is every resource of the Kubernetes API modules that
-// manifest.Scope does not answer for, keyed by group/Kind, with the reason.
+// unknownScope is every resource of the Kubernetes API packages that
+// manifest.Scope does not answer for, keyed by group/Kind, with the reason. The
+// packages are k8s.io/api and the pkg/apis trees of apiextensions-apiserver and
+// kube-aggregator; example code in those modules is not part of the API.
 var unknownScope = map[string]string{
 	"certificates.k8s.io/CertificateSigningRequest":   notPackaged,
 	"certificates.k8s.io/ClusterTrustBundle":          notPackaged,
@@ -126,9 +128,9 @@ func TestEveryResourceWithoutAScopeIsListed(t *testing.T) {
 	}
 }
 
-// isResource reports whether a type's markers make it a stored resource: the
-// generated client serves it, with more than create. Request and review types
-// have no verbs or create only.
+// isResource reports whether a type's markers make it a resource: +genclient,
+// without +genclient:noVerbs or +genclient:onlyVerbs=create. Those two forms are
+// what the review types carry.
 func isResource(doc string) bool {
 	generated := false
 	for _, line := range strings.Split(doc, "\n") {
