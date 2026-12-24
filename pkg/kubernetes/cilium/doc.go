@@ -29,6 +29,13 @@
 // kubernetes.AddAnnotation; the Set*Labels helpers here write the policy's
 // own `spec.labels`, which is a different field.
 //
+// ## Served and installed APIs
+//
+// [ServedAPIs] and [InstalledAPIs] answer, from the data of a rendered
+// cilium-config ConfigMap, which APIs that installation acts on and whose CRDs
+// it creates. The two differ; the package README says how, and what neither
+// answer covers.
+//
 // The config-struct layer this package used to carry — one Kind(&KindConfig)
 // function per kind, a verbatim copy of `obj.Spec = spec` — was retired by
 // release 2 of the builder contract; see docs/builder-contract-release-2.md

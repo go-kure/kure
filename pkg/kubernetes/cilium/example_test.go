@@ -2,6 +2,7 @@ package cilium_test
 
 import (
 	"fmt"
+	"slices"
 
 	ciliumv2 "github.com/cilium/cilium/pkg/k8s/apis/cilium.io/v2"
 	slimv1 "github.com/cilium/cilium/pkg/k8s/slim/k8s/apis/meta/v1"
@@ -238,4 +239,23 @@ func ExampleAddCiliumNetworkPolicySpec() {
 
 	fmt.Println(len(policy.Specs), len(policy.Spec.Ingress), len(policy.Spec.EgressDeny), cegp.Spec.DestinationCIDRs, pool.Spec.Disabled)
 	// Output: 1 1 1 [10.0.0.0/8] true
+}
+
+func ExampleServedAPIs() {
+	// The data of the rendered cilium-config ConfigMap.
+	config := map[string]string{"enable-lb-ipam": "false"}
+
+	served, err := cilium.ServedAPIs(config)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	installed, err := cilium.InstalledAPIs(config)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	const pool = "cilium.io/v2/CiliumLoadBalancerIPPool"
+	fmt.Println(slices.Contains(installed, pool), slices.Contains(served, pool))
+	// Output: true false
 }

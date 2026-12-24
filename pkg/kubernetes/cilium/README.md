@@ -12,8 +12,8 @@ Each block on this page is the body of an `Example` function in `example_test.go
 runs: it imports this package as `cilium`, the upstream APIs as
 `ciliumv2 "github.com/cilium/cilium/pkg/k8s/apis/cilium.io/v2"`,
 `slimv1 "github.com/cilium/cilium/pkg/k8s/slim/k8s/apis/meta/v1"` and
-`github.com/cilium/cilium/pkg/policy/api`, and `fmt` for the line that prints what the example
-built.
+`github.com/cilium/cilium/pkg/policy/api`, `slices` where a list is searched, and `fmt` for the
+line that prints what the example built.
 
 All builders emit `cilium.io/v2`. That requires **Cilium 1.18 or newer** on the target cluster: BGPv2, `CiliumCIDRGroup` and `CiliumLoadBalancerIPPool` were served only as `cilium.io/v2alpha1` through 1.17 and were promoted to `v2` in 1.18. The tested range is tracked in [the compatibility matrix](/api-reference/compatibility/).
 
@@ -327,6 +327,53 @@ cilium.AddCiliumBGPNodeConfigOverrideBGPInstance(override, ciliumv2.CiliumBGPNod
 fmt.Println(len(policy.Specs), len(policy.Spec.Ingress), len(policy.Spec.EgressDeny), cegp.Spec.DestinationCIDRs, pool.Spec.Disabled)
 ```
 <!-- doc-example:end -->
+
+## Served and installed APIs
+
+Two functions answer which APIs a Cilium installation has, from the data of its rendered `cilium-config` ConfigMap:
+
+- `ServedAPIs(config)`: the APIs Cilium acts on as input a person writes. These are its own kinds, and the `NetworkPolicy`, `ClusterNetworkPolicy`, `Ingress`, Gateway API and Multi-Cluster Services kinds it implements.
+- `InstalledAPIs(config)`: the APIs whose CRD Cilium creates, those holding its own state (`CiliumEndpoint`, `CiliumIdentity`, `CiliumNode`) included.
+
+Each entry is `group/version/Kind`, one per version, and the list is sorted. An absent key is Cilium's default, so a `nil` map answers for a default installation.
+
+With `skip-crd-creation` on, Cilium creates no CRD: the installed list is empty and the served list does not change.
+
+The two lists differ. Cilium creates the `CiliumLoadBalancerIPPool` CRD with LB IPAM off, and the `CiliumL2AnnouncementPolicy` CRD with L2 announcements off:
+
+<!-- doc-example: pkg/kubernetes/cilium ExampleServedAPIs -->
+```go
+// The data of the rendered cilium-config ConfigMap.
+config := map[string]string{"enable-lb-ipam": "false"}
+
+served, err := cilium.ServedAPIs(config)
+if err != nil {
+    fmt.Println(err)
+    return
+}
+installed, err := cilium.InstalledAPIs(config)
+if err != nil {
+    fmt.Println(err)
+    return
+}
+const pool = "cilium.io/v2/CiliumLoadBalancerIPPool"
+fmt.Println(slices.Contains(installed, pool), slices.Contains(served, pool))
+```
+<!-- doc-example:end -->
+
+A key that takes a boolean and holds something else is an error, which names the key and leaves out the value. Keys the answer does not depend on are ignored. An unknown `enable-policy`, `ipam` or `identity-allocation-mode` value is not an error: kure does not check whether Cilium would start with the configuration.
+
+What the answer says about particular kinds:
+
+- **Gateway API** kinds are served when `enable-gateway-api`, `kube-proxy-replacement`, `enable-envoy-config` and `enable-l7-proxy` are all on, and `Ingress` needs the last three with `enable-ingress-controller`. Only `v1` is listed: Cilium reads `v1`, and kure does not know which other versions the cluster's Gateway API CRDs serve. Cilium does not create those CRDs.
+- **`CiliumNodeConfig`** is always served, because the ConfigMap does not say whether an installation reads node configurations.
+- **Multi-Cluster Services**: `ServiceExport` is served when `clustermesh-enable-mcs-api` is on. Cilium also needs a configured cluster mesh, which the ConfigMap does not show.
+
+Limits:
+
+- Only the ConfigMap is read. Command-line arguments, environment variables and `CiliumNodeConfig` objects can override it.
+- A served API is not proof that the cluster's API server has it.
+- The answer is for Cilium 1.20, the release kure's `go.mod` pins. Tests hold the installed list to that module's CRDs and to its CRD selection. The conditions under which a kind is served are read from Cilium's source by hand, so a minor Cilium bump means reading them again.
 
 ## Related Packages
 
