@@ -57,98 +57,30 @@ func parseCilium(t *testing.T, path string) *ast.File {
 	return file
 }
 
-// crdConstants are the CRD names Cilium's selection is written with.
-var crdConstants = map[string]string{
-	"v2.BGPAName": ciliumv2.BGPAName, "v2.BGPCCName": ciliumv2.BGPCCName, "v2.BGPNCName": ciliumv2.BGPNCName,
-	"v2.BGPNCOName": ciliumv2.BGPNCOName, "v2.BGPPCName": ciliumv2.BGPPCName, "v2.CCECName": ciliumv2.CCECName,
-	"v2.CCGName": ciliumv2.CCGName, "v2.CCNPName": ciliumv2.CCNPName, "v2.CECName": ciliumv2.CECName,
-	"v2.CEGPName": ciliumv2.CEGPName, "v2.CEPName": ciliumv2.CEPName, "v2.CIDName": ciliumv2.CIDName,
-	"v2.CLRPName": ciliumv2.CLRPName, "v2.CNCName": ciliumv2.CNCName, "v2.CNName": ciliumv2.CNName,
-	"v2.CNPName": ciliumv2.CNPName, "v2.LBIPPoolName": ciliumv2.LBIPPoolName,
-	"v2alpha1.CDPPName": ciliumv2alpha1.CDPPName, "v2alpha1.CESName": ciliumv2alpha1.CESName,
-	"v2alpha1.CGCCName": ciliumv2alpha1.CGCCName, "v2alpha1.CPIPName": ciliumv2alpha1.CPIPName,
-	"v2alpha1.L2AnnouncementName": ciliumv2alpha1.L2AnnouncementName,
-}
-
-// TestCiliumCreatesCRDsOnTheConditionsKureKnows reads which CRD Cilium adds
-// under which condition. A statement of a shape it does not know fails it.
-func TestCiliumCreatesCRDsOnTheConditionsKureKnows(t *testing.T) {
-	const cfg = "option.Config."
-	const nwp, ccnwp = cfg + "EnableCiliumNetworkPolicy", cfg + "EnableCiliumClusterwideNetworkPolicy"
-	want := map[string]string{
-		"v2.CIDName": "", "v2alpha1.CPIPName": "", "v2.LBIPPoolName": "", "v2alpha1.L2AnnouncementName": "", "v2.CNCName": "",
-		"v2.CEPName":        "!" + cfg + "DisableCiliumEndpointCRD",
-		"v2alpha1.CESName":  cfg + "EnableCiliumEndpointSlice",
-		"v2.CNName":         cfg + "EnableCiliumNodeCRD",
-		"v2.CNPName":        nwp,
-		"v2.CCNPName":       ccnwp,
-		"v2.CCGName":        nwp + " || " + ccnwp,
-		"v2.CEGPName":       cfg + "EnableEgressGateway",
-		"v2.CLRPName":       cfg + "EnableLocalRedirectPolicy",
-		"v2.CCECName":       cfg + "EnableEnvoyConfig",
-		"v2.CECName":        cfg + "EnableEnvoyConfig",
-		"v2.BGPCCName":      cfg + "EnableBGPControlPlane",
-		"v2.BGPAName":       cfg + "EnableBGPControlPlane",
-		"v2.BGPPCName":      cfg + "EnableBGPControlPlane",
-		"v2.BGPNCName":      cfg + "EnableBGPControlPlane",
-		"v2.BGPNCOName":     cfg + "EnableBGPControlPlane",
-		"v2alpha1.CDPPName": cfg + "EnableDatapathPlugins",
-		"v2alpha1.CGCCName": "!(!operatorOption.Config.EnableGatewayAPI)",
-	}
-
-	got := map[string]string{}
-	var read []string
-	for _, decl := range parseCilium(t, "pkg/k8s/synced/crd.go").Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || !slices.Contains([]string{"agentCRDResourceNames", "GatewayAPIResourceNames", "AllCiliumCRDResourceNames"}, fn.Name.Name) {
-			continue
+// TestCiliumsCRDSelectionIsTheCopiedOne compares the functions that choose which
+// CRDs Cilium creates with the copy the table in apis.go was written from.
+func TestCiliumsCRDSelectionIsTheCopiedOne(t *testing.T) {
+	const path, stored = "pkg/k8s/synced/crd.go", "testdata/cilium_crd_selection.txt"
+	source, file := ciliumSource(t, path), parseCilium(t, path)
+	var got []string
+	for _, name := range []string{"agentCRDResourceNames", "GatewayAPIResourceNames", "AllCiliumCRDResourceNames"} {
+		i := slices.IndexFunc(file.Decls, func(decl ast.Decl) bool {
+			fn, ok := decl.(*ast.FuncDecl)
+			return ok && fn.Name.Name == name
+		})
+		if i < 0 {
+			t.Fatalf("%s no longer has %s; read the table in apis.go again", path, name)
 		}
-		read = append(read, fn.Name.Name)
-		guard := ""
-		for _, stmt := range fn.Body.List {
-			condition, body := guard, []ast.Stmt{stmt}
-			if branch, ok := stmt.(*ast.IfStmt); ok {
-				if branch.Init != nil || branch.Else != nil || guard != "" {
-					t.Fatalf("%s: an if of an unknown shape: %s", fn.Name.Name, types.ExprString(branch.Cond))
-				}
-				condition, body = types.ExprString(branch.Cond), branch.Body.List
-				if ret, ok := body[0].(*ast.ReturnStmt); ok && len(body) == 1 && len(ret.Results) == 1 && types.ExprString(ret.Results[0]) == "nil" {
-					guard = "!(" + condition + ")"
-					continue
-				}
-			}
-			for _, s := range body {
-				switch s.(type) {
-				case *ast.AssignStmt, *ast.ReturnStmt:
-				default:
-					t.Fatalf("%s: a statement of an unknown shape: %T", fn.Name.Name, s)
-				}
-				ast.Inspect(s, func(n ast.Node) bool {
-					call, ok := n.(*ast.CallExpr)
-					if !ok {
-						return true
-					}
-					switch name := types.ExprString(call.Fun); name {
-					case "CRDResourceName":
-						constant := types.ExprString(call.Args[0])
-						if _, twice := got[constant]; twice {
-							t.Fatalf("%s: %s is added twice", fn.Name.Name, constant)
-						}
-						got[constant] = condition
-					case "append", "AgentCRDResourceNames", "GatewayAPIResourceNames":
-					default:
-						t.Fatalf("%s: a call of an unknown function: %s", fn.Name.Name, name)
-					}
-					return true
-				})
-			}
-		}
+		got = append(got, source[file.Decls[i].Pos()-file.FileStart:file.Decls[i].End()-file.FileStart])
 	}
-	if len(read) != 3 {
-		t.Fatalf("read %q of the three functions of the selection", read)
+	data, err := os.ReadFile(stored)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !maps.Equal(got, want) {
-		t.Errorf("Cilium's selection changed; read the table in apis.go again.\ngot  %q\nwant %q", got, want)
+	// The copy starts with its origin and licence, up to the first empty line.
+	_, want, _ := strings.Cut(string(data), "\n\n")
+	if have := strings.Join(got, "\n\n") + "\n"; have != want {
+		t.Errorf("Cilium's selection changed: read the table in apis.go again, then renew %s with:\n%s", stored, have)
 	}
 }
 
@@ -177,8 +109,8 @@ func definitions(t *testing.T) map[string][]string {
 func TestInstalledAPIsAreTheShippedDefinitions(t *testing.T) {
 	byName := definitions(t)
 	byDefault := []string{
-		"v2.CIDName", "v2alpha1.CPIPName", "v2.CEPName", "v2.CNName", "v2.CNPName", "v2.CCNPName", "v2.CCGName",
-		"v2.LBIPPoolName", "v2alpha1.L2AnnouncementName", "v2.CNCName",
+		ciliumv2.CIDName, ciliumv2alpha1.CPIPName, ciliumv2.CEPName, ciliumv2.CNName, ciliumv2.CNPName, ciliumv2.CCNPName, ciliumv2.CCGName,
+		ciliumv2.LBIPPoolName, ciliumv2alpha1.L2AnnouncementName, ciliumv2.CNCName,
 	}
 	const off, on = "false", "true"
 	noEndpoints := map[string]string{
@@ -190,25 +122,25 @@ func TestInstalledAPIsAreTheShippedDefinitions(t *testing.T) {
 		added, removed []string
 	}{
 		{nil, nil, nil},
-		{noEndpoints, nil, []string{"v2.CEPName", "v2.CNPName", "v2.CCNPName", "v2.CCGName"}},
-		{map[string]string{option.EnableCiliumNodeCRDName: off, option.IPAM: "delegated-plugin"}, nil, []string{"v2.CNName"}},
-		{map[string]string{option.EnableCiliumNetworkPolicy: off}, nil, []string{"v2.CNPName"}},
-		{map[string]string{option.EnableCiliumClusterwideNetworkPolicy: off}, nil, []string{"v2.CCNPName"}},
-		{map[string]string{option.EnableCiliumNetworkPolicy: off, option.EnableCiliumClusterwideNetworkPolicy: off}, nil, []string{"v2.CNPName", "v2.CCNPName", "v2.CCGName"}},
-		{map[string]string{option.EnableCiliumEndpointSlice: on}, []string{"v2alpha1.CESName"}, nil},
-		{map[string]string{option.EnableEgressGateway: on}, []string{"v2.CEGPName"}, nil},
-		{map[string]string{option.EnableLocalRedirectPolicy: on}, []string{"v2.CLRPName"}, nil},
-		{map[string]string{option.EnableEnvoyConfig: on}, []string{"v2.CCECName", "v2.CECName"}, nil},
-		{map[string]string{option.EnableBGPControlPlane: on}, []string{"v2.BGPCCName", "v2.BGPAName", "v2.BGPPCName", "v2.BGPNCName", "v2.BGPNCOName"}, nil},
-		{map[string]string{option.EnableDatapathPlugins: on}, []string{"v2alpha1.CDPPName"}, nil},
-		{map[string]string{"enable-gateway-api": on}, []string{"v2alpha1.CGCCName"}, nil},
+		{noEndpoints, nil, []string{ciliumv2.CEPName, ciliumv2.CNPName, ciliumv2.CCNPName, ciliumv2.CCGName}},
+		{map[string]string{option.EnableCiliumNodeCRDName: off, option.IPAM: "delegated-plugin"}, nil, []string{ciliumv2.CNName}},
+		{map[string]string{option.EnableCiliumNetworkPolicy: off}, nil, []string{ciliumv2.CNPName}},
+		{map[string]string{option.EnableCiliumClusterwideNetworkPolicy: off}, nil, []string{ciliumv2.CCNPName}},
+		{map[string]string{option.EnableCiliumNetworkPolicy: off, option.EnableCiliumClusterwideNetworkPolicy: off}, nil, []string{ciliumv2.CNPName, ciliumv2.CCNPName, ciliumv2.CCGName}},
+		{map[string]string{option.EnableCiliumEndpointSlice: on}, []string{ciliumv2alpha1.CESName}, nil},
+		{map[string]string{option.EnableEgressGateway: on}, []string{ciliumv2.CEGPName}, nil},
+		{map[string]string{option.EnableLocalRedirectPolicy: on}, []string{ciliumv2.CLRPName}, nil},
+		{map[string]string{option.EnableEnvoyConfig: on}, []string{ciliumv2.CCECName, ciliumv2.CECName}, nil},
+		{map[string]string{option.EnableBGPControlPlane: on}, []string{ciliumv2.BGPCCName, ciliumv2.BGPAName, ciliumv2.BGPPCName, ciliumv2.BGPNCName, ciliumv2.BGPNCOName}, nil},
+		{map[string]string{option.EnableDatapathPlugins: on}, []string{ciliumv2alpha1.CDPPName}, nil},
+		{map[string]string{"enable-gateway-api": on}, []string{ciliumv2alpha1.CGCCName}, nil},
 	}
 	everything := map[string]string{}
 	for _, tc := range cases {
 		var want []string
 		for _, constant := range slices.Concat(byDefault, tc.added) {
 			if !slices.Contains(tc.removed, constant) {
-				want = append(want, byName[crdConstants[constant]]...)
+				want = append(want, byName[constant]...)
 			}
 		}
 		slices.Sort(want)
