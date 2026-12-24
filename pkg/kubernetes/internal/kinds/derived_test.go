@@ -15,12 +15,12 @@ import (
 // used to answer for.
 //
 // A kind registered at two versions counts twice: the metallb.io BGPPeer is 2
-// of the 174 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
+// of the 181 (v1beta1 and v1beta2), and so are notification.toolkit.fluxcd.io
 // Alert and Provider (v1 and v1beta3).
 const (
-	wantKinds      = 174
-	wantCluster    = 42
-	wantNamespaced = 132
+	wantKinds      = 181
+	wantCluster    = 47
+	wantNamespaced = 134
 )
 
 func TestBaselineCounts(t *testing.T) {
@@ -50,7 +50,7 @@ func TestBaselineCounts(t *testing.T) {
 
 // Registered fills each Kind's scope from the resolution. A dropped or mis-keyed
 // fill-in step would leave the zero value, Namespaced=false, for every kind —
-// and the zero value is the right answer for 42 of the 142, so it neither
+// and the zero value is the right answer for 47 of the 181, so it neither
 // crashes nor looks obviously wrong.
 func TestRegisteredScopesComeFromTheResolution(t *testing.T) {
 	all, types := loadRegistered(t)

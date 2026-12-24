@@ -53,8 +53,11 @@ their signature, so a cluster-scoped kind takes only a name
 (`kubernetes.CreateNamespace("platform")`).
 
 The base kinds go beyond workloads and RBAC: `PriorityClass`, `EndpointSlice`,
-`Lease`, `RuntimeClass`, the two webhook configurations and the four admission
-policy kinds each have a wrapper too (`kubernetes.CreatePriorityClass("critical")`,
+`Lease`, `RuntimeClass`, the two webhook configurations, the four admission
+policy kinds, the dynamic resource allocation kinds (`ResourceClaim`,
+`DeviceClass` and the others of `resource.k8s.io/v1`), `FlowSchema` and
+`PriorityLevelConfiguration` each have a wrapper too
+(`kubernetes.CreatePriorityClass("critical")`,
 `kubernetes.CreateLease("leader", "kube-system")`). The Flux image kinds
 `ImageRepository` and `ImagePolicy` have theirs in `pkg/kubernetes/fluxcd`, next to
 `ImageUpdateAutomation`. `APIService` has one as well

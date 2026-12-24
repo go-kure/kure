@@ -30,7 +30,7 @@ var builtinModules = map[string]bool{
 // builtinClusterScoped are the registered built-in kinds that carry no
 // namespace. Every other built-in is namespaced.
 //
-// Twenty-five entries stand where the 128-entry hand-seeded pair of sets used
+// Thirty entries stand where the 128-entry hand-seeded pair of sets used
 // to: the CRD modules that make up the rest are read from their own markers.
 // Registering a built-in group version that defines a cluster-scoped kind adds
 // its entry here, in the same change.
@@ -48,12 +48,17 @@ var builtinClusterScoped = set(
 	"admissionregistration.k8s.io/ValidatingWebhookConfiguration",
 	"apiextensions.k8s.io/CustomResourceDefinition",
 	"apiregistration.k8s.io/APIService",
+	"flowcontrol.apiserver.k8s.io/FlowSchema",
+	"flowcontrol.apiserver.k8s.io/PriorityLevelConfiguration",
 	"networking.k8s.io/IPAddress",
 	"networking.k8s.io/IngressClass",
 	"networking.k8s.io/ServiceCIDR",
 	"node.k8s.io/RuntimeClass",
 	"rbac.authorization.k8s.io/ClusterRole",
 	"rbac.authorization.k8s.io/ClusterRoleBinding",
+	"resource.k8s.io/DeviceClass",
+	"resource.k8s.io/DeviceTaintRule",
+	"resource.k8s.io/ResourceSlice",
 	"scheduling.k8s.io/PriorityClass",
 	"storage.k8s.io/CSIDriver",
 	"storage.k8s.io/CSINode",

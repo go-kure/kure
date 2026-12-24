@@ -103,7 +103,10 @@ A base kind has a wrapper when kure registers the group version that defines it.
 `k8s.io/api` those are `core/v1`, `apps/v1`, `autoscaling/v2`, `batch/v1`, `policy/v1`,
 `networking.k8s.io/v1`, `rbac.authorization.k8s.io/v1`, `storage.k8s.io/v1`,
 `scheduling.k8s.io/v1` (`PriorityClass`), `discovery.k8s.io/v1` (`EndpointSlice`),
-`coordination.k8s.io/v1` (`Lease`), `node.k8s.io/v1` (`RuntimeClass`) and
+`coordination.k8s.io/v1` (`Lease`), `node.k8s.io/v1` (`RuntimeClass`),
+`resource.k8s.io/v1` (`ResourceClaim`, `ResourceClaimTemplate`, `DeviceClass`,
+`ResourceSlice`, `DeviceTaintRule`), `flowcontrol.apiserver.k8s.io/v1` (`FlowSchema`,
+`PriorityLevelConfiguration`) and
 `admissionregistration.k8s.io/v1` (`MutatingWebhookConfiguration`,
 `ValidatingWebhookConfiguration`, `ValidatingAdmissionPolicy`,
 `ValidatingAdmissionPolicyBinding`, `MutatingAdmissionPolicy`,
@@ -471,10 +474,10 @@ Status types are not entered. A kind's status is reported by the cluster and nev
 constructed by a caller, so a gate there says nothing about whether a manifest kure
 builds applies as written — and that is where most of the markers are.
 
-Against the current pins, the walk finds 134 maturity-carrying construction-side
-fields, of which 43 require a feature gate (42 in `k8s.io/api`, one in
-`k8s.io/apiextensions-apiserver`); 25 are documented alpha, 14 beta and 72
-deprecated, the remaining 23 are gated without a documented stability claim, and 110
+Against the current pins, the walk finds 164 maturity-carrying construction-side
+fields, of which 73 require a feature gate (72 in `k8s.io/api`, one in
+`k8s.io/apiextensions-apiserver`); 30 are documented alpha, 20 beta and 72
+deprecated, the remaining 42 are gated without a documented stability claim, and 114
 distinct status types are skipped. Three of the deprecated fields came with
 CloudNativePG v1.31: `ClusterSpec.minSyncReplicas`, `ClusterSpec.maxSyncReplicas` and
 `PostgresConfiguration.syncReplicaElectionConstraint`, which upstream removes in
@@ -560,7 +563,7 @@ the default handed to it:
 
 - The built-in modules (`k8s.io/api`, `k8s.io/apiextensions-apiserver`,
   `k8s.io/kube-aggregator`) have no
-  markers because the API server, not a generator, defines their scope. Twenty-five
+  markers because the API server, not a generator, defines their scope. Thirty
   explicit entries in `internal/kinds` name the cluster-scoped built-ins; every other
   built-in kind is namespaced.
 - A CRD module marks a type only when it needs a non-default setting, so an unmarked

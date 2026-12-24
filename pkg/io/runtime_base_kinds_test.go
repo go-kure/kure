@@ -10,7 +10,9 @@ import (
 	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	coordinationv1 "k8s.io/api/coordination/v1"
 	discoveryv1 "k8s.io/api/discovery/v1"
+	flowcontrolv1 "k8s.io/api/flowcontrol/v1"
 	nodev1 "k8s.io/api/node/v1"
+	resourcev1 "k8s.io/api/resource/v1"
 	schedulingv1 "k8s.io/api/scheduling/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	apiregistrationv1 "k8s.io/kube-aggregator/pkg/apis/apiregistration/v1"
@@ -20,7 +22,8 @@ import (
 )
 
 // The base kinds registered from scheduling/v1, discovery/v1, coordination/v1,
-// node/v1 and admissionregistration/v1 parse to their upstream Go types. Before
+// node/v1, admissionregistration/v1, resource/v1 and flowcontrol/v1 parse to
+// their upstream Go types. Before
 // they were registered a strict parse refused them and a parse with
 // AllowUnstructured returned *unstructured.Unstructured, so both modes are
 // asserted: the second is the one a caller's type switch notices.
@@ -47,6 +50,14 @@ func TestParseYAML_BaseKindsAreTyped(t *testing.T) {
 		// APIService, registered from k8s.io/kube-aggregator, as well. It was
 		// the refused control below until then.
 		{"apiregistration.k8s.io/v1", "APIService", &apiregistrationv1.APIService{}},
+		// Dynamic resource allocation and API priority and fairness.
+		{"resource.k8s.io/v1", "DeviceClass", &resourcev1.DeviceClass{}},
+		{"resource.k8s.io/v1", "DeviceTaintRule", &resourcev1.DeviceTaintRule{}},
+		{"resource.k8s.io/v1", "ResourceClaim", &resourcev1.ResourceClaim{}},
+		{"resource.k8s.io/v1", "ResourceClaimTemplate", &resourcev1.ResourceClaimTemplate{}},
+		{"resource.k8s.io/v1", "ResourceSlice", &resourcev1.ResourceSlice{}},
+		{"flowcontrol.apiserver.k8s.io/v1", "FlowSchema", &flowcontrolv1.FlowSchema{}},
+		{"flowcontrol.apiserver.k8s.io/v1", "PriorityLevelConfiguration", &flowcontrolv1.PriorityLevelConfiguration{}},
 	}
 	for _, c := range cases {
 		doc := fmt.Sprintf("apiVersion: %s\nkind: %s\nmetadata:\n  name: sample\n", c.apiVersion, c.kind)

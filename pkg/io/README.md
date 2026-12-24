@@ -81,7 +81,10 @@ arbitrary Kubernetes YAML (CRDs, custom operators, etc.) use
 
 Which kinds are typed follows the scheme, so it widens when kure registers more.
 `PriorityClass`, `EndpointSlice`, `Lease`, `RuntimeClass`, the two webhook
-configurations and the four admission policy kinds are registered and come back as
+configurations, the four admission policy kinds, the `resource.k8s.io/v1` kinds
+(`ResourceClaim`, `ResourceClaimTemplate`, `DeviceClass`, `ResourceSlice`,
+`DeviceTaintRule`) and the `flowcontrol.apiserver.k8s.io/v1` kinds (`FlowSchema`,
+`PriorityLevelConfiguration`) are registered and come back as
 their `k8s.io/api` types in both modes; a caller that matched them as
 `*unstructured.Unstructured` must match the typed object instead. The same holds for
 `APIService`, typed as its `k8s.io/kube-aggregator` type, and for the Flux
