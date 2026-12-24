@@ -78,10 +78,12 @@ type settings struct {
 // readSettings reads config with the defaults of the Cilium operator and agent.
 func readSettings(data map[string]string) (settings, error) {
 	// Cilium trims each value and matches keys in any case (pkg/option/config.go,
-	// ReadDirConfig and MergeConfig). The sorted order settles two spellings of
-	// one key the same way every time.
+	// ReadDirConfig and MergeConfig). Of two spellings of one key it reads the one
+	// with upper-case letters, so the keys are applied backwards: the lower-case
+	// spelling sorts last and is overwritten. Between two that both hold upper
+	// case Cilium picks at random, and this order always picks the same one.
 	config := make(map[string]string, len(data))
-	for _, key := range slices.Sorted(maps.Keys(data)) {
+	for _, key := range slices.Backward(slices.Sorted(maps.Keys(data))) {
 		config[strings.ToLower(key)] = strings.TrimSpace(data[key])
 	}
 

@@ -136,6 +136,22 @@ func TestConfigIsReadAsCiliumReadsIt(t *testing.T) {
 	}
 }
 
+// Of two spellings of one key, Cilium reads the one with upper-case letters.
+func TestAnUpperCaseSpellingWins(t *testing.T) {
+	for _, tc := range []struct {
+		upper, lower string
+		served       bool
+	}{
+		{"false", "true", false},
+		{"true", "false", true},
+	} {
+		got := apis(t, cilium.ServedAPIs, map[string]string{"ENABLE-LB-IPAM": tc.upper, "enable-lb-ipam": tc.lower})
+		if slices.Contains(got, lbPool) != tc.served {
+			t.Errorf("ENABLE-LB-IPAM %s, enable-lb-ipam %s: %s served = %v", tc.upper, tc.lower, lbPool, !tc.served)
+		}
+	}
+}
+
 func TestSkippedCRDCreationInstallsNothing(t *testing.T) {
 	config := map[string]string{"skip-crd-creation": "true", "clustermesh-enable-mcs-api": "true"}
 	if got := apis(t, cilium.InstalledAPIs, config); len(got) != 0 {
