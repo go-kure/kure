@@ -706,6 +706,28 @@
       "scopeSource": "marker"
     },
     {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1",
+      "kind": "FlowSchema",
+      "goType": "FlowSchema",
+      "importPath": "k8s.io/api/flowcontrol/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": false,
+      "scopeSource": "builtin"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1",
+      "kind": "PriorityLevelConfiguration",
+      "goType": "PriorityLevelConfiguration",
+      "importPath": "k8s.io/api/flowcontrol/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": false,
+      "scopeSource": "builtin"
+    },
+    {
       "group": "fluxcd.controlplane.io",
       "version": "v1",
       "kind": "FluxInstance",
@@ -1737,6 +1759,61 @@
       "module": "k8s.io/api",
       "moduleVersion": "v0.37.4",
       "namespaced": true,
+      "scopeSource": "builtin"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1",
+      "kind": "DeviceClass",
+      "goType": "DeviceClass",
+      "importPath": "k8s.io/api/resource/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": false,
+      "scopeSource": "builtin"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1",
+      "kind": "DeviceTaintRule",
+      "goType": "DeviceTaintRule",
+      "importPath": "k8s.io/api/resource/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": false,
+      "scopeSource": "builtin"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1",
+      "kind": "ResourceClaim",
+      "goType": "ResourceClaim",
+      "importPath": "k8s.io/api/resource/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": true,
+      "scopeSource": "builtin"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1",
+      "kind": "ResourceClaimTemplate",
+      "goType": "ResourceClaimTemplate",
+      "importPath": "k8s.io/api/resource/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": true,
+      "scopeSource": "builtin"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1",
+      "kind": "ResourceSlice",
+      "goType": "ResourceSlice",
+      "importPath": "k8s.io/api/resource/v1",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4",
+      "namespaced": false,
       "scopeSource": "builtin"
     },
     {
@@ -3105,6 +3182,347 @@
       "field": "policyTypes",
       "goField": "PolicyTypes",
       "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "allNodes",
+      "goField": "AllNodes",
+      "gates": [
+        "DRAPartitionableDevices"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "allowMultipleAllocations",
+      "goField": "AllowMultipleAllocations",
+      "gates": [
+        "DRAConsumableCapacity"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "bindingConditions",
+      "goField": "BindingConditions",
+      "gates": [
+        "DRADeviceBindingConditions,DRAResourceClaimDeviceStatus"
+      ],
+      "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "bindingFailureConditions",
+      "goField": "BindingFailureConditions",
+      "gates": [
+        "DRADeviceBindingConditions,DRAResourceClaimDeviceStatus"
+      ],
+      "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "bindsToNode",
+      "goField": "BindsToNode",
+      "gates": [
+        "DRADeviceBindingConditions,DRAResourceClaimDeviceStatus"
+      ],
+      "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "consumesCounters",
+      "goField": "ConsumesCounters",
+      "gates": [
+        "DRAPartitionableDevices"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "nodeAllocatableResources",
+      "goField": "NodeAllocatableResources",
+      "gates": [
+        "DRANodeAllocatableResources"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "nodeName",
+      "goField": "NodeName",
+      "gates": [
+        "DRAPartitionableDevices"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "nodeSelector",
+      "goField": "NodeSelector",
+      "gates": [
+        "DRAPartitionableDevices"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "Device",
+      "field": "taints",
+      "goField": "Taints",
+      "gates": [
+        "DRADeviceTaints"
+      ],
+      "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceAttribute",
+      "field": "bools",
+      "goField": "BoolValues",
+      "gates": [
+        "DRAListTypeAttributes"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceAttribute",
+      "field": "ints",
+      "goField": "IntValues",
+      "gates": [
+        "DRAListTypeAttributes"
+      ],
+      "stability": "alpha",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceAttribute",
+      "field": "strings",
+      "goField": "StringValues",
+      "gates": [
+        "DRAListTypeAttributes"
+      ],
+      "stability": "alpha",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceAttribute",
+      "field": "versions",
+      "goField": "VersionValues",
+      "gates": [
+        "DRAListTypeAttributes"
+      ],
+      "stability": "alpha",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceCapacity",
+      "field": "requestPolicy",
+      "goField": "RequestPolicy",
+      "gates": [
+        "DRAConsumableCapacity"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceClassSpec",
+      "field": "extendedResourceName",
+      "goField": "ExtendedResourceName",
+      "gates": [
+        "DRAExtendedResource"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceConstraint",
+      "field": "distinctAttribute",
+      "goField": "DistinctAttribute",
+      "gates": [
+        "DRAConsumableCapacity"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceCounterConsumption",
+      "field": "compatibilityGroups",
+      "goField": "CompatibilityGroups",
+      "gates": [
+        "DRADeviceCompatibilityGroups"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceRequest",
+      "field": "firstAvailable",
+      "goField": "FirstAvailable",
+      "gates": [
+        "DRAPrioritizedList"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceSubRequest",
+      "field": "capacity",
+      "goField": "Capacity",
+      "gates": [
+        "DRAConsumableCapacity"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceSubRequest",
+      "field": "derivedAttributes",
+      "goField": "DerivedAttributes",
+      "gates": [
+        "DRADerivedAttributes"
+      ],
+      "stability": "alpha",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "DeviceSubRequest",
+      "field": "tolerations",
+      "goField": "Tolerations",
+      "gates": [
+        "DRADeviceTaints"
+      ],
+      "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ExactDeviceRequest",
+      "field": "adminAccess",
+      "goField": "AdminAccess",
+      "gates": [
+        "DRAAdminAccess"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ExactDeviceRequest",
+      "field": "capacity",
+      "goField": "Capacity",
+      "gates": [
+        "DRAConsumableCapacity"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ExactDeviceRequest",
+      "field": "derivedAttributes",
+      "goField": "DerivedAttributes",
+      "gates": [
+        "DRADerivedAttributes"
+      ],
+      "stability": "alpha",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ExactDeviceRequest",
+      "field": "tolerations",
+      "goField": "Tolerations",
+      "gates": [
+        "DRADeviceTaints"
+      ],
+      "stability": "beta",
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ResourceSliceSpec",
+      "field": "partitionTypeAttribute",
+      "goField": "PartitionTypeAttribute",
+      "gates": [
+        "DRAPartitionableDevicesType"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ResourceSliceSpec",
+      "field": "perDeviceNodeSelection",
+      "goField": "PerDeviceNodeSelection",
+      "gates": [
+        "DRAPartitionableDevices"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ResourceSliceSpec",
+      "field": "sharedCounters",
+      "goField": "SharedCounters",
+      "gates": [
+        "DRAPartitionableDevices"
+      ],
+      "module": "k8s.io/api",
+      "moduleVersion": "v0.37.4"
+    },
+    {
+      "importPath": "k8s.io/api/resource/v1",
+      "typeName": "ResourceSliceSpec",
+      "field": "skipNodeOperations",
+      "goField": "SkipNodeOperations",
+      "gates": [
+        "DRAOptionalNodeOperations"
+      ],
       "module": "k8s.io/api",
       "moduleVersion": "v0.37.4"
     },

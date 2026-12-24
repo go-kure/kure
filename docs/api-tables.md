@@ -9,7 +9,7 @@ whose Go type kure holds itself names the `github.com/go-kure/kure` module with
 no version; its package README names the upstream release the type was copied
 from.
 
-## Kinds (174)
+## Kinds (181)
 
 `Scope from` is what stated the scope: the kind's own `+kubebuilder:resource`
 marker, the `CustomResourceDefinition` its module ships, or the built-in table
@@ -81,6 +81,8 @@ for the kinds whose scope the API server defines.
 | `external-secrets.io/v1` | `ClusterSecretStore` | Cluster | `marker` | `ClusterSecretStore` | `github.com/external-secrets/external-secrets/apis@v0.0.0-20261016092056-a82d14894fbc` |
 | `external-secrets.io/v1` | `ExternalSecret` | Namespaced | `marker` | `ExternalSecret` | `github.com/external-secrets/external-secrets/apis@v0.0.0-20261016092056-a82d14894fbc` |
 | `external-secrets.io/v1` | `SecretStore` | Namespaced | `marker` | `SecretStore` | `github.com/external-secrets/external-secrets/apis@v0.0.0-20261016092056-a82d14894fbc` |
+| `flowcontrol.apiserver.k8s.io/v1` | `FlowSchema` | Cluster | `builtin` | `FlowSchema` | `k8s.io/api@v0.37.4` |
+| `flowcontrol.apiserver.k8s.io/v1` | `PriorityLevelConfiguration` | Cluster | `builtin` | `PriorityLevelConfiguration` | `k8s.io/api@v0.37.4` |
 | `fluxcd.controlplane.io/v1` | `FluxInstance` | Namespaced | `marker` | `FluxInstance` | `github.com/controlplaneio-fluxcd/flux-operator@v0.65.0` |
 | `fluxcd.controlplane.io/v1` | `FluxReport` | Namespaced | `marker` | `FluxReport` | `github.com/controlplaneio-fluxcd/flux-operator@v0.65.0` |
 | `fluxcd.controlplane.io/v1` | `ResourceSet` | Namespaced | `marker` | `ResourceSet` | `github.com/controlplaneio-fluxcd/flux-operator@v0.65.0` |
@@ -175,6 +177,11 @@ for the kinds whose scope the API server defines.
 | `rbac.authorization.k8s.io/v1` | `ClusterRoleBinding` | Cluster | `builtin` | `ClusterRoleBinding` | `k8s.io/api@v0.37.4` |
 | `rbac.authorization.k8s.io/v1` | `Role` | Namespaced | `builtin` | `Role` | `k8s.io/api@v0.37.4` |
 | `rbac.authorization.k8s.io/v1` | `RoleBinding` | Namespaced | `builtin` | `RoleBinding` | `k8s.io/api@v0.37.4` |
+| `resource.k8s.io/v1` | `DeviceClass` | Cluster | `builtin` | `DeviceClass` | `k8s.io/api@v0.37.4` |
+| `resource.k8s.io/v1` | `DeviceTaintRule` | Cluster | `builtin` | `DeviceTaintRule` | `k8s.io/api@v0.37.4` |
+| `resource.k8s.io/v1` | `ResourceClaim` | Namespaced | `builtin` | `ResourceClaim` | `k8s.io/api@v0.37.4` |
+| `resource.k8s.io/v1` | `ResourceClaimTemplate` | Namespaced | `builtin` | `ResourceClaimTemplate` | `k8s.io/api@v0.37.4` |
+| `resource.k8s.io/v1` | `ResourceSlice` | Cluster | `builtin` | `ResourceSlice` | `k8s.io/api@v0.37.4` |
 | `scheduling.k8s.io/v1` | `PriorityClass` | Cluster | `builtin` | `PriorityClass` | `k8s.io/api@v0.37.4` |
 | `source.extensions.fluxcd.io/v1beta1` | `ArtifactGenerator` | Namespaced | `marker` | `ArtifactGenerator` | `github.com/fluxcd/source-watcher/api/v2@v2.3.2` |
 | `source.toolkit.fluxcd.io/v1` | `Bucket` | Namespaced | `marker` | `Bucket` | `github.com/fluxcd/source-controller/api@v1.10.3` |
@@ -192,7 +199,7 @@ for the kinds whose scope the API server defines.
 | `volsync.backube/v1alpha1` | `ReplicationDestination` | Namespaced | `marker` | `ReplicationDestination` | `github.com/backube/volsync@v0.16.0` |
 | `volsync.backube/v1alpha1` | `ReplicationSource` | Namespaced | `marker` | `ReplicationSource` | `github.com/backube/volsync@v0.16.0` |
 
-## Field maturity (134)
+## Field maturity (164)
 
 kure neither warns nor filters on any of this: it reports, and a consumer with
 cluster knowledge decides. For built-in types the API server does not reject a
@@ -326,6 +333,36 @@ by a caller.
 | `core/v1.VolumeSource` | `vsphereVolume` | deprecated | — | `k8s.io/api@v0.37.4` |
 | `networking/v1.NetworkPolicySpec` | `egress` | beta | — | `k8s.io/api@v0.37.4` |
 | `networking/v1.NetworkPolicySpec` | `policyTypes` | beta | — | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `allNodes` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `allowMultipleAllocations` | stable | `DRAConsumableCapacity` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `bindingConditions` | beta | `DRADeviceBindingConditions,DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `bindingFailureConditions` | beta | `DRADeviceBindingConditions,DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `bindsToNode` | beta | `DRADeviceBindingConditions,DRAResourceClaimDeviceStatus` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `consumesCounters` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `nodeAllocatableResources` | stable | `DRANodeAllocatableResources` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `nodeName` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `nodeSelector` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
+| `resource/v1.Device` | `taints` | beta | `DRADeviceTaints` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceAttribute` | `bools` | stable | `DRAListTypeAttributes` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceAttribute` | `ints` | alpha | `DRAListTypeAttributes` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceAttribute` | `strings` | alpha | `DRAListTypeAttributes` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceAttribute` | `versions` | alpha | `DRAListTypeAttributes` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceCapacity` | `requestPolicy` | stable | `DRAConsumableCapacity` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceClassSpec` | `extendedResourceName` | stable | `DRAExtendedResource` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceConstraint` | `distinctAttribute` | stable | `DRAConsumableCapacity` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceCounterConsumption` | `compatibilityGroups` | stable | `DRADeviceCompatibilityGroups` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceRequest` | `firstAvailable` | stable | `DRAPrioritizedList` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceSubRequest` | `capacity` | stable | `DRAConsumableCapacity` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceSubRequest` | `derivedAttributes` | alpha | `DRADerivedAttributes` | `k8s.io/api@v0.37.4` |
+| `resource/v1.DeviceSubRequest` | `tolerations` | beta | `DRADeviceTaints` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ExactDeviceRequest` | `adminAccess` | stable | `DRAAdminAccess` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ExactDeviceRequest` | `capacity` | stable | `DRAConsumableCapacity` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ExactDeviceRequest` | `derivedAttributes` | alpha | `DRADerivedAttributes` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ExactDeviceRequest` | `tolerations` | beta | `DRADeviceTaints` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ResourceSliceSpec` | `partitionTypeAttribute` | stable | `DRAPartitionableDevicesType` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ResourceSliceSpec` | `perDeviceNodeSelection` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ResourceSliceSpec` | `sharedCounters` | stable | `DRAPartitionableDevices` | `k8s.io/api@v0.37.4` |
+| `resource/v1.ResourceSliceSpec` | `skipNodeOperations` | stable | `DRAOptionalNodeOperations` | `k8s.io/api@v0.37.4` |
 | `storage/v1.CSIDriverSpec` | `nodeAllocatableUpdatePeriodSeconds` | stable | `MutableCSINodeAllocatableCount` | `k8s.io/api@v0.37.4` |
 | `storage/v1.CSIDriverSpec` | `preventPodSchedulingIfMissing` | beta | `VolumeLimitScaling` | `k8s.io/api@v0.37.4` |
 | `storage/v1.CSIDriverSpec` | `seLinuxMount` | stable | `SELinuxMountReadWriteOncePod` | `k8s.io/api@v0.37.4` |

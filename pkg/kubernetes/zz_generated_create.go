@@ -11,10 +11,12 @@ import (
 	coordinationv1 "k8s.io/api/coordination/v1"
 	corev1 "k8s.io/api/core/v1"
 	discoveryv1 "k8s.io/api/discovery/v1"
+	flowcontrolv1 "k8s.io/api/flowcontrol/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	nodev1 "k8s.io/api/node/v1"
 	policyv1 "k8s.io/api/policy/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
+	resourcev1 "k8s.io/api/resource/v1"
 	schedulingv1 "k8s.io/api/scheduling/v1"
 	storagev1 "k8s.io/api/storage/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -97,6 +99,16 @@ func CreateDeployment(name, namespace string) *appsv1.Deployment {
 	return Create[appsv1.Deployment](name, namespace)
 }
 
+// CreateDeviceClass returns a cluster-scoped resource.k8s.io/v1 DeviceClass carrying TypeMeta and identity only.
+func CreateDeviceClass(name string) *resourcev1.DeviceClass {
+	return Create[resourcev1.DeviceClass](name, "")
+}
+
+// CreateDeviceTaintRule returns a cluster-scoped resource.k8s.io/v1 DeviceTaintRule carrying TypeMeta and identity only.
+func CreateDeviceTaintRule(name string) *resourcev1.DeviceTaintRule {
+	return Create[resourcev1.DeviceTaintRule](name, "")
+}
+
 // CreateEndpointSlice returns a discovery.k8s.io/v1 EndpointSlice carrying TypeMeta and identity only.
 func CreateEndpointSlice(name, namespace string) *discoveryv1.EndpointSlice {
 	return Create[discoveryv1.EndpointSlice](name, namespace)
@@ -115,6 +127,11 @@ func CreateEvent(name, namespace string) *corev1.Event {
 // CreateEviction returns a policy/v1 Eviction carrying TypeMeta and identity only.
 func CreateEviction(name, namespace string) *policyv1.Eviction {
 	return Create[policyv1.Eviction](name, namespace)
+}
+
+// CreateFlowSchema returns a cluster-scoped flowcontrol.apiserver.k8s.io/v1 FlowSchema carrying TypeMeta and identity only.
+func CreateFlowSchema(name string) *flowcontrolv1.FlowSchema {
+	return Create[flowcontrolv1.FlowSchema](name, "")
 }
 
 // CreateGRPCRoute returns a gateway.networking.k8s.io/v1 GRPCRoute carrying TypeMeta and identity only.
@@ -237,6 +254,11 @@ func CreatePriorityClass(name string) *schedulingv1.PriorityClass {
 	return Create[schedulingv1.PriorityClass](name, "")
 }
 
+// CreatePriorityLevelConfiguration returns a cluster-scoped flowcontrol.apiserver.k8s.io/v1 PriorityLevelConfiguration carrying TypeMeta and identity only.
+func CreatePriorityLevelConfiguration(name string) *flowcontrolv1.PriorityLevelConfiguration {
+	return Create[flowcontrolv1.PriorityLevelConfiguration](name, "")
+}
+
 // CreateRangeAllocation returns a cluster-scoped v1 RangeAllocation carrying TypeMeta and identity only.
 func CreateRangeAllocation(name string) *corev1.RangeAllocation {
 	return Create[corev1.RangeAllocation](name, "")
@@ -257,9 +279,24 @@ func CreateReplicationController(name, namespace string) *corev1.ReplicationCont
 	return Create[corev1.ReplicationController](name, namespace)
 }
 
+// CreateResourceClaim returns a resource.k8s.io/v1 ResourceClaim carrying TypeMeta and identity only.
+func CreateResourceClaim(name, namespace string) *resourcev1.ResourceClaim {
+	return Create[resourcev1.ResourceClaim](name, namespace)
+}
+
+// CreateResourceClaimTemplate returns a resource.k8s.io/v1 ResourceClaimTemplate carrying TypeMeta and identity only.
+func CreateResourceClaimTemplate(name, namespace string) *resourcev1.ResourceClaimTemplate {
+	return Create[resourcev1.ResourceClaimTemplate](name, namespace)
+}
+
 // CreateResourceQuota returns a v1 ResourceQuota carrying TypeMeta and identity only.
 func CreateResourceQuota(name, namespace string) *corev1.ResourceQuota {
 	return Create[corev1.ResourceQuota](name, namespace)
+}
+
+// CreateResourceSlice returns a cluster-scoped resource.k8s.io/v1 ResourceSlice carrying TypeMeta and identity only.
+func CreateResourceSlice(name string) *resourcev1.ResourceSlice {
+	return Create[resourcev1.ResourceSlice](name, "")
 }
 
 // CreateRole returns a rbac.authorization.k8s.io/v1 Role carrying TypeMeta and identity only.

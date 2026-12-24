@@ -51,10 +51,13 @@ var generatedKinds = []generatedKind{
 	{GVK: schema.GroupVersionKind{Group: "apiextensions.k8s.io", Version: "v1", Kind: "CustomResourceDefinition"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateCustomResourceDefinition(name) }},
 	{GVK: schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "DaemonSet"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateDaemonSet(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "Deployment"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateDeployment(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "resource.k8s.io", Version: "v1", Kind: "DeviceClass"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateDeviceClass(name) }},
+	{GVK: schema.GroupVersionKind{Group: "resource.k8s.io", Version: "v1", Kind: "DeviceTaintRule"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateDeviceTaintRule(name) }},
 	{GVK: schema.GroupVersionKind{Group: "discovery.k8s.io", Version: "v1", Kind: "EndpointSlice"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateEndpointSlice(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Endpoints"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateEndpoints(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Event"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateEvent(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "policy", Version: "v1", Kind: "Eviction"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateEviction(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "flowcontrol.apiserver.k8s.io", Version: "v1", Kind: "FlowSchema"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateFlowSchema(name) }},
 	{GVK: schema.GroupVersionKind{Group: "gateway.networking.k8s.io", Version: "v1", Kind: "GRPCRoute"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateGRPCRoute(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "gateway.networking.k8s.io", Version: "v1", Kind: "Gateway"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateGateway(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "gateway.networking.k8s.io", Version: "v1", Kind: "GatewayClass"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateGatewayClass(name) }},
@@ -85,13 +88,19 @@ var generatedKinds = []generatedKind{
 	}},
 	{GVK: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "PodTemplate"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreatePodTemplate(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "scheduling.k8s.io", Version: "v1", Kind: "PriorityClass"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreatePriorityClass(name) }},
+	{GVK: schema.GroupVersionKind{Group: "flowcontrol.apiserver.k8s.io", Version: "v1", Kind: "PriorityLevelConfiguration"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreatePriorityLevelConfiguration(name) }},
 	{GVK: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "RangeAllocation"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateRangeAllocation(name) }},
 	{GVK: schema.GroupVersionKind{Group: "gateway.networking.k8s.io", Version: "v1", Kind: "ReferenceGrant"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateReferenceGrant(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "apps", Version: "v1", Kind: "ReplicaSet"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateReplicaSet(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ReplicationController"}, Namespaced: true, Create: func(name, namespace string) client.Object {
 		return kubernetes.CreateReplicationController(name, namespace)
 	}},
+	{GVK: schema.GroupVersionKind{Group: "resource.k8s.io", Version: "v1", Kind: "ResourceClaim"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateResourceClaim(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "resource.k8s.io", Version: "v1", Kind: "ResourceClaimTemplate"}, Namespaced: true, Create: func(name, namespace string) client.Object {
+		return kubernetes.CreateResourceClaimTemplate(name, namespace)
+	}},
 	{GVK: schema.GroupVersionKind{Group: "", Version: "v1", Kind: "ResourceQuota"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateResourceQuota(name, namespace) }},
+	{GVK: schema.GroupVersionKind{Group: "resource.k8s.io", Version: "v1", Kind: "ResourceSlice"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateResourceSlice(name) }},
 	{GVK: schema.GroupVersionKind{Group: "rbac.authorization.k8s.io", Version: "v1", Kind: "Role"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateRole(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "rbac.authorization.k8s.io", Version: "v1", Kind: "RoleBinding"}, Namespaced: true, Create: func(name, namespace string) client.Object { return kubernetes.CreateRoleBinding(name, namespace) }},
 	{GVK: schema.GroupVersionKind{Group: "node.k8s.io", Version: "v1", Kind: "RuntimeClass"}, Namespaced: false, Create: func(name, _ string) client.Object { return kubernetes.CreateRuntimeClass(name) }},
