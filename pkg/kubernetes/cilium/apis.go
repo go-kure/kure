@@ -22,8 +22,8 @@ import (
 // reads it: values are trimmed and keys match in any case. An absent key is
 // Cilium's default, so nil answers for a default installation, and a key kure
 // does not read is ignored. A boolean key that kure reads and that holds
-// something else, or a cluster-id that is no 32-bit number, is an error from
-// both functions, whether or not the list depends on it.
+// something else, or a cluster-id that is no unsigned 32-bit number, is an
+// error from both functions, whether or not the list depends on it.
 //
 // The answer is for the Cilium version in kure's go.mod. It does not say that
 // Cilium starts with this configuration, or that the cluster has the CRDs Cilium
@@ -128,7 +128,7 @@ func readSettings(data map[string]string) (settings, error) {
 	if value, ok := config["cluster-id"]; ok {
 		id, err := strconv.ParseUint(value, 0, 32)
 		if err != nil && first == nil {
-			first = errors.New("cilium-config: cluster-id is not a 32-bit number")
+			first = errors.New("cilium-config: cluster-id is not an unsigned 32-bit number")
 		}
 		s.clusterIDSet = id != 0
 	}

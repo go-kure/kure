@@ -148,6 +148,7 @@ func TestAValueOfTheWrongKindIsAnError(t *testing.T) {
 		{"kube-proxy-replacement", "strict"},
 		{"kube-proxy-replacement", ""},
 		{"cluster-id", "x"},
+		{"cluster-id", ""},
 		{"cluster-id", "4294967296"},
 	} {
 		for _, list := range []apiLists{cilium.ServedAPIs, cilium.InstalledAPIs} {
