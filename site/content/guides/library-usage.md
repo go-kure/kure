@@ -372,6 +372,14 @@ object, so the manifest reads as applied and is not. The same data is published 
 Go. See the [Kubernetes Builders](/api-reference/kubernetes-builders) page for what
 each column means and how it is derived.
 
+## Which APIs a Cilium Installation Serves
+
+`pkg/kubernetes/cilium` answers this from the data of the `cilium-config` ConfigMap. `ServedAPIs`
+returns the APIs that this Cilium acts on, and `InstalledAPIs` returns the kinds whose
+`CustomResourceDefinition` this Cilium creates. The two lists differ. See the
+[Cilium builders](/api-reference/cilium-builders) page for the definition of "served", the form
+of the entries and the limits.
+
 ## Working with the Domain Model
 
 For more complex scenarios, use the [Stack](/api-reference/stack) package to define cluster topologies:
