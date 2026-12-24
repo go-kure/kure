@@ -255,7 +255,10 @@ needs a written justification in the calling repository.
 ### Doc gate bypass
 
 A maintainer can apply the `docs-skip` label to a pull request to bypass `check-doc-gate` for a
-change that needs no doc update.
+change that needs no doc update. The calling workflow reads the label and passes it as the action's
+`skip` input. `go-kure/kure` and `go-kure/launcher` read it live and declare no `labeled` trigger, so
+adding it starts no run: where the doc gate has already failed, wait for the run to end, then re-run
+its failed jobs (`gh run rerun <run-id> --failed`).
 
 ### Forbidden-terms guard and vendored copies
 
