@@ -1,3 +1,5 @@
+<!-- Before you open this, read https://github.com/go-kure/.github/blob/main/CONTRIBUTING.md -->
+
 ## Summary
 
 <!-- Brief description of the changes -->
@@ -12,6 +14,9 @@
 - [ ] `make lint` passes
 - [ ] New/updated tests cover the changes
 
+- Tests I ran, and the result:
+- AI tools used, and what I checked myself (write "none" if none):
+
 ## Documentation
 
 - [ ] Package README updated (if public API changed)
@@ -21,3 +26,5 @@
 ## Related Issues
 
 <!-- Closes #N or Relates to #N -->
+
+- Issue: #
