@@ -1,6 +1,7 @@
 package cilium
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,10 +14,16 @@ import (
 // Multi-Cluster Services kinds it implements. Each entry is group/version/Kind,
 // and the list is sorted.
 //
-// config is the data of the rendered cilium-config ConfigMap. An absent key is
-// Cilium's default, so nil answers for a default installation; a key the answer
-// does not depend on is ignored. A key that takes a boolean and holds something
-// else is an error.
+// An API is served when an object of it that a person writes takes effect. That
+// Cilium only reads the object, writes its status or copies what it references
+// does not count.
+//
+// config is the data of the rendered cilium-config ConfigMap, read as Cilium
+// reads it: values are trimmed and keys match in any case. An absent key is
+// Cilium's default, so nil answers for a default installation, and a key kure
+// does not read is ignored. A boolean key that kure reads and that holds
+// something else, or a cluster-id that is no 32-bit number, is an error from
+// both functions, whether or not the list depends on it.
 //
 // The answer is for the Cilium version in kure's go.mod. It does not say that
 // Cilium starts with this configuration, or that the cluster has the CRDs Cilium
@@ -65,11 +72,19 @@ type settings struct {
 	egressGateway, localRedirect, bgp, datapathPlugins            bool
 	envoyConfig, l7Proxy, lbIPAM, l2Announcements, multiPool      bool
 	gatewayAPI, ingress, kubeProxyReplacement                     bool
-	mcsAPI, mcsInstallCRDs                                        bool
+	mcsAPI, mcsInstallCRDs, clusterIDSet                          bool
 }
 
 // readSettings reads config with the defaults of the Cilium operator and agent.
-func readSettings(config map[string]string) (settings, error) {
+func readSettings(data map[string]string) (settings, error) {
+	// Cilium trims each value and matches keys in any case (pkg/option/config.go,
+	// ReadDirConfig and MergeConfig). The sorted order settles two spellings of
+	// one key the same way every time.
+	config := make(map[string]string, len(data))
+	for _, key := range slices.Sorted(maps.Keys(data)) {
+		config[strings.ToLower(key)] = strings.TrimSpace(data[key])
+	}
+
 	var first error
 	flag := func(key string, unset bool) bool {
 		value, ok := config[key]
@@ -108,6 +123,14 @@ func readSettings(config map[string]string) (settings, error) {
 		kubeProxyReplacement: flag("kube-proxy-replacement", false),
 		mcsAPI:               flag("clustermesh-enable-mcs-api", false),
 		mcsInstallCRDs:       flag("clustermesh-mcs-api-install-crds", true),
+	}
+	// The cluster ID is read as Cilium's uint32 flag reads it; absent is 0.
+	if value, ok := config["cluster-id"]; ok {
+		id, err := strconv.ParseUint(value, 0, 32)
+		if err != nil && first == nil {
+			first = errors.New("cilium-config: cluster-id is not a 32-bit number")
+		}
+		s.clusterIDSet = id != 0
 	}
 	if first != nil {
 		return settings{}, first
@@ -174,7 +197,7 @@ func l2Announcements(s settings) bool     { return s.l2Announcements }
 func gatewayCRD(s settings) bool          { return s.gatewayAPI }
 func gateway(s settings) bool             { return s.gatewayAPI && s.kubeProxyReplacement && envoy(s) }
 func ingress(s settings) bool             { return s.ingress && s.kubeProxyReplacement && envoy(s) }
-func mcsAPI(s settings) bool              { return s.mcsAPI }
+func mcsExport(s settings) bool           { return s.mcsAPI && s.clusterIDSet }
 func mcsCRDs(s settings) bool             { return s.mcsAPI && s.mcsInstallCRDs }
 
 // ciliumAPIs is the table for the Cilium version in go.mod. The conditions on
@@ -228,9 +251,10 @@ var ciliumAPIs = []ciliumAPI{
 	{"CiliumGatewayClassConfig", ciliumV2alpha1, gatewayCRD, gateway},
 
 	// Multi-Cluster Services: pkg/clustermesh/mcsapi/cell.go newMCSAPICRDs
-	// creates both CRDs, registerMCSAPIController acts on the export, and
-	// serviceimport_controller.go SetupWithManager writes the import.
-	{"ServiceExport", mcsVersions, mcsCRDs, mcsAPI},
+	// creates both CRDs. registerMCSAPIController acts on the export, and only
+	// with a cluster ID (pkg/clustermesh/operator/clustermesh.go
+	// newClusterMesh); serviceimport_controller.go Reconcile writes the import.
+	{"ServiceExport", mcsVersions, mcsCRDs, mcsExport},
 	{"ServiceImport", mcsVersions, mcsCRDs, nil},
 
 	// pkg/policy/k8s/watcher.go watchResources, and

@@ -335,7 +335,9 @@ Two functions answer which APIs a Cilium installation has, from the data of its 
 - `ServedAPIs(config)`: the APIs Cilium acts on as input a person writes. These are its own kinds, and the `NetworkPolicy`, `ClusterNetworkPolicy`, `Ingress`, Gateway API and Multi-Cluster Services kinds it implements.
 - `InstalledAPIs(config)`: the APIs whose CRD Cilium creates, those holding its own state (`CiliumEndpoint`, `CiliumIdentity`, `CiliumNode`) included.
 
-Each entry is `group/version/Kind`, one per version, and the list is sorted. An absent key is Cilium's default, so a `nil` map answers for a default installation.
+An API is served when an object of it that a person writes takes effect. That Cilium only reads the object, writes its status or copies what it references does not count.
+
+Each entry is `group/version/Kind`, one per version, and the list is sorted. The data is read as Cilium reads it: values are trimmed and keys match in any case. An absent key is Cilium's default, so a `nil` map answers for a default installation.
 
 With `skip-crd-creation` on, Cilium creates no CRD: the installed list is empty and the served list does not change.
 
@@ -361,19 +363,21 @@ fmt.Println(slices.Contains(installed, pool), slices.Contains(served, pool))
 ```
 <!-- doc-example:end -->
 
-A key that takes a boolean and holds something else is an error, which names the key and leaves out the value. Keys the answer does not depend on are ignored. An unknown `enable-policy`, `ipam` or `identity-allocation-mode` value is not an error: kure does not check whether Cilium would start with the configuration.
+A boolean key that kure reads and that holds something else, or a `cluster-id` that is no 32-bit number, is an error from both functions, whether or not the list depends on it. The error names the key and leaves out the value. Keys kure does not read are ignored. An unknown `enable-policy`, `ipam` or `identity-allocation-mode` value is not an error: kure does not check whether Cilium would start with the configuration.
 
 What the answer says about particular kinds:
 
-- **Gateway API** kinds are served when `enable-gateway-api`, `kube-proxy-replacement`, `enable-envoy-config` and `enable-l7-proxy` are all on, and `Ingress` needs the last three with `enable-ingress-controller`. Only `v1` is listed: Cilium reads `v1`, and kure does not know which other versions the cluster's Gateway API CRDs serve. Cilium does not create those CRDs.
+- **Gateway API** kinds are served when `enable-gateway-api`, `kube-proxy-replacement`, `enable-envoy-config` and `enable-l7-proxy` are all on, and `Ingress` needs the last three with `enable-ingress-controller`. The operator reconciles these objects without the two Envoy settings, but the agents then ignore the `CiliumEnvoyConfig` it writes. Only `v1` is listed: Cilium reads `v1`, and kure does not know which other versions the cluster's Gateway API CRDs serve. Cilium does not create those CRDs.
+- **Policy**: with `enable-policy: never` Cilium enforces no policy, so no policy kind is served, although their CRDs are installed and Cilium still reads them.
 - **`CiliumNodeConfig`** is always served, because the ConfigMap does not say whether an installation reads node configurations.
-- **Multi-Cluster Services**: `ServiceExport` is served when `clustermesh-enable-mcs-api` is on. Cilium also needs a configured cluster mesh, which the ConfigMap does not show.
+- **Multi-Cluster Services**: `ServiceExport` is served when `clustermesh-enable-mcs-api` is on and `cluster-id` is not 0. The cluster mesh configuration path is an environment variable, so a cluster with an ID and no mesh configured still lists it.
 
 Limits:
 
 - Only the ConfigMap is read. Command-line arguments, environment variables and `CiliumNodeConfig` objects can override it.
 - A served API is not proof that the cluster's API server has it.
-- The answer is for Cilium 1.20, the release kure's `go.mod` pins. Tests hold the installed list to that module's CRDs and to its CRD selection. The conditions under which a kind is served are read from Cilium's source by hand, so a minor Cilium bump means reading them again.
+- The answer is for Cilium 1.20, the release kure's `go.mod` pins. A ConfigMap of another release is not detected: it is read by the rules of 1.20.
+- Tests hold the installed list to that module's CRDs and to its CRD selection. The keys' defaults and the conditions under which a kind is served are read from Cilium's source by hand, so a minor Cilium bump means reading them again.
 
 ## Related Packages
 

@@ -88,7 +88,11 @@ func TestServedAPIsFollowTheConfiguration(t *testing.T) {
 		{"datapath plugins", on("enable-datapath-plugins"), []string{"cilium.io/v2alpha1/CiliumDatapathPlugin"}, nil},
 		{"multi-pool IPAM", map[string]string{"ipam": "multi-pool"}, []string{"cilium.io/v2alpha1/CiliumPodIPPool"}, nil},
 		{"cluster network policy", on("enable-k8s-cluster-network-policy"), []string{"policy.networking.k8s.io/v1alpha2/ClusterNetworkPolicy"}, nil},
-		{"Multi-Cluster Services", on("clustermesh-enable-mcs-api"), serviceExport, nil},
+		{"Multi-Cluster Services", map[string]string{"clustermesh-enable-mcs-api": "true", "cluster-id": "1"}, serviceExport, nil},
+		{"Multi-Cluster Services without a cluster ID", on("clustermesh-enable-mcs-api"), nil, nil},
+		{"Multi-Cluster Services with cluster ID 0", map[string]string{"clustermesh-enable-mcs-api": "true", "cluster-id": "0"}, nil, nil},
+		{"Multi-Cluster Services with cluster ID 0x0", map[string]string{"clustermesh-enable-mcs-api": "true", "cluster-id": "0x0"}, nil, nil},
+		{"a cluster ID without Multi-Cluster Services", map[string]string{"cluster-id": "1"}, nil, nil},
 		{"Gateway API and Ingress", on(routed...), slices.Concat(envoy, gateway, ingress), nil},
 		{"Gateway API without kube-proxy replacement", on("enable-gateway-api", "enable-ingress-controller", "enable-envoy-config"), envoy, nil},
 		{"Gateway API without Envoy config", on("enable-gateway-api", "enable-ingress-controller", "kube-proxy-replacement"), nil, nil},
@@ -121,6 +125,17 @@ func TestInstalledIsNotServed(t *testing.T) {
 	}
 }
 
+// Cilium trims each value of the ConfigMap and reads its keys in any case.
+func TestConfigIsReadAsCiliumReadsIt(t *testing.T) {
+	plain := map[string]string{"enable-bgp-control-plane": "true", "ipam": "multi-pool", "enable-policy": "never"}
+	written := map[string]string{"ENABLE-BGP-Control-Plane": "true\n", "ipam": " multi-pool\n", "enable-policy": "never\n", "kvstore": " \n"}
+	for _, list := range []apiLists{cilium.ServedAPIs, cilium.InstalledAPIs} {
+		if got, want := apis(t, list, written), apis(t, list, plain); !slices.Equal(got, want) {
+			t.Errorf("got  %q\nwant %q", got, want)
+		}
+	}
+}
+
 func TestSkippedCRDCreationInstallsNothing(t *testing.T) {
 	config := map[string]string{"skip-crd-creation": "true", "clustermesh-enable-mcs-api": "true"}
 	if got := apis(t, cilium.InstalledAPIs, config); len(got) != 0 {
@@ -128,15 +143,20 @@ func TestSkippedCRDCreationInstallsNothing(t *testing.T) {
 	}
 }
 
-func TestANonBooleanValueIsAnError(t *testing.T) {
-	for _, value := range []string{"strict", ""} {
+func TestAValueOfTheWrongKindIsAnError(t *testing.T) {
+	for _, tc := range []struct{ key, value string }{
+		{"kube-proxy-replacement", "strict"},
+		{"kube-proxy-replacement", ""},
+		{"cluster-id", "x"},
+		{"cluster-id", "4294967296"},
+	} {
 		for _, list := range []apiLists{cilium.ServedAPIs, cilium.InstalledAPIs} {
-			got, err := list(map[string]string{"kube-proxy-replacement": value})
+			got, err := list(map[string]string{tc.key: tc.value})
 			if err == nil || got != nil {
-				t.Fatalf("%q: got %q, %v; want an error", value, got, err)
+				t.Fatalf("%s=%q: got %q, %v; want an error", tc.key, tc.value, got, err)
 			}
-			if !strings.Contains(err.Error(), "kube-proxy-replacement") || strings.Contains(err.Error(), "strict") {
-				t.Errorf("%q: the error must name the key and not the value: %v", value, err)
+			if !strings.Contains(err.Error(), tc.key) || (tc.value != "" && strings.Contains(err.Error(), tc.value)) {
+				t.Errorf("%s=%q: the error must name the key and not the value: %v", tc.key, tc.value, err)
 			}
 		}
 	}

@@ -1,4 +1,4 @@
-// Copied from github.com/cilium/cilium, pkg/k8s/synced/crd.go.
+// Copied from github.com/cilium/cilium: pkg/k8s/synced/crd.go and pkg/clustermesh/mcsapi.
 // SPDX-License-Identifier: Apache-2.0
 // Copyright Authors of Cilium
 
@@ -60,6 +60,10 @@ func agentCRDResourceNames() []string {
 	return result
 }
 
+func AgentCRDResourceNames() []string {
+	return agentCRDResourceNames()
+}
+
 func GatewayAPIResourceNames() []string {
 	if !operatorOption.Config.EnableGatewayAPI {
 		return nil
@@ -75,4 +79,20 @@ func AllCiliumCRDResourceNames() []string {
 		CRDResourceName(v2.CNCName),
 	)
 	return res
+}
+
+func (cfg MCSAPIConfig) ShouldInstallMCSAPICrds() bool {
+	return cfg.EnableMCSAPI && cfg.InstallCRDs
+}
+
+func newMCSAPICRDs(cfg mcsapitypes.MCSAPIConfig) apis.RegisterCRDsFuncOut {
+	return apis.RegisterCRDsFuncOut{
+		Func: func(logger *slog.Logger, client k8sClient.Clientset) error {
+			if !cfg.ShouldInstallMCSAPICrds() {
+				return nil
+			}
+
+			return createCustomResourceDefinitions(logger, client)
+		},
+	}
 }
