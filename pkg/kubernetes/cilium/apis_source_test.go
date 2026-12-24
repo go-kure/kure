@@ -60,18 +60,27 @@ func parseCilium(t *testing.T, path string) *ast.File {
 // TestCiliumsCRDSelectionIsTheCopiedOne compares the functions that choose which
 // CRDs Cilium creates with the copy the table in apis.go was written from.
 func TestCiliumsCRDSelectionIsTheCopiedOne(t *testing.T) {
-	const path, stored = "pkg/k8s/synced/crd.go", "testdata/cilium_crd_selection.txt"
-	source, file := ciliumSource(t, path), parseCilium(t, path)
+	const stored = "testdata/cilium_crd_selection.txt"
 	var got []string
-	for _, name := range []string{"agentCRDResourceNames", "GatewayAPIResourceNames", "AllCiliumCRDResourceNames"} {
-		i := slices.IndexFunc(file.Decls, func(decl ast.Decl) bool {
-			fn, ok := decl.(*ast.FuncDecl)
-			return ok && fn.Name.Name == name
-		})
-		if i < 0 {
-			t.Fatalf("%s no longer has %s; read the table in apis.go again", path, name)
+	for _, chooser := range []struct {
+		path  string
+		names []string
+	}{
+		{"pkg/k8s/synced/crd.go", []string{"agentCRDResourceNames", "AgentCRDResourceNames", "GatewayAPIResourceNames", "AllCiliumCRDResourceNames"}},
+		{"pkg/clustermesh/mcsapi/types/config.go", []string{"ShouldInstallMCSAPICrds"}},
+		{"pkg/clustermesh/mcsapi/cell.go", []string{"newMCSAPICRDs"}},
+	} {
+		source, file := ciliumSource(t, chooser.path), parseCilium(t, chooser.path)
+		for _, name := range chooser.names {
+			i := slices.IndexFunc(file.Decls, func(decl ast.Decl) bool {
+				fn, ok := decl.(*ast.FuncDecl)
+				return ok && fn.Name.Name == name
+			})
+			if i < 0 {
+				t.Fatalf("%s no longer has %s; read the table in apis.go again", chooser.path, name)
+			}
+			got = append(got, source[file.Decls[i].Pos()-file.FileStart:file.Decls[i].End()-file.FileStart])
 		}
-		got = append(got, source[file.Decls[i].Pos()-file.FileStart:file.Decls[i].End()-file.FileStart])
 	}
 	data, err := os.ReadFile(stored)
 	if err != nil {
