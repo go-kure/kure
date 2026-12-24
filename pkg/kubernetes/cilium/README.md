@@ -337,7 +337,7 @@ Two functions answer which APIs a Cilium installation has, from the data of its 
 
 An API is served when an object of it that a person writes takes effect. That Cilium only reads the object, writes its status or copies what it references does not count.
 
-Each entry is `group/version/Kind`, one per version, and the list is sorted. The data is read as Cilium reads it: values are trimmed and keys match in any case. Of two spellings of one key, the later in byte order wins here; Cilium itself takes either. An absent key is Cilium's default, so a `nil` map answers for a default installation.
+Each entry is `group/version/Kind`, one per version, and the list is sorted. The data is read as Cilium reads it: values are trimmed and keys match in any case. Of two spellings of one key, the one with upper-case letters wins, as in Cilium. An absent key is Cilium's default, so a `nil` map answers for a default installation.
 
 With `skip-crd-creation` on, Cilium creates no CRD: the installed list is empty and the served list does not change.
 
