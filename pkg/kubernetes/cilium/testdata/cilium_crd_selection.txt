@@ -1,0 +1,78 @@
+// Copied from github.com/cilium/cilium, pkg/k8s/synced/crd.go.
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Authors of Cilium
+
+func agentCRDResourceNames() []string {
+	result := []string{
+		CRDResourceName(v2.CIDName),
+		CRDResourceName(v2alpha1.CPIPName),
+	}
+
+	if !option.Config.DisableCiliumEndpointCRD {
+		result = append(result, CRDResourceName(v2.CEPName))
+	}
+	if option.Config.EnableCiliumEndpointSlice {
+		result = append(result, CRDResourceName(v2alpha1.CESName))
+	}
+
+	if option.Config.EnableCiliumNodeCRD {
+		result = append(result, CRDResourceName(v2.CNName))
+	}
+
+	if option.Config.EnableCiliumNetworkPolicy {
+		result = append(result, CRDResourceName(v2.CNPName))
+	}
+
+	if option.Config.EnableCiliumClusterwideNetworkPolicy {
+		result = append(result, CRDResourceName(v2.CCNPName))
+	}
+
+	if option.Config.EnableCiliumNetworkPolicy || option.Config.EnableCiliumClusterwideNetworkPolicy {
+		result = append(result, CRDResourceName(v2.CCGName))
+	}
+
+	if option.Config.EnableEgressGateway {
+		result = append(result, CRDResourceName(v2.CEGPName))
+	}
+	if option.Config.EnableLocalRedirectPolicy {
+		result = append(result, CRDResourceName(v2.CLRPName))
+	}
+	if option.Config.EnableEnvoyConfig {
+		result = append(result, CRDResourceName(v2.CCECName))
+		result = append(result, CRDResourceName(v2.CECName))
+	}
+	if option.Config.EnableBGPControlPlane {
+		result = append(result, CRDResourceName(v2.BGPCCName))
+		result = append(result, CRDResourceName(v2.BGPAName))
+		result = append(result, CRDResourceName(v2.BGPPCName))
+		result = append(result, CRDResourceName(v2.BGPNCName))
+		result = append(result, CRDResourceName(v2.BGPNCOName))
+	}
+	if option.Config.EnableDatapathPlugins {
+		result = append(result, CRDResourceName(v2alpha1.CDPPName))
+	}
+
+	result = append(result,
+		CRDResourceName(v2.LBIPPoolName),
+		CRDResourceName(v2alpha1.L2AnnouncementName),
+	)
+
+	return result
+}
+
+func GatewayAPIResourceNames() []string {
+	if !operatorOption.Config.EnableGatewayAPI {
+		return nil
+	}
+	return []string{
+		CRDResourceName(v2alpha1.CGCCName),
+	}
+}
+
+func AllCiliumCRDResourceNames() []string {
+	res := append(AgentCRDResourceNames(), GatewayAPIResourceNames()...)
+	res = append(res,
+		CRDResourceName(v2.CNCName),
+	)
+	return res
+}
