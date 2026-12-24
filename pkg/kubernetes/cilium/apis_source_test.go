@@ -175,6 +175,8 @@ func TestMultiClusterServicesDefinitions(t *testing.T) {
 	for path, want := range map[string]string{
 		"pkg/clustermesh/mcsapi/crdinstall.go": "[]string{mcsapiv1beta1.ServiceImportVersionedName, mcsapiv1beta1.ServiceExportVersionedName}",
 		"go.mod":                               "sigs.k8s.io/mcs-api v0.5.2\n",
+		// The creating function counts only while the operator provides it.
+		"pkg/clustermesh/mcsapi/cell.go": "cell.Provide(newMCSAPICRDs),",
 	} {
 		if !strings.Contains(ciliumSource(t, path), want) {
 			t.Errorf("%s no longer holds %q; read the two definitions again", path, want)

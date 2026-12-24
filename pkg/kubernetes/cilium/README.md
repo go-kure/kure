@@ -337,7 +337,7 @@ Two functions answer which APIs a Cilium installation has, from the data of its 
 
 An API is served when an object of it that a person writes takes effect. That Cilium only reads the object, writes its status or copies what it references does not count.
 
-Each entry is `group/version/Kind`, one per version, and the list is sorted. The data is read as Cilium reads it: values are trimmed and keys match in any case. An absent key is Cilium's default, so a `nil` map answers for a default installation.
+Each entry is `group/version/Kind`, one per version, and the list is sorted. The data is read as Cilium reads it: values are trimmed and keys match in any case. Of two spellings of one key, the later in byte order wins here; Cilium itself takes either. An absent key is Cilium's default, so a `nil` map answers for a default installation.
 
 With `skip-crd-creation` on, Cilium creates no CRD: the installed list is empty and the served list does not change.
 
@@ -363,14 +363,14 @@ fmt.Println(slices.Contains(installed, pool), slices.Contains(served, pool))
 ```
 <!-- doc-example:end -->
 
-A boolean key that kure reads and that holds something else, or a `cluster-id` that is no 32-bit number, is an error from both functions, whether or not the list depends on it. The error names the key and leaves out the value. Keys kure does not read are ignored. An unknown `enable-policy`, `ipam` or `identity-allocation-mode` value is not an error: kure does not check whether Cilium would start with the configuration.
+A boolean key that kure reads and that holds something else, or a `cluster-id` that is no unsigned 32-bit number, is an error from both functions, whether or not the list depends on it. The error names the key and leaves out the value. Keys kure does not read are ignored. An unknown `enable-policy`, `ipam` or `identity-allocation-mode` value is not an error: kure does not check whether Cilium would start with the configuration.
 
 What the answer says about particular kinds:
 
 - **Gateway API** kinds are served when `enable-gateway-api`, `kube-proxy-replacement`, `enable-envoy-config` and `enable-l7-proxy` are all on, and `Ingress` needs the last three with `enable-ingress-controller`. The operator reconciles these objects without the two Envoy settings, but the agents then ignore the `CiliumEnvoyConfig` it writes. Only `v1` is listed: Cilium reads `v1`, and kure does not know which other versions the cluster's Gateway API CRDs serve. Cilium does not create those CRDs.
-- **Policy**: with `enable-policy: never` Cilium enforces no policy, so no policy kind is served, although their CRDs are installed and Cilium still reads them.
+- **Policy**: with `enable-policy: never` Cilium enforces no policy, so no policy kind is served. Which of their CRDs it creates still follows the setting for each kind.
 - **`CiliumNodeConfig`** is always served, because the ConfigMap does not say whether an installation reads node configurations.
-- **Multi-Cluster Services**: `ServiceExport` is served when `clustermesh-enable-mcs-api` is on and `cluster-id` is not 0. The cluster mesh configuration path is an environment variable, so a cluster with an ID and no mesh configured still lists it.
+- **Multi-Cluster Services**: `ServiceExport` is served when `clustermesh-enable-mcs-api` is on and `cluster-id` is not 0. The chart passes the cluster mesh configuration path to the operator as an environment variable, and kure does not read it from the ConfigMap, so a cluster with an ID and no mesh configured still lists it.
 
 Limits:
 
