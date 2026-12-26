@@ -75,7 +75,7 @@ func TestYAMLWritersOrderKeysByBytes(t *testing.T) {
 // order, so that the output of sigs.k8s.io/yaml can be compared with a
 // writer's in everything but the order of keys. It fails the test where
 // reading and writing doc unchanged would not give doc's own bytes back, as
-// with a -0 the emitter reads as 0.
+// with the float -0, which is written -0 and read back as the integer 0.
 func inByteOrder(t *testing.T, doc []byte) []byte {
 	t.Helper()
 	var m yamlv2.MapSlice

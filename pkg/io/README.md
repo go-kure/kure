@@ -308,10 +308,9 @@ before. Every other string is written as before.
 
 ### Key Order
 
-Every YAML writer of the package writes the keys of every map in byte order, at every depth, so
-the order of keys is the same on every call. `file10` comes before `file2`, and `DBNAME` before
-`DB_HOST`. With `KubernetesFieldOrder` the top level of an object takes the order described below
-instead.
+Every YAML writer of the package writes the keys of every map in byte order, at every depth:
+`file10` comes before `file2`, and `DBNAME` before `DB_HOST`. With `KubernetesFieldOrder` the top
+level of an object takes the order described below instead.
 
 Before, the default order came from the YAML emitter. Its comparison of keys with numbers is not
 transitive, so one object could be written in different orders from one call to the next
