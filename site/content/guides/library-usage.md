@@ -239,6 +239,13 @@ if err := io.SaveFile(filepath.Join(dir, "output.yaml"), cm); err != nil {
 ```
 <!-- doc-example:end -->
 
+The YAML writers of this package write the keys of every map in byte order, at every depth: file10
+comes before file2, and DBNAME before DB_HOST. With the Kubernetes field order, the top level of an
+object has an order of its own. Earlier releases could write one object with its keys in different
+orders from one call to the next, so on upgrade some keys in the default order take a new place
+once. Where the YAML is used inside a string, such as a ConfigMap entry, a values document or
+anything hashed into a name, that changes the content and not only the layout.
+
 ### Clean YAML encoding
 
 When encoding resources exported from a cluster, server-managed metadata fields (`managedFields`, `resourceVersion`, `uid`, `generation`, `selfLink` and the `kubectl.kubernetes.io/last-applied-configuration` annotation) clutter the output. The default encoding strips all of these automatically, together with a null `creationTimestamp` and an empty `status`; a `creationTimestamp` that is set is kept:
