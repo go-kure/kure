@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"strconv"
 
 	yamlv2 "go.yaml.in/yaml/v2"
@@ -223,14 +225,36 @@ func jsonToYAML(j []byte) ([]byte, error) {
 }
 
 // emitYAML writes v, a value decoded from JSON, as YAML with the emitter
-// sigs.k8s.io/yaml.Marshal ends in, so the output is the same as that
-// function's for every value it writes unchanged.
+// sigs.k8s.io/yaml.Marshal ends in, keys in byte order (see inKeyOrder). For
+// every value that function writes unchanged, only the order of keys can
+// differ from its output.
 func emitYAML(v any) ([]byte, error) {
-	out, err := yamlv2.Marshal(v)
+	out, err := yamlv2.Marshal(inKeyOrder(v))
 	if err != nil {
 		return nil, errors.Wrap(err, "write YAML")
 	}
 	return out, nil
+}
+
+// inKeyOrder returns v with every map, at any depth, as a yamlv2.MapSlice in
+// the byte order of its keys, which the emitter writes as given. It sorts a map
+// itself with a comparison that is not transitive (x001, x00a, x01), so the
+// order it writes can differ from one call to the next. Lists are changed in
+// place.
+func inKeyOrder(v any) any {
+	switch val := v.(type) {
+	case map[string]any:
+		out := make(yamlv2.MapSlice, 0, len(val))
+		for _, k := range slices.Sorted(maps.Keys(val)) {
+			out = append(out, yamlv2.MapItem{Key: k, Value: inKeyOrder(val[k])})
+		}
+		return out
+	case []any:
+		for i, item := range val {
+			val[i] = inKeyOrder(item)
+		}
+	}
+	return v
 }
 
 // decodeResourceMap reads the JSON of one resource into a map. A number is

@@ -132,6 +132,16 @@
 //	io.PrintObjectsAsJSON(resources, os.Stdout)
 //	io.PrintObjectsAsTable(resources, wide, noHeaders, os.Stdout)
 //
+// # Key order
+//
+// Every YAML writer of the package writes the keys of every map in byte order,
+// at every depth, so one object gives the same bytes on every call: file10
+// comes before file2, and DBNAME before DB_HOST. With KubernetesFieldOrder the
+// top level of an object takes the order described below instead. Where the
+// written YAML is used inside a string (a ConfigMap entry, a values document,
+// anything hashed into a name), a change of key order changes the content and
+// not only the layout.
+//
 // # Deterministic field ordering
 //
 // [EncodeObjectsToYAMLWithOptions] accepts [EncodeOptions] to control YAML

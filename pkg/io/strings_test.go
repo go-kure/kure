@@ -276,11 +276,12 @@ func TestYAMLWritersReadJSONEscapes(t *testing.T) {
 
 var yamlDocumentSeparator = regexp.MustCompile(`(?m)^---[ \t]*$`)
 
-// TestYAMLWritersMatchSigsYAML pins that the writers emit, byte for byte, what
+// TestYAMLWritersMatchSigsYAML pins that, for every value
 // sigs.k8s.io/yaml.Marshal (and, for EncodeObjectsTo, apimachinery's YAML
-// serializer, which calls it) emits for every value it writes unchanged. The
-// inputs are every YAML mapping document in the repository and a set of number
-// edge cases. Each comparison runs on the same JSON the writer reads.
+// serializer, which calls it) writes unchanged, the writers emit its output byte
+// for byte once its keys are in byte order. The inputs are every YAML mapping
+// document in the repository, a set of number edge cases and one document of
+// value shapes. Each comparison runs on the same JSON the writer reads.
 func TestYAMLWritersMatchSigsYAML(t *testing.T) {
 	root := filepath.Join("..", "..")
 	compared := 0
@@ -332,10 +333,15 @@ func TestYAMLWritersMatchSigsYAML(t *testing.T) {
 		}
 		compareWithSigsYAML(t, string(j), j)
 	}
+
+	long := strings.Repeat("a long line that the emitter folds ", 8)
+	compareWithSigsYAML(t, "value shapes", []byte(`{"apiVersion":"v1","kind":"ConfigMap","empty":{},"none":[],`+
+		`"nil":null,"looks":["true","y","1e3","001","~"],"multi":"a\nb\n","long":"`+long+`",`+
+		`"a key\nof two lines":1,"`+long+`":2,"nested":[[{"file2":1,"file10":2,"fooBar":{},"foo_bar":[{}]}]]}`))
 }
 
 // compareWithSigsYAML compares each writer's output for the JSON mapping j
-// with sigs.k8s.io/yaml's output for the same input.
+// with sigs.k8s.io/yaml's output for the same input, its keys put in byte order.
 func compareWithSigsYAML(t *testing.T, name string, j []byte) {
 	t.Helper()
 
@@ -346,6 +352,7 @@ func compareWithSigsYAML(t *testing.T, name string, j []byte) {
 		return
 	}
 	want, wantErr := sigsyaml.Marshal(raw)
+	want = inByteOrder(t, want)
 	got, err := marshalYAML(raw)
 	if wantErr == nil && (err != nil || !bytes.Equal(got, want)) {
 		t.Errorf("%s: cleaned map differs from sigs.k8s.io/yaml (err %v):\n got %q\nwant %q", name, err, got, want)
@@ -361,6 +368,7 @@ func compareWithSigsYAML(t *testing.T, name string, j []byte) {
 		return
 	}
 	want, wantErr = sigsyaml.Marshal(v)
+	want = inByteOrder(t, want)
 	var buf bytes.Buffer
 	err = Marshal(&buf, v)
 	if wantErr == nil && (err != nil || !bytes.Equal(buf.Bytes(), want)) {
@@ -386,9 +394,9 @@ func compareWithSigsYAML(t *testing.T, name string, j []byte) {
 	if err := serializer.Encode(obj, &wantBuf); err != nil {
 		return
 	}
-	wantBuf.WriteString("---\n")
+	ordered := append(inByteOrder(t, wantBuf.Bytes()), "---\n"...)
 	got, err = EncodeObjectsTo([]*client.Object{&obj}, true)
-	if err != nil || !bytes.Equal(got, wantBuf.Bytes()) {
-		t.Errorf("%s: EncodeObjectsTo differs from the YAML serializer (err %v):\n got %q\nwant %q", name, err, got, wantBuf.Bytes())
+	if err != nil || !bytes.Equal(got, ordered) {
+		t.Errorf("%s: EncodeObjectsTo differs from the YAML serializer (err %v):\n got %q\nwant %q", name, err, got, ordered)
 	}
 }

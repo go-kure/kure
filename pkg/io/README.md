@@ -304,7 +304,21 @@ space and refused the others (go-kure/kure#1129).
 
 `Marshal`, `Buffer.Marshal` and `EncodeObjectsTo` also write a string that an object's own JSON
 spells with an escape YAML 1.1 lacks, such as `\/` or a UTF-16 surrogate pair. They refused it
-before. Every other string is written as before, byte for byte.
+before. Every other string is written as before.
+
+### Key Order
+
+Every YAML writer of the package writes the keys of every map in byte order, at every depth, so
+one object gives the same bytes on every call. `file10` comes before `file2`, and `DBNAME` before
+`DB_HOST`. With `KubernetesFieldOrder` the top level of an object takes the order described below
+instead.
+
+Before, the YAML emitter chose the order. Its comparison of keys with numbers is not transitive,
+so one object could be written in different orders from one call to the next (go-kure/kure#1520).
+Some keys therefore take a new place once, for example keys with numbers, or keys where `_` meets
+a digit or a capital letter. Where the written YAML is used inside a string, such as a ConfigMap
+entry, a values document or anything hashed into a name, that changes the content and not only
+the layout.
 
 ### Deterministic Field Ordering
 
