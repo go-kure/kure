@@ -135,7 +135,7 @@
 // # Key order
 //
 // Every YAML writer of the package writes the keys of every map in byte order,
-// at every depth, so one object gives the same bytes on every call: file10
+// at every depth, so the order of keys is the same on every call: file10
 // comes before file2, and DBNAME before DB_HOST. With KubernetesFieldOrder the
 // top level of an object takes the order described below instead. Where the
 // written YAML is used inside a string (a ConfigMap entry, a values document,
@@ -147,8 +147,8 @@
 // [EncodeObjectsToYAMLWithOptions] accepts [EncodeOptions] to control YAML
 // output. When KubernetesFieldOrder is true, top-level fields are emitted in
 // the conventional order used by kubectl, Helm, and Kustomize:
-// apiVersion, kind, metadata, spec, data, stringData, then remaining fields
-// alphabetically, with status last.
+// apiVersion, kind, metadata, spec, data, stringData, type, then remaining
+// fields alphabetically, with status last.
 //
 // # Numbers
 //
