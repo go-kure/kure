@@ -239,12 +239,10 @@ if err := io.SaveFile(filepath.Join(dir, "output.yaml"), cm); err != nil {
 ```
 <!-- doc-example:end -->
 
-The YAML writers of this package write the keys of every map in byte order, at every depth: file10
-comes before file2, and DBNAME before DB_HOST. With the Kubernetes field order, the top level of an
-object has an order of its own. Earlier releases could write one object with its keys in different
-orders from one call to the next, so on upgrade some keys in the default order take a new place
-once. Where the YAML is used inside a string, such as a ConfigMap entry, a values document or
-anything hashed into a name, that changes the content and not only the layout.
+The YAML writers of this package write map keys in byte order at every depth, except that the
+Kubernetes field order has its own order for the top level of an object. On upgrade, some keys in
+the default order move once. Where the YAML is used inside a string, such as a ConfigMap entry or a
+hashed name, that changes the content and not only the layout.
 
 ### Clean YAML encoding
 
