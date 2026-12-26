@@ -309,14 +309,15 @@ before. Every other string is written as before.
 ### Key Order
 
 Every YAML writer of the package writes the keys of every map in byte order, at every depth, so
-one object gives the same bytes on every call. `file10` comes before `file2`, and `DBNAME` before
+the order of keys is the same on every call. `file10` comes before `file2`, and `DBNAME` before
 `DB_HOST`. With `KubernetesFieldOrder` the top level of an object takes the order described below
 instead.
 
-Before, the YAML emitter chose the order. Its comparison of keys with numbers is not transitive,
-so one object could be written in different orders from one call to the next (go-kure/kure#1520).
-Some keys therefore take a new place once, for example keys with numbers, or keys where `_` meets
-a digit or a capital letter. Where the written YAML is used inside a string, such as a ConfigMap
+Before, the default order came from the YAML emitter. Its comparison of keys with numbers is not
+transitive, so one object could be written in different orders from one call to the next
+(go-kure/kure#1520). In the default order some keys therefore take a new place once, for example
+keys with numbers, or keys where `_` meets a digit or a capital letter. `KubernetesFieldOrder`
+output does not change. Where the written YAML is used inside a string, such as a ConfigMap
 entry, a values document or anything hashed into a name, that changes the content and not only
 the layout.
 

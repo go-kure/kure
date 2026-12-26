@@ -280,8 +280,9 @@ var yamlDocumentSeparator = regexp.MustCompile(`(?m)^---[ \t]*$`)
 // sigs.k8s.io/yaml.Marshal (and, for EncodeObjectsTo, apimachinery's YAML
 // serializer, which calls it) writes unchanged, the writers emit its output byte
 // for byte once its keys are in byte order. The inputs are every YAML mapping
-// document in the repository, a set of number edge cases and one document of
-// value shapes. Each comparison runs on the same JSON the writer reads.
+// document in the repository outside dot directories, a set of number edge
+// cases and one document of value shapes. Each comparison runs on the same JSON
+// the writer reads.
 func TestYAMLWritersMatchSigsYAML(t *testing.T) {
 	root := filepath.Join("..", "..")
 	compared := 0
