@@ -138,7 +138,7 @@ func TestAssembleManifests_OrderMatchesHelmSorter(t *testing.T) {
 }
 
 // Nothing is lost: blocks with no kind stay, and a file with a piece that is
-// no YAML mapping stays whole, after the listed kinds.
+// no YAML mapping stays whole, at the end.
 func TestAssembleManifests_KeepsUnreadableBlocks(t *testing.T) {
 	broken := manifest("Namespace", "inside") + "---\nnot: valid: yaml\n"
 	out := string(assembleManifests(map[string]string{
@@ -149,14 +149,28 @@ func TestAssembleManifests_KeepsUnreadableBlocks(t *testing.T) {
 			"  apiVersion: v1\n",
 		"c/templates/e-cm.yaml": manifest("ConfigMap", "c"),
 	}))
-	want := manifest("ConfigMap", "c") + "---\n" + broken + "---\n" +
+	// The unreadable file goes last, behind the unlisted kinds too.
+	want := manifest("ConfigMap", "c") + "---\n" +
 		"# only a comment\n---\n" + "answer: 42\n---\n" +
-		"apiVersion: v1\nkind: List\nitems:\n- kind: Namespace\n  apiVersion: v1\n"
+		"apiVersion: v1\nkind: List\nitems:\n- kind: Namespace\n  apiVersion: v1\n---\n" +
+		broken
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
 	if strings.Count(out, "name: inside") != 1 {
 		t.Errorf("the unreadable file was not kept whole:\n%s", out)
+	}
+}
+
+// A template that lost a newline renders "---apiVersion: v1". Helm's install
+// cuts there and creates both objects.
+func TestAssembleManifests_CutsAtMarkerWithTextBehindIt(t *testing.T) {
+	out := string(assembleManifests(map[string]string{
+		"c/templates/a.yaml": manifest("Deployment", "d") + "---" + manifest("Namespace", "ns"),
+	}))
+	want := manifest("Namespace", "ns") + "---\n" + manifest("Deployment", "d")
+	if out != want {
+		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
 }
 

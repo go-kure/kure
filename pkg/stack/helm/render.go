@@ -293,9 +293,9 @@ func WithDigestVersion() RenderOption {
 // listed ones, by kind name; within one kind the order is that of the template
 // file names, then the place in the file. The text of a document is what its
 // template wrote. A template file with a document that does not read as a YAML
-// mapping (a syntax error, a list, a plain value) is kept whole and counts as
-// having no kind. Files in the chart's crds/ directory are not part of the
-// result, although `helm install` creates them.
+// mapping (a syntax error, a list, a plain value) is kept whole and goes last.
+// Files in the chart's crds/ directory are not part of the result, although
+// `helm install` creates them.
 //
 // OCI registries: chartURL must start with "oci://". Authentication asks Helm's
 // credential store (its registry config and the helpers that config names, or,
@@ -946,10 +946,12 @@ func assembleManifests(rendered map[string]string) []byte {
 		blocks = append(blocks, splitTemplate(rendered[name])...)
 	}
 	// Helm's rule: the kind's place in InstallOrder, a kind that is not listed
-	// after every listed one, and unlisted kinds by name.
+	// after every listed one, and unlisted kinds by name. A file that was kept
+	// whole goes behind all of them, so that a broken document never stands
+	// before an object a streaming reader could still read.
 	slices.SortStableFunc(blocks, func(a, b manifestBlock) int {
 		return cmp.Or(
-			cmp.Compare(installPlace(a.kind), installPlace(b.kind)),
+			cmp.Compare(installPlace(a), installPlace(b)),
 			strings.Compare(a.kind, b.kind),
 		)
 	})
@@ -969,15 +971,17 @@ func assembleManifests(rendered map[string]string) []byte {
 }
 
 // manifestBlock is one piece of a template's output: its text as the template
-// wrote it, and its kind, empty when it names none.
+// wrote it, and its kind, empty when it names none. unreadable marks a whole
+// file that was not cut.
 type manifestBlock struct {
-	kind string
-	text string
+	kind       string
+	text       string
+	unreadable bool
 }
 
 // splitTemplate cuts the output of one template file into its documents where
 // Helm's install cuts it. A file with a piece that does not decode as a mapping
-// stays one block with no kind, so that a wrong cut never moves part of a text.
+// stays one unreadable block, so that a wrong cut never moves part of a text.
 // An empty mapping, null or a lone comment decodes, and has no kind either.
 func splitTemplate(content string) []manifestBlock {
 	docs := releaseutil.SplitManifests(content)
@@ -989,17 +993,21 @@ func splitTemplate(content string) []manifestBlock {
 			Kind string `json:"kind"`
 		}
 		if err := yaml.Unmarshal([]byte(docs[key]), &head); err != nil {
-			return []manifestBlock{{text: strings.TrimLeftFunc(content, unicode.IsSpace)}}
+			return []manifestBlock{{text: strings.TrimLeftFunc(content, unicode.IsSpace), unreadable: true}}
 		}
 		blocks = append(blocks, manifestBlock{kind: head.Kind, text: docs[key]})
 	}
 	return blocks
 }
 
-// installPlace is the place of kind in Helm's InstallOrder; a kind that is not
-// listed takes the place after the last one.
-func installPlace(kind string) int {
-	if i := slices.Index(releaseutil.InstallOrder, kind); i >= 0 {
+// installPlace is the place of a block's kind in Helm's InstallOrder; a kind
+// that is not listed takes the place after the last one, and an unreadable
+// block the place after that.
+func installPlace(block manifestBlock) int {
+	if block.unreadable {
+		return len(releaseutil.InstallOrder) + 1
+	}
+	if i := slices.Index(releaseutil.InstallOrder, block.kind); i >= 0 {
 		return i
 	}
 	return len(releaseutil.InstallOrder)
