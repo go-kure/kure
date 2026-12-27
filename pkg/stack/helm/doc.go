@@ -2,7 +2,9 @@
 // and HTTP Helm repositories.
 //
 // RenderChart pulls a chart and renders its templates using the Helm template
-// engine — equivalent to `helm template` — returning multi-document YAML.
+// engine — equivalent to `helm template` — returning multi-document YAML, its
+// documents in Helm's install order by kind. The files of a chart's crds/
+// directory are not part of the result.
 // No Kubernetes cluster connection is required. RenderOption (WithReleaseName,
 // WithNamespace) overrides the default release identity ("release" in
 // "default"). WithDigest pins an OCI chart to a manifest digest: the render

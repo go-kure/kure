@@ -271,6 +271,8 @@ out, err := helm.RenderChart(
 <!-- doc-example:excerpt the declarations from render.go, not calls -->
 ```go
 // RenderChart pulls a Helm chart and renders it client-side, returning multi-doc YAML.
+// The documents come in Helm's install order by kind (see Notes); the files of
+// the chart's crds/ directory are not part of the result.
 //
 // OCI registries: chartURL must start with "oci://". Authentication asks Helm's
 // credential store (its registry config and the helpers that config names, or,
@@ -482,8 +484,22 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
   dependency aliases and `import-values` apply.
 - Two charts `helm template` refuses are not refused here: one whose archive lacks a declared
   dependency, which is left out, and one of type `library`.
-- The rendered output excludes Helm partial templates (files starting with `_`)
-  and any templates that produce empty output.
+- The rendered output excludes Helm partial templates (files starting with `_`),
+  `NOTES.txt` and any templates that produce empty output.
+- The documents come in Helm's install order by kind (`InstallOrder` in Helm's
+  release utilities), so a `Namespace` comes before the objects in it. A template
+  file with several documents is split, and each takes its kind's place. A kind
+  the order does not list comes after the listed ones, by kind name, and so does a
+  document with no kind (first among them). Within one kind the order is that of
+  the template file names, then the place in the file. A `List` is not opened.
+- The text of each document is what its template wrote, comments included; only
+  blank space before it is dropped. A template file with a document that is not a
+  YAML mapping is kept whole and goes after the listed kinds, a `Namespace` in it
+  too.
+- Files in the chart's `crds/` directory are not part of the result, although
+  `helm install` creates them. A custom resource right after its definition can
+  still meet an API server that does not serve it yet.
+- `.Release.Revision` is 1, as on a first install.
 - The `.Release.Name` defaults to `"release"` and `.Release.Namespace` to
   `"default"`; override either with `WithReleaseName`/`WithNamespace`.
 - Without `WithDigest`, an OCI chart is rendered from whatever manifest the tag points to when it
