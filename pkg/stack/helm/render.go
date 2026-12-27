@@ -2,6 +2,7 @@ package helm
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	stderrors "errors"
@@ -13,9 +14,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/Masterminds/semver/v3"
 	chartpkg "helm.sh/helm/v4/pkg/chart"
@@ -27,7 +30,9 @@ import (
 	"helm.sh/helm/v4/pkg/engine"
 	"helm.sh/helm/v4/pkg/getter"
 	"helm.sh/helm/v4/pkg/registry"
+	releaseutil "helm.sh/helm/v4/pkg/release/v1/util"
 	repov1 "helm.sh/helm/v4/pkg/repo/v1"
+	"sigs.k8s.io/yaml"
 
 	"github.com/go-kure/kure/pkg/errors"
 )
@@ -282,6 +287,14 @@ func WithDigestVersion() RenderOption {
 
 // RenderChart pulls a Helm chart and renders it client-side (equivalent to `helm template`),
 // returning multi-doc YAML.
+//
+// The documents come in Helm's install order by kind, so a Namespace comes
+// before the objects in it; a kind that order does not list comes after the
+// listed ones, by kind name; within one kind the order is that of the template
+// file names, then the place in the file. The text of a document is what its
+// template wrote. A template file with a document that is not a YAML mapping is
+// kept whole and counts as having no kind. Files in the chart's crds/
+// directory are not part of the result, although `helm install` creates them.
 //
 // OCI registries: chartURL must start with "oci://". Authentication asks Helm's
 // credential store (its registry config and the helpers that config names, or,
@@ -899,6 +912,7 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 		Name:      ro.releaseName,
 		Namespace: ro.namespace,
 		IsInstall: true,
+		Revision:  1, // the first install, as Helm numbers it
 	}, common.DefaultCapabilities)
 	if err != nil {
 		return nil, errors.Wrap(err, "build render values")
@@ -915,11 +929,12 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 	return assembleManifests(rendered), nil
 }
 
-// assembleManifests concatenates rendered template strings into multi-doc YAML.
-// It skips Helm partial templates (basename starting with "_") and empty output.
-// Keys are sorted to guarantee stable output across calls.
+// assembleManifests joins rendered template strings into multi-doc YAML, their
+// documents in Helm's install order by kind. It skips Helm partial templates
+// (basename starting with "_"), NOTES.txt and empty output. The sort is stable
+// over file names taken in order, so the output is the same on every call.
 func assembleManifests(rendered map[string]string) []byte {
-	var buf bytes.Buffer
+	var blocks []manifestBlock
 	for _, name := range slices.Sorted(maps.Keys(rendered)) {
 		if strings.HasPrefix(filepath.Base(name), "_") {
 			continue
@@ -927,14 +942,63 @@ func assembleManifests(rendered map[string]string) []byte {
 		if filepath.Base(name) == "NOTES.txt" {
 			continue // skip Helm info file — not a Kubernetes manifest
 		}
-		content := strings.TrimSpace(rendered[name])
-		if content == "" {
-			continue
+		blocks = append(blocks, splitTemplate(rendered[name])...)
+	}
+	// Helm's rule: the kind's place in InstallOrder, a kind that is not listed
+	// after every listed one, and unlisted kinds by name.
+	slices.SortStableFunc(blocks, func(a, b manifestBlock) int {
+		return cmp.Or(
+			cmp.Compare(installPlace(a.kind), installPlace(b.kind)),
+			strings.Compare(a.kind, b.kind),
+		)
+	})
+	var buf bytes.Buffer
+	for i, block := range blocks {
+		if i > 0 {
+			// Only add the newline a block does not end in: one more would
+			// change the value of a "|+" scalar at its end.
+			if !bytes.HasSuffix(buf.Bytes(), []byte("\n")) {
+				buf.WriteByte('\n')
+			}
+			buf.WriteString("---\n")
 		}
-		if buf.Len() > 0 {
-			buf.WriteString("\n---\n")
-		}
-		buf.WriteString(content)
+		buf.WriteString(block.text)
 	}
 	return buf.Bytes()
+}
+
+// manifestBlock is one piece of a template's output: its text as the template
+// wrote it, and its kind, empty when it names none.
+type manifestBlock struct {
+	kind string
+	text string
+}
+
+// splitTemplate cuts the output of one template file into its documents where
+// Helm's install cuts it. A file with a piece that is not a YAML mapping stays
+// one block with no kind, so that a wrong cut never moves part of a text.
+func splitTemplate(content string) []manifestBlock {
+	docs := releaseutil.SplitManifests(content)
+	keys := slices.Collect(maps.Keys(docs))
+	sort.Sort(releaseutil.BySplitManifestsOrder(keys))
+	blocks := make([]manifestBlock, 0, len(keys))
+	for _, key := range keys {
+		var head struct {
+			Kind string `json:"kind"`
+		}
+		if err := yaml.Unmarshal([]byte(docs[key]), &head); err != nil {
+			return []manifestBlock{{text: strings.TrimLeftFunc(content, unicode.IsSpace)}}
+		}
+		blocks = append(blocks, manifestBlock{kind: head.Kind, text: docs[key]})
+	}
+	return blocks
+}
+
+// installPlace is the place of kind in Helm's InstallOrder; a kind that is not
+// listed takes the place after the last one.
+func installPlace(kind string) int {
+	if i := slices.Index(releaseutil.InstallOrder, kind); i >= 0 {
+		return i
+	}
+	return len(releaseutil.InstallOrder)
 }
