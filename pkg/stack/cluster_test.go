@@ -3,6 +3,7 @@ package stack_test
 import (
 	"testing"
 
+	"gopkg.in/yaml.v3"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"github.com/go-kure/kure/pkg/stack"
@@ -279,5 +280,18 @@ func TestGitOpsConfig(t *testing.T) {
 
 	if config.Bootstrap != bootstrap {
 		t.Error("Bootstrap was not set correctly")
+	}
+}
+
+// TestClusterDecodesFluxMode holds the YAML name of fluxMode: with a wrong tag
+// the field stays empty, and GenerateBootstrap takes empty as the default mode.
+func TestClusterDecodesFluxMode(t *testing.T) {
+	var cluster stack.Cluster
+	if err := yaml.Unmarshal([]byte("gitops:\n  bootstrap:\n    fluxMode: gotk\n"), &cluster); err != nil {
+		t.Fatal(err)
+	}
+
+	if cluster.GitOps == nil || cluster.GitOps.Bootstrap == nil || cluster.GitOps.Bootstrap.FluxMode != "gotk" {
+		t.Errorf("GitOps = %+v, want bootstrap fluxMode gotk", cluster.GitOps)
 	}
 }
