@@ -292,9 +292,10 @@ func WithDigestVersion() RenderOption {
 // before the objects in it; a kind that order does not list comes after the
 // listed ones, by kind name; within one kind the order is that of the template
 // file names, then the place in the file. The text of a document is what its
-// template wrote. A template file with a document that is not a YAML mapping is
-// kept whole and counts as having no kind. Files in the chart's crds/
-// directory are not part of the result, although `helm install` creates them.
+// template wrote. A template file with a document that does not read as a YAML
+// mapping (a syntax error, a list, a plain value) is kept whole and counts as
+// having no kind. Files in the chart's crds/ directory are not part of the
+// result, although `helm install` creates them.
 //
 // OCI registries: chartURL must start with "oci://". Authentication asks Helm's
 // credential store (its registry config and the helpers that config names, or,
@@ -975,8 +976,9 @@ type manifestBlock struct {
 }
 
 // splitTemplate cuts the output of one template file into its documents where
-// Helm's install cuts it. A file with a piece that is not a YAML mapping stays
-// one block with no kind, so that a wrong cut never moves part of a text.
+// Helm's install cuts it. A file with a piece that does not decode as a mapping
+// stays one block with no kind, so that a wrong cut never moves part of a text.
+// An empty mapping, null or a lone comment decodes, and has no kind either.
 func splitTemplate(content string) []manifestBlock {
 	docs := releaseutil.SplitManifests(content)
 	keys := slices.Collect(maps.Keys(docs))
