@@ -129,7 +129,7 @@ Recommended reading order:
 3. [Builder Contract](/concepts/builder-contract/) — what a constructor sets, when a helper exists, how to read the maturity table
 4. [Using Kure as a Library](/guides/library-usage/) — import paths, creating resources, generating YAML
 5. [Generating Flux Manifests](/guides/flux-workflow/) — end-to-end GitOps layout generation
-6. [Examples](/examples/) — practical, runnable examples
+6. [Examples](/examples/) — the cluster-to-disk program and patch samples
 7. [API Reference](/api-reference/) — package documentation
 
 ## Get Involved

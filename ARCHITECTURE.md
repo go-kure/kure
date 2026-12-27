@@ -33,7 +33,7 @@ Kubernetes objects. It has no command line of its own.
 | `internal/{built,nilobj,kustomizeschema,gotk}` | Code the library itself imports: how kustomize reads a written resource, the nil-object test, kustomize's schema setup, the embedded Flux toolkit manifests. | Be imported by a consumer. | doc comments |
 | `internal/{crds,crdvalidate,functionsdoc,kuretest,releaseconfig}` | Test support that validates output against the pinned CRDs, a check of the release configuration, and the test of `docs/functions.yaml`. `crds` is also read by the generator, to find the scope of a kind. | Be imported by a consumer. | doc comments |
 
-Outside the code: `docs/` (reference, reviews, history), `examples/` (runnable programs), `site/` (the
+Outside the code: `docs/` (reference, reviews, history), `examples/` (one runnable program and patch samples), `site/` (the
 documentation site and `docs-map.yaml`), `scripts/` (generators and checks), `versions.yaml` and `VERSION` (the
 version data).
 
