@@ -10,9 +10,9 @@
 // GVK represents the Group, Version, Kind tuple that uniquely identifies a type:
 //
 //	gvk := GVK{
-//	    Group:   "generators.gokure.dev",
+//	    Group:   "example.com",
 //	    Version: "v1alpha1",
-//	    Kind:    "AppWorkload",
+//	    Kind:    "MyConfig",
 //	}
 //
 // Registry provides type-safe registration and factory pattern for GVK types:
@@ -43,21 +43,21 @@
 // The package is designed to be used by higher-level packages that need
 // GVK-based type systems:
 //
-//	// In a generator package
-//	type MyGenerator struct { ... }
+//	// In a package that defines its own versioned types
+//	type MyConfig struct { ... }
 //
-//	var registry = gvk.NewRegistry[MyGenerator]()
+//	var registry = gvk.NewRegistry[MyConfig]()
 //
 //	func init() {
 //	    registry.Register(gvk.GVK{
-//	        Group: "example.gokure.dev",
+//	        Group: "example.com",
 //	        Version: "v1alpha1",
-//	        Kind: "MyGenerator",
-//	    }, func() MyGenerator { return MyGenerator{} })
+//	        Kind: "MyConfig",
+//	    }, func() MyConfig { return MyConfig{} })
 //	}
 //
 //	// For YAML parsing
-//	func ParseConfig(data []byte) (*MyGenerator, error) {
+//	func ParseConfig(data []byte) (*MyConfig, error) {
 //	    wrapper := gvk.NewTypedWrapper(registry)
 //	    err := yaml.Unmarshal(data, wrapper)
 //	    if err != nil {

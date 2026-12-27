@@ -28,9 +28,9 @@ declares the example spec types `MyConfigType` (one `Replicas int` field), and `
 <!-- doc-example: pkg/gvk ExampleRegistry_Create -->
 ```go
 myGVK := gvk.GVK{
-    Group:   "generators.gokure.dev",
+    Group:   "example.com",
     Version: "v1alpha1",
-    Kind:    "MyGenerator",
+    Kind:    "MyConfig",
 }
 
 registry := gvk.NewRegistry[MyConfigType]()
@@ -51,12 +51,12 @@ fmt.Println(myGVK.APIVersion(), instance.Replicas)
 <!-- doc-example: pkg/gvk ExampleNewTypedWrapper -->
 ```go
 registry := gvk.NewRegistry[MyConfigType]()
-registry.Register(gvk.GVK{Group: "generators.gokure.dev", Version: "v1alpha1", Kind: "MyGenerator"},
+registry.Register(gvk.GVK{Group: "example.com", Version: "v1alpha1", Kind: "MyConfig"},
     func() MyConfigType { return MyConfigType{} })
 
 data := []byte(`
-apiVersion: generators.gokure.dev/v1alpha1
-kind: MyGenerator
+apiVersion: example.com/v1alpha1
+kind: MyConfig
 metadata:
   name: web
 spec:
@@ -79,8 +79,8 @@ takes any `Converter`.
 
 <!-- doc-example: pkg/gvk ExampleConversionRegistry_RegisterFunc -->
 ```go
-oldGVK := gvk.GVK{Group: "generators.gokure.dev", Version: "v1alpha1", Kind: "MyGenerator"}
-newGVK := gvk.GVK{Group: "generators.gokure.dev", Version: "v1beta1", Kind: "MyGenerator"}
+oldGVK := gvk.GVK{Group: "example.com", Version: "v1alpha1", Kind: "MyConfig"}
+newGVK := gvk.GVK{Group: "example.com", Version: "v1beta1", Kind: "MyConfig"}
 
 conversions := gvk.NewConversionRegistry()
 conversions.RegisterFunc(oldGVK, newGVK, func(from any) (any, error) {

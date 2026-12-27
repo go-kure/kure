@@ -25,9 +25,9 @@ type NewType struct{ DisplayName string }
 
 func ExampleRegistry_Create() {
 	myGVK := gvk.GVK{
-		Group:   "generators.gokure.dev",
+		Group:   "example.com",
 		Version: "v1alpha1",
-		Kind:    "MyGenerator",
+		Kind:    "MyConfig",
 	}
 
 	registry := gvk.NewRegistry[MyConfigType]()
@@ -40,17 +40,17 @@ func ExampleRegistry_Create() {
 		panic(err)
 	}
 	fmt.Println(myGVK.APIVersion(), instance.Replicas)
-	// Output: generators.gokure.dev/v1alpha1 1
+	// Output: example.com/v1alpha1 1
 }
 
 func ExampleNewTypedWrapper() {
 	registry := gvk.NewRegistry[MyConfigType]()
-	registry.Register(gvk.GVK{Group: "generators.gokure.dev", Version: "v1alpha1", Kind: "MyGenerator"},
+	registry.Register(gvk.GVK{Group: "example.com", Version: "v1alpha1", Kind: "MyConfig"},
 		func() MyConfigType { return MyConfigType{} })
 
 	data := []byte(`
-apiVersion: generators.gokure.dev/v1alpha1
-kind: MyGenerator
+apiVersion: example.com/v1alpha1
+kind: MyConfig
 metadata:
   name: web
 spec:
@@ -67,8 +67,8 @@ spec:
 }
 
 func ExampleConversionRegistry_RegisterFunc() {
-	oldGVK := gvk.GVK{Group: "generators.gokure.dev", Version: "v1alpha1", Kind: "MyGenerator"}
-	newGVK := gvk.GVK{Group: "generators.gokure.dev", Version: "v1beta1", Kind: "MyGenerator"}
+	oldGVK := gvk.GVK{Group: "example.com", Version: "v1alpha1", Kind: "MyConfig"}
+	newGVK := gvk.GVK{Group: "example.com", Version: "v1beta1", Kind: "MyConfig"}
 
 	conversions := gvk.NewConversionRegistry()
 	conversions.RegisterFunc(oldGVK, newGVK, func(from any) (any, error) {

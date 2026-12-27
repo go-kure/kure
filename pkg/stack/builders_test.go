@@ -120,9 +120,9 @@ func TestNodeBuilder_WithChild(t *testing.T) {
 
 func TestNodeBuilder_WithPackageRef(t *testing.T) {
 	packageRef := &schema.GroupVersionKind{
-		Group:   "generators.gokure.dev",
+		Group:   "example.com",
 		Version: "v1alpha1",
-		Kind:    "AppWorkload",
+		Kind:    "MyConfig",
 	}
 
 	cluster, err := NewClusterBuilder("test-cluster").
@@ -140,8 +140,8 @@ func TestNodeBuilder_WithPackageRef(t *testing.T) {
 	if cluster.Node.PackageRef == nil {
 		t.Fatal("expected non-nil package reference")
 	}
-	if cluster.Node.PackageRef.Kind != "AppWorkload" {
-		t.Errorf("expected package ref kind 'AppWorkload', got %s", cluster.Node.PackageRef.Kind)
+	if cluster.Node.PackageRef.Kind != "MyConfig" {
+		t.Errorf("expected package ref kind 'MyConfig', got %s", cluster.Node.PackageRef.Kind)
 	}
 }
 

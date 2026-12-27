@@ -125,6 +125,6 @@ flux reconcile kustomization hello-world --with-source
 - **Flux workflow**: The [Flux workflow guide](/guides/flux-workflow/) covers the generated Flux resources in depth
 - **Architecture**: Read the [Design Philosophy](/concepts/design-philosophy/) page for a deep dive into Kure's design
 - **Building objects**: The [Builder Contract](/concepts/builder-contract/) page explains what a constructor does and does not set, when a `Set*`/`Add*` helper exists, and how to read the maturity table
-- **Examples**: The [examples page](/examples/) lists the runnable examples and sample data
+- **Examples**: The [examples page](/examples/) lists the runnable example and the sample patch files
 - **API Reference**: See the full API at [pkg.go.dev](https://pkg.go.dev/github.com/go-kure/kure)
 - **Patching**: The patch engine moved to [go-kure/launcher](https://github.com/go-kure/launcher) in the launcher extraction (ADR-018); see that repository for current documentation

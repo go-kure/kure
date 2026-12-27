@@ -97,8 +97,6 @@ cd "$repo_root"
 EXCLUDED_PAGES=(
 	docs/history/                      # dated design records; true as of their date
 	docs/reviews/                      # dated review records; ditto
-	docs/ux-design.md                  # proposed UX, not shipped API (says so in its header)
-	docs/plugin-architecture-design.md # proposed plugin API, not shipped (ditto)
 	CHANGELOG.md                       # generated from commit subjects; a released change may name what it removed
 )
 

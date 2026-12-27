@@ -1,7 +1,7 @@
 # Stack Module Design Document
 
-> **Status**: Describes the shipped design. Proposals that were dropped (versioned stack structs, a
-> `generators.gokure.dev` API group) are not described here; they remain in the git history.
+> **Status**: Describes the shipped design. Proposals that were dropped (versioned stack structs, an
+> API group for generators) are not described here; they remain in the git history.
 
 ## Overview
 
