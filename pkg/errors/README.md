@@ -58,7 +58,7 @@ fmt.Println(formatted)
 simple := errors.New("invalid configuration")
 
 // Formatted error
-formatted := errors.Errorf("unknown generator: %s", "AppWorkload")
+formatted := errors.Errorf("unknown bootstrap mode: %s", "helm")
 
 fmt.Println(simple)
 fmt.Println(formatted)

@@ -411,8 +411,7 @@ func TestLayoutIntegrator_SeparateMode_EmptyCluster(t *testing.T) {
 // Flux integrator's path-based lookup can find each child node's layout.
 // Previously walkClusterWithClusterName flattened child nodes to cluster
 // siblings, causing CreateLayoutWithResources to fail with "corresponding
-// layout node not found". This matches the shape of examples/demo/clusters/
-// basic/cluster.yaml.
+// layout node not found".
 func TestCreateLayoutWithResources_ClusterNameWithChildNodes(t *testing.T) {
 	rootBundle := &stack.Bundle{Name: "root-bundle", SourceRef: testSR()}
 	appsBundle := &stack.Bundle{Name: "apps-bundle", SourceRef: testSR()}

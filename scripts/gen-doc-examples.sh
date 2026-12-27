@@ -58,10 +58,7 @@ ENABLED_PAGES=(
 	docs/releasing.md
 	docs/shared-workflows.md
 	examples/README.md
-	examples/demo/README.md
-	examples/demo/clusters/umbrella/README.md
 	examples/getting-started/README.md
-	examples/kurel/frigate/README.md
 	examples/patches/README.md
 	pkg/errors/README.md
 	pkg/gvk/README.md
@@ -127,8 +124,6 @@ EXEMPT_PAGES=(
 	.github/                           # forge templates, not documentation
 	docs/history/                      # dated design records; true as of their date
 	docs/reviews/                      # dated review records; ditto
-	docs/ux-design.md                  # proposed UX, not shipped API
-	docs/plugin-architecture-design.md # proposed plugin API, not shipped
 	CHANGELOG.md                       # generated from commit subjects
 )
 

@@ -36,6 +36,6 @@ A status in the table is one of four:
 | Errors, logging, versions | `pkg/errors`, `pkg/logger`, `pkg/versions` | Supported | Structured errors, a logger, and the supported-version metadata. |
 | Group, version, kind registry | `pkg/gvk` | Supported | A standalone registry and YAML type detection. No other package in this repository imports it. |
 | Command line | none | Not implemented | kure ships no CLI. `kurel` belongs to go-kure/launcher. |
-| Plugin architecture, end-user experience design | `docs/plugin-architecture-design.md`, `docs/ux-design.md` | Proposed | Designs that were never built. Do not read them as a description of the library. |
+| Plugin architecture, end-user experience design | `docs/history/20250811-DESIGN-plugin-architecture.md`, `docs/history/20250810-DESIGN-ux-design.md` | Proposed | Designs that were never built. Do not read them as a description of the library. |
 
 Argo CD, Helm and `pkg/gvk` have a README in the repository that this site does not publish.

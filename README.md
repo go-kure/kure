@@ -67,7 +67,7 @@ New here? Follow the [quickstart](docs/quickstart.md), then run the complete
 - [Compatibility matrix](docs/compatibility.md) — supported infrastructure versions, generated from
   `versions.yaml`
 - [API Reference](https://pkg.go.dev/github.com/go-kure/kure) — full Go package documentation
-- [`examples/`](examples/) — cluster configurations and patching samples
+- [`examples/`](examples/) — the cluster-to-disk program and patch samples
 
 ## Development
 

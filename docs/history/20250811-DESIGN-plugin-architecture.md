@@ -2,9 +2,9 @@
 
 **Status: proposed, not shipped.** Everything from *Plugin Architecture Requirements* onwards
 describes an API that was designed and never built; those identifiers are not part of kure's public
-surface and will not resolve against `pkg/`. `scripts/check-doc-api-refs.sh` exempts this page by
-name for that reason, so nothing on it is checked — including the *Current Generator Architecture*
-section, which describes live code and has partly gone stale. `ApplicationConfig` is real, with the
+surface and will not resolve against `pkg/`. `scripts/check-doc-api-refs.sh` exempts
+`docs/history/` for that reason, so nothing on this page is checked — including the *Current
+Generator Architecture* section, which described the code of its day. `ApplicationConfig` is real, with the
 method shown (`pkg/stack/application.go:62-64`). The registration example below it is not:
 `stack.RegisterApplicationConfig` does not exist, and `AppWorkload` and `FluxHelm` are GVK kind
 strings rather than exported Go types. Registration goes through the generic
