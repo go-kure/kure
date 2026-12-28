@@ -16,7 +16,7 @@ yq = "4.55.1"
 
 # CI reads this value directly from mise.toml at run time too (same
 # mechanism as yq above, ci.yml's "Read lychee version from mise.toml" step).
-lychee = "0.24.2"
+lychee = "0.25.0"
 
 [env]
 GOBIN = "{{config_root}}/.bin"
