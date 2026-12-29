@@ -44,7 +44,9 @@ func ParseMultiple[T any](data []byte, registry *Registry[T], options *ParseOpti
 
 // ParseStream parses a stream of YAML documents, as the YAML library reads
 // them. It skips a document that is empty, holds only comments or is null. An
-// error names the document, counted from 1 with the skipped ones included.
+// error names the document, counted from 1 with the skipped ones included. The
+// library reads ahead, so it can report a byte it cannot read, such as a
+// control character, under an earlier document.
 func ParseStream[T any](reader io.Reader, registry *Registry[T], options *ParseOptions) ([]*TypedWrapper[T], error) {
 	_ = options // reserved for future use
 
@@ -59,8 +61,11 @@ func ParseStream[T any](reader io.Reader, registry *Registry[T], options *ParseO
 			}
 			return nil, errors.Errorf("failed to decode YAML document %d: %w", n, err)
 		}
-		if node.Content[0].ShortTag() == "!!null" {
-			continue // empty, only comments, or null
+		// Skip an empty, comment-only or null document. The tag alone does not
+		// make a null: "!!null text" is an error, which the decode below reports.
+		root := node.Content[0]
+		if root.Kind == yaml.ScalarNode && root.ShortTag() == "!!null" && root.Decode(new(any)) == nil {
+			continue
 		}
 
 		wrapper := NewTypedWrapper(registry)

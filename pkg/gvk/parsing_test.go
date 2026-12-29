@@ -325,9 +325,12 @@ func TestParseMultiple_EveryDocument(t *testing.T) {
 	}
 	// Each error names its document, counted from 1, empty documents included.
 	failures := []struct{ input, want string }{
-		{a + "---\n# empty\n--- # third\nkind: [broken\n", "failed to decode YAML document 3"},
-		{a + "---\nnull\n--- # third\nkind: TestConfig\n", "failed to unmarshal document 3"},
-		{a + "...\n" + b, "failed to decode YAML document 2"},
+		{a + "---\n# empty\n--- # third\nkind: [broken\n", "failed to decode YAML document 3:"},
+		{a + "---\nnull\n--- # third\nkind: TestConfig\n", "failed to unmarshal document 3:"},
+		{a + "...\n" + b, "failed to decode YAML document 2:"},
+		{a + "--- !!null not-a-null\n", "failed to unmarshal document 2:"},
+		{a + "--- !!null [x]\n", "failed to unmarshal document 2:"},
+		{"--- \"null\"\n", "failed to unmarshal document 1:"},
 	}
 
 	for fn, parse := range parsers {

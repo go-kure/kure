@@ -113,7 +113,9 @@ fmt.Printf("%+v\n", converted)
 decode YAML into `TypedWrapper` values for a registry. `ParseSingle` reads the first document and
 ignores the rest; use `ParseMultiple` for several. `ParseMultiple` and `ParseStream` read every
 document as the YAML library does. They skip a document that is empty, holds only comments or is
-null, and an error names the document, counted from 1 with the skipped ones included.
+null, and an error names the document, counted from 1 with the skipped ones included. The library
+reads ahead, so it can report a byte it cannot read, such as a control character, under an earlier
+document.
 All three take a `*ParseOptions`
 (`StrictGVK`, `AllowUnknownTypes`; `DefaultParseOptions` sets the first and clears the second),
 but every one of them ignores it today: the parameter is reserved. `ValidateGVK` checks that a
