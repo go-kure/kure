@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"maps"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -179,6 +180,58 @@ func TestYAMLWritersKeepLineBreaksAndMergeKey(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+// TestKubernetesFieldOrderKeepsStrings pins that the Kubernetes field order
+// writes a text so that both readers give it back, as a value and as a map key:
+// the YAML 1.1 booleans, texts that start with a tab, and random texts.
+func TestKubernetesFieldOrderKeepsStrings(t *testing.T) {
+	texts := strings.Fields("y Y yes Yes YES n N no No NO on On ON off Off OFF")
+	texts = append(texts, "\t\n", "\t\nx", "\t\n\n", "\tx\ny\n")
+
+	alphabet := []string{
+		" ", "\t", "\n", "\r", ":", "#", "-", `"`, "'", `\`, "?", ",", "[", "]", "{", "}", "&", "*", "!", "|", ">", "%", "@",
+		"`", "~", "<", "=", ".", "0", "1", "a", "e", "n", "o", "s", "y", "\u00e9", "\u0085", "\u2028", "\ufeff",
+	}
+	random := rand.New(rand.NewPCG(1533, 0))
+	for i := range 3000 {
+		length := random.IntN(8)
+		if i%100 == 0 {
+			length = 200 // long enough for the emitter to fold
+		}
+		var text strings.Builder
+		for range length {
+			text.WriteString(alphabet[random.IntN(len(alphabet))])
+		}
+		texts = append(texts, text.String())
+	}
+
+	for _, s := range texts {
+		var obj client.Object = &unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": "v1",
+			"kind":       "ConfigMap",
+			"metadata":   map[string]any{"name": "strings"},
+			"data":       map[string]any{"value": s},
+			"keys":       map[string]any{s: "x"},
+		}}
+		out, err := EncodeObjectsToYAMLWithOptions([]*client.Object{&obj}, EncodeOptions{KubernetesFieldOrder: true})
+		if err != nil {
+			t.Fatalf("%q: write: %v", s, err)
+		}
+		for _, r := range controlCharacterReaders {
+			got, err := r.read(out)
+			if err != nil {
+				t.Errorf("%q: %s: read back: %v\n%q", s, r.name, err, out)
+				continue
+			}
+			if v, found, _ := unstructured.NestedString(got, "data", "value"); !found || v != s {
+				t.Errorf("%q: %s: value read back as %#v\n%q", s, r.name, got["data"], out)
+			}
+			if v, found, _ := unstructured.NestedString(got, "keys", s); !found || v != "x" {
+				t.Errorf("%q: %s: key read back as %#v\n%q", s, r.name, got["keys"], out)
+			}
 		}
 	}
 }
