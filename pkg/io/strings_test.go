@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"io/fs"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
@@ -130,6 +132,50 @@ func TestYAMLWritersKeepControlCharacters(t *testing.T) {
 					}
 					if v, _, _ := unstructured.NestedString(got, "data", key); v != "x" {
 						t.Errorf("%s: key %q not read back, data is %v", r.name, key, got["data"])
+					}
+				}
+			})
+		}
+	}
+}
+
+// TestYAMLWritersKeepLineBreaksAndMergeKey pins that every YAML writer keeps a
+// string that starts with a line break, and the value "<<". A reader takes the
+// map key "<<" for a merge key when it is written plain: the Kubernetes field
+// order writes it quoted, the other writers do not, so only it has that case.
+// A plain "<<" value reads back the same, so its quoting is pinned on the bytes.
+func TestYAMLWritersKeepLineBreaksAndMergeKey(t *testing.T) {
+	for _, s := range []string{"\nx", "\nx\ny\n", "\n", "\n\n", "<<"} {
+		for _, w := range controlCharacterWriters {
+			t.Run(strconv.Quote(s)+"/"+w.name, func(t *testing.T) {
+				data := map[string]any{"value": s}
+				if s != "<<" || strings.HasSuffix(w.name, "KubernetesFieldOrder") {
+					data[s] = "x"
+				}
+				want := maps.Clone(data)
+				u := &unstructured.Unstructured{Object: map[string]any{
+					"apiVersion": "v1",
+					"kind":       "ConfigMap",
+					"metadata":   map[string]any{"name": "strings"},
+					"data":       data,
+				}}
+
+				out, err := w.write(u)
+				if err != nil {
+					t.Fatalf("write: %v", err)
+				}
+				if s == "<<" && strings.HasSuffix(w.name, "KubernetesFieldOrder") &&
+					!strings.Contains(string(out), `value: "<<"`) {
+					t.Errorf("value %q not written quoted:\n%q", s, out)
+				}
+				for _, r := range controlCharacterReaders {
+					got, err := r.read(out)
+					if err != nil {
+						t.Errorf("%s: read back: %v\n%q", r.name, err, out)
+						continue
+					}
+					if !reflect.DeepEqual(got["data"], want) {
+						t.Errorf("%s: data read back as %#v, want %#v\n%q", r.name, got["data"], want, out)
 					}
 				}
 			})
