@@ -181,47 +181,59 @@ func TestYAMLWritersKeepLineBreaksAndMergeKey(t *testing.T) {
 	}
 }
 
-// TestYAMLWritersKeepMergeKey pins that every YAML writer keeps a map under a
-// key "<<" wherever the key is and whatever its value, and writes the same
-// bytes for the same input.
+// TestYAMLWritersKeepMergeKey pins that every YAML writer keeps a key "<<" and
+// its value, at the top level, nested and in a map inside a list, and writes the
+// same bytes for the same input.
 func TestYAMLWritersKeepMergeKey(t *testing.T) {
-	data := map[string]any{
-		"text":   map[string]any{"<<": "x", "a": "b"},
-		"nested": map[string]any{"<<": map[string]any{"<<": "x"}},
-		"list":   []any{map[string]any{"<<": []any{map[string]any{"a": "b"}}, "z": "1"}},
-		"long":   map[string]any{"<<": strings.Repeat("a long text that folds ", 8)},
-		"same":   map[string]any{"<<": "<<"},
+	values := []struct {
+		name  string
+		value any
+	}{
+		{"text", "x"},
+		{"long text", strings.Repeat("a long text that folds ", 8)},
+		{"merge key text", "<<"},
+		{"map", map[string]any{"a": "b"}},
+		{"map with the key", map[string]any{"<<": "x"}},
+		{"list", []any{map[string]any{"a": "b"}}},
+		{"empty list", []any{}},
 	}
-	top := map[string]any{"<<": map[string]any{"a": "b"}}
-	for _, w := range controlCharacterWriters {
-		t.Run(w.name, func(t *testing.T) {
-			u := &unstructured.Unstructured{Object: map[string]any{
-				"apiVersion": "v1",
-				"kind":       "ConfigMap",
-				"metadata":   map[string]any{"name": "merge"},
-				"data":       data,
-				"<<":         top,
-			}}
+	for _, v := range values {
+		for _, w := range controlCharacterWriters {
+			t.Run(v.name+"/"+w.name, func(t *testing.T) {
+				want := map[string]any{
+					"<<":     v.value,
+					"nested": map[string]any{"<<": v.value, "a": "b"},
+					"list":   []any{map[string]any{"<<": v.value, "z": "1"}},
+				}
+				u := &unstructured.Unstructured{Object: map[string]any{
+					"apiVersion": "v1",
+					"kind":       "ConfigMap",
+					"metadata":   map[string]any{"name": "merge"},
+				}}
+				maps.Copy(u.Object, want)
 
-			out, err := w.write(u)
-			if err != nil {
-				t.Fatalf("write: %v", err)
-			}
-			again, err := w.write(u)
-			if err != nil || !bytes.Equal(out, again) {
-				t.Errorf("second write differs (err %v):\n%q\n%q", err, out, again)
-			}
-			for _, r := range controlCharacterReaders {
-				got, err := r.read(out)
+				out, err := w.write(u)
 				if err != nil {
-					t.Errorf("%s: read back: %v\n%q", r.name, err, out)
-					continue
+					t.Fatalf("write: %v", err)
 				}
-				if !reflect.DeepEqual(got["data"], data) || !reflect.DeepEqual(got["<<"], top) {
-					t.Errorf("%s: read back as %#v\n%q", r.name, got, out)
+				again, err := w.write(u)
+				if err != nil || !bytes.Equal(out, again) {
+					t.Errorf("second write differs (err %v):\n%q\n%q", err, out, again)
 				}
-			}
-		})
+				for _, r := range controlCharacterReaders {
+					got, err := r.read(out)
+					if err != nil {
+						t.Errorf("%s: read back: %v\n%q", r.name, err, out)
+						continue
+					}
+					for key, wanted := range want {
+						if !reflect.DeepEqual(got[key], wanted) {
+							t.Errorf("%s: %s read back as %#v, want %#v\n%q", r.name, key, got[key], wanted, out)
+						}
+					}
+				}
+			})
+		}
 	}
 
 	// The key is quoted and keeps its place in byte order.

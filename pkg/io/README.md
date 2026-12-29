@@ -303,8 +303,9 @@ read it back unchanged. Before, every writer but the Kubernetes field order chan
 space and refused the others (go-kure/kure#1129).
 
 Every writer writes a map key `<<` quoted (go-kure/kure#1530). A plain `<<` is a merge key to a
-reader: written that way, the map under it read back merged into its parent without an error, or
-the document did not read at all.
+reader: written that way, a map or a list of maps under it, an empty one too, could be merged into
+its parent without an error, which lost the key, and with any other value the document did not
+read.
 
 The Kubernetes field order keeps the line break a string starts with. Before, it dropped that line
 break from a string it wrote as a block (`|`), so `"\nx"` read back as `"x"`. It also writes
