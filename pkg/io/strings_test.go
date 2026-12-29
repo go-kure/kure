@@ -141,18 +141,15 @@ func TestYAMLWritersKeepControlCharacters(t *testing.T) {
 }
 
 // TestYAMLWritersKeepLineBreaksAndMergeKey pins that every YAML writer keeps a
-// string that starts with a line break, and the value "<<". A reader takes the
-// map key "<<" for a merge key when it is written plain: the Kubernetes field
-// order writes it quoted, the other writers do not, so only it has that case.
-// A plain "<<" value reads back the same, so its quoting is pinned on the bytes.
+// string that starts with a line break, and the string "<<", as a value and as
+// a map key. A reader takes a map key written as a plain "<<" for a merge key.
+// A plain "<<" value reads back the same, so its quoting by the Kubernetes
+// field order is pinned on the bytes.
 func TestYAMLWritersKeepLineBreaksAndMergeKey(t *testing.T) {
 	for _, s := range []string{"\nx", "\nx\ny\n", "\n", "\n\n", "<<"} {
 		for _, w := range controlCharacterWriters {
 			t.Run(strconv.Quote(s)+"/"+w.name, func(t *testing.T) {
-				data := map[string]any{"value": s}
-				if s != "<<" || strings.HasSuffix(w.name, "KubernetesFieldOrder") {
-					data[s] = "x"
-				}
+				data := map[string]any{"value": s, s: "x"}
 				want := maps.Clone(data)
 				u := &unstructured.Unstructured{Object: map[string]any{
 					"apiVersion": "v1",
@@ -181,6 +178,59 @@ func TestYAMLWritersKeepLineBreaksAndMergeKey(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestYAMLWritersKeepMergeKey pins that every YAML writer keeps a map under a
+// key "<<" wherever the key is and whatever its value, and writes the same
+// bytes for the same input.
+func TestYAMLWritersKeepMergeKey(t *testing.T) {
+	data := map[string]any{
+		"text":   map[string]any{"<<": "x", "a": "b"},
+		"nested": map[string]any{"<<": map[string]any{"<<": "x"}},
+		"list":   []any{map[string]any{"<<": []any{map[string]any{"a": "b"}}, "z": "1"}},
+		"long":   map[string]any{"<<": strings.Repeat("a long text that folds ", 8)},
+		"same":   map[string]any{"<<": "<<"},
+	}
+	top := map[string]any{"<<": map[string]any{"a": "b"}}
+	for _, w := range controlCharacterWriters {
+		t.Run(w.name, func(t *testing.T) {
+			u := &unstructured.Unstructured{Object: map[string]any{
+				"apiVersion": "v1",
+				"kind":       "ConfigMap",
+				"metadata":   map[string]any{"name": "merge"},
+				"data":       data,
+				"<<":         top,
+			}}
+
+			out, err := w.write(u)
+			if err != nil {
+				t.Fatalf("write: %v", err)
+			}
+			again, err := w.write(u)
+			if err != nil || !bytes.Equal(out, again) {
+				t.Errorf("second write differs (err %v):\n%q\n%q", err, out, again)
+			}
+			for _, r := range controlCharacterReaders {
+				got, err := r.read(out)
+				if err != nil {
+					t.Errorf("%s: read back: %v\n%q", r.name, err, out)
+					continue
+				}
+				if !reflect.DeepEqual(got["data"], data) || !reflect.DeepEqual(got["<<"], top) {
+					t.Errorf("%s: read back as %#v\n%q", r.name, got, out)
+				}
+			}
+		})
+	}
+
+	// The key is quoted and keeps its place in byte order.
+	var buf bytes.Buffer
+	if err := Marshal(&buf, map[string]any{"a": "b", "<<": "x", "+": "y"}); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if want := "+: \"y\"\n\"<<\": x\na: b\n"; buf.String() != want {
+		t.Errorf("got %q, want %q", buf.String(), want)
 	}
 }
 
@@ -335,6 +385,9 @@ func TestYAMLWritersReadJSONEscapes(t *testing.T) {
 		write func() ([]byte, error)
 	}{
 		{"EncodeObjectsToYAML", func() ([]byte, error) { return EncodeObjectsToYAML([]*client.Object{&obj}) }},
+		{"EncodeObjectsToYAMLWithOptions/KubernetesFieldOrder", func() ([]byte, error) {
+			return EncodeObjectsToYAMLWithOptions([]*client.Object{&obj}, EncodeOptions{KubernetesFieldOrder: true})
+		}},
 		{"EncodeObjectsTo/yaml", func() ([]byte, error) {
 			out, err := EncodeObjectsTo([]*client.Object{&obj}, true)
 			return bytes.TrimSuffix(out, []byte("---\n")), err
