@@ -6,6 +6,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -92,13 +93,26 @@ func mapToNode(m map[string]any, topLevel bool) *yaml.Node {
 	}
 	keys := sortedKeys(m, topLevel)
 	for _, k := range keys {
-		keyNode := &yaml.Node{
-			Kind:  yaml.ScalarNode,
-			Value: k,
-			Tag:   "!!str",
+		node.Content = append(node.Content, stringNode(k), valueToNode(m[k]))
+	}
+	return node
+}
+
+// stringNode builds the scalar node of a string, as a value or as a map key. The
+// encoder picks a ready node's style without two checks it makes for a Go
+// string, so two kinds of string are quoted here: a YAML 1.1 boolean, which
+// sigs.k8s.io/yaml reads as a bool when written plain, and a string of several
+// lines that starts with a tab, whose literal block no reader parses.
+func stringNode(s string) *yaml.Node {
+	node := &yaml.Node{Kind: yaml.ScalarNode, Value: s, Tag: "!!str"}
+	switch s {
+	case "y", "Y", "yes", "Yes", "YES", "n", "N", "no", "No", "NO",
+		"on", "On", "ON", "off", "Off", "OFF":
+		node.Style = yaml.DoubleQuotedStyle
+	default:
+		if strings.HasPrefix(s, "\t") && strings.Contains(s, "\n") {
+			node.Style = yaml.DoubleQuotedStyle
 		}
-		valNode := valueToNode(m[k])
-		node.Content = append(node.Content, keyNode, valNode)
 	}
 	return node
 }
@@ -139,11 +153,7 @@ func valueToNode(v any) *yaml.Node {
 	case float64:
 		return floatToNode(val)
 	case string:
-		return &yaml.Node{
-			Kind:  yaml.ScalarNode,
-			Value: val,
-			Tag:   "!!str",
-		}
+		return stringNode(val)
 	case []any:
 		node := &yaml.Node{
 			Kind: yaml.SequenceNode,
@@ -156,11 +166,7 @@ func valueToNode(v any) *yaml.Node {
 		return mapToNode(val, false)
 	default:
 		// Fallback: render as string
-		return &yaml.Node{
-			Kind:  yaml.ScalarNode,
-			Value: fmt.Sprintf("%v", val),
-			Tag:   "!!str",
-		}
+		return stringNode(fmt.Sprintf("%v", val))
 	}
 }
 

@@ -305,8 +305,12 @@ space and refused the others (go-kure/kure#1129).
 The Kubernetes field order keeps the line break a string starts with, and writes the string `<<`
 quoted. Before, it dropped that line break from a string it wrote as a block (`|`), so `"\nx"`
 read back as `"x"`, and it wrote `<<` plain, which a reader takes for a merge key where it is a
-map key. The other writers still write a map key `<<` plain: a map or a list of maps under it is
-read back merged into its parent, without an error, and any other value under it fails to read.
+map key. It also writes double-quoted the YAML 1.1 booleans (`y`, `n`, `yes`, `no`, `on`, `off`,
+in lower case, capitalised or in upper case) and a string of several lines that starts with a tab.
+Before, `sigs.k8s.io/yaml` read such a word back as a bool, in a value and in a key, and the block
+written for such a tab did not parse. The other writers still write a map key `<<` plain: a map or
+a list of maps under it is read back merged into its parent, without an error, and any other value
+under it fails to read.
 
 `Marshal`, `Buffer.Marshal` and `EncodeObjectsTo` also write a string that an object's own JSON
 spells with an escape YAML 1.1 lacks, such as `\/` or a UTF-16 surrogate pair. They refused it
