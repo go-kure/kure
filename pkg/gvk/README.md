@@ -109,8 +109,12 @@ fmt.Printf("%+v\n", converted)
 
 ### Parsing helpers
 
-`ParseSingle`, `ParseMultiple` (documents separated by `---`) and `ParseStream` (an `io.Reader`)
-decode YAML into `TypedWrapper` values for a registry. They take a `*ParseOptions`
+`ParseSingle`, `ParseMultiple` (a byte slice) and `ParseStream` (an `io.Reader`)
+decode YAML into `TypedWrapper` values for a registry. `ParseSingle` reads the first document and
+ignores the rest; use `ParseMultiple` for several. `ParseMultiple` and `ParseStream` read every
+document as the YAML library does. They skip a document that is empty, holds only comments or is
+null, and an error names the document, counted from 1 with the skipped ones included.
+All three take a `*ParseOptions`
 (`StrictGVK`, `AllowUnknownTypes`; `DefaultParseOptions` sets the first and clears the second),
 but every one of them ignores it today: the parameter is reserved. `ValidateGVK` checks that a
 `GVK` has a kind and a version; the group may be empty for core types, and `ParseAPIVersion`

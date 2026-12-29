@@ -283,3 +283,73 @@ this is: [invalid
 		t.Error("expected error for invalid document in multi-doc, got nil")
 	}
 }
+
+func TestParseMultiple_EveryDocument(t *testing.T) {
+	registry := gvk.NewRegistry[TestConfig]()
+	registry.Register(gvk.GVK{Group: "test.io", Version: "v1", Kind: "TestConfig"}, func() TestConfig {
+		return TestConfig{}
+	})
+	parsers := map[string]func(string) ([]*gvk.TypedWrapper[TestConfig], error){
+		"ParseMultiple": func(in string) ([]*gvk.TypedWrapper[TestConfig], error) {
+			return gvk.ParseMultiple([]byte(in), registry, nil)
+		},
+		"ParseStream": func(in string) ([]*gvk.TypedWrapper[TestConfig], error) {
+			return gvk.ParseStream(strings.NewReader(in), registry, nil)
+		},
+	}
+
+	a := "apiVersion: test.io/v1\nkind: TestConfig\nmetadata:\n  name: a\n"
+	b := strings.Replace(a, "name: a", "name: b", 1)
+	empty := "---\n# only a comment\n---\nnull\n---\n!<tag:yaml.org,2002:null> ~\n---\n"
+
+	tests := []struct {
+		name  string
+		input string
+		want  string // names of the returned documents
+	}{
+		{"LF", a + "---\n" + b, "a b"},
+		{"CRLF", strings.ReplaceAll(a+"---\n"+b, "\n", "\r\n"), "a b"},
+		{"comment after separator", a + "--- # second\n" + b, "a b"},
+		{"space after separator", a + "--- \n" + b, "a b"},
+		{"tab after separator", a + "---\t\n" + b, "a b"},
+		{"document on separator line", a + "--- {apiVersion: test.io/v1, kind: TestConfig, metadata: {name: b}}\n", "a b"},
+		{"indented --- in block text", a + "spec:\n  value: |\n    ---\n---\n" + b, "a b"},
+		{"indented --- in quoted text", a + "spec:\n  value: \"x\n    ---\n    y\"\n---\n" + b, "a b"},
+		{"end marker and separator", a + "...\n---\n" + b, "a b"},
+		{"alias to earlier anchor", a + "spec: &s {name: x}\n---\n" + b + "spec: *s\n", "a b"},
+		{"YAML directive", "%YAML 1.1\n---\n" + a, "a"},
+		{"empty documents", empty + a + empty + b + empty, "a b"},
+		{"only comments", "# nothing\n", ""},
+		{"only separators", "---\n---\n", ""},
+		{"empty input", "", ""},
+	}
+	// Each error names its document, counted from 1, empty documents included.
+	failures := []struct{ input, want string }{
+		{a + "---\n# empty\n--- # third\nkind: [broken\n", "failed to decode YAML document 3"},
+		{a + "---\nnull\n--- # third\nkind: TestConfig\n", "failed to unmarshal document 3"},
+		{a + "...\n" + b, "failed to decode YAML document 2"},
+	}
+
+	for fn, parse := range parsers {
+		for _, tt := range tests {
+			t.Run(fn+"/"+tt.name, func(t *testing.T) {
+				wrappers, err := parse(tt.input)
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				names := make([]string, 0, len(wrappers))
+				for _, w := range wrappers {
+					names = append(names, w.GetName())
+				}
+				if got := strings.Join(names, " "); got != tt.want || len(wrappers) != len(strings.Fields(tt.want)) {
+					t.Errorf("got %d documents %q, want %q", len(wrappers), got, tt.want)
+				}
+			})
+		}
+		for _, tt := range failures {
+			if _, err := parse(tt.input); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("%s(%q): error %v, want %q", fn, tt.input, err, tt.want)
+			}
+		}
+	}
+}
