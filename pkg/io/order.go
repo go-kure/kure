@@ -98,11 +98,13 @@ func mapToNode(m map[string]any, topLevel bool) *yaml.Node {
 	return node
 }
 
-// stringNode builds the scalar node of a string, as a value or as a map key. The
-// encoder picks a ready node's style without two checks it makes for a Go
-// string, so two kinds of string are quoted here: a YAML 1.1 boolean, which
-// sigs.k8s.io/yaml reads as a bool when written plain, and a string of several
-// lines that starts with a tab, whose literal block no reader parses.
+// stringNode builds the scalar node of a string, as a value or as a map key. Two
+// kinds of string are double-quoted, because the encoder would write them so
+// that they do not read back. One is a YAML 1.1 boolean: the encoder quotes it
+// for a Go string but not for a ready node, and sigs.k8s.io/yaml reads it plain
+// as a bool. The other starts with a tab and holds a line feed: the encoder
+// writes it as a literal block with no indentation indicator, which no reader
+// parses.
 func stringNode(s string) *yaml.Node {
 	node := &yaml.Node{Kind: yaml.ScalarNode, Value: s, Tag: "!!str"}
 	switch s {
