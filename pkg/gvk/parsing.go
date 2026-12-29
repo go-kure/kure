@@ -64,7 +64,8 @@ func ParseStream[T any](reader io.Reader, registry *Registry[T], options *ParseO
 		// Skip an empty, comment-only or null document. The tag alone does not
 		// make a null: "!!null text" is an error, which the decode below reports.
 		root := node.Content[0]
-		if root.Kind == yaml.ScalarNode && root.ShortTag() == "!!null" && root.Decode(new(any)) == nil {
+		var value any
+		if root.ShortTag() == "!!null" && root.Decode(&value) == nil && value == nil {
 			continue
 		}
 

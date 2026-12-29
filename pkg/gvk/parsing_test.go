@@ -321,6 +321,7 @@ func TestParseMultiple_EveryDocument(t *testing.T) {
 		{"empty documents", empty + a + empty + b + empty, "a b"},
 		{"only comments", "# nothing\n", ""},
 		{"only separators", "---\n---\n", ""},
+		{"alias to a null", "--- &n null\n--- *n\n", ""},
 		{"empty input", "", ""},
 	}
 	// Each error names its document, counted from 1, empty documents included.
