@@ -2,6 +2,7 @@ package io
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -229,9 +230,13 @@ func jsonToYAML(j []byte) ([]byte, error) {
 // every value that function writes unchanged, only the order of keys can
 // differ from its output.
 func emitYAML(v any) ([]byte, error) {
-	out, err := yamlv2.Marshal(inKeyOrder(v))
+	standIn := ""
+	out, err := yamlv2.Marshal(inKeyOrder(v, &standIn))
 	if err != nil {
 		return nil, errors.Wrap(err, "write YAML")
+	}
+	if standIn != "" {
+		out = bytes.ReplaceAll(out, []byte(standIn), []byte(`"<<"`))
 	}
 	return out, nil
 }
@@ -241,17 +246,29 @@ func emitYAML(v any) ([]byte, error) {
 // itself with a comparison that is not transitive (x001, x00a, x01), so the
 // order it writes can differ from one call to the next. Lists are changed in
 // place.
-func inKeyOrder(v any) any {
+//
+// The emitter writes a key "<<" plain, a merge key to a reader, and cannot be
+// told to quote it. Such a key becomes *standIn, a random text drawn when first
+// needed, which the caller replaces by the quoted key in the output.
+func inKeyOrder(v any, standIn *string) any {
 	switch val := v.(type) {
 	case map[string]any:
 		out := make(yamlv2.MapSlice, 0, len(val))
 		for _, k := range slices.Sorted(maps.Keys(val)) {
-			out = append(out, yamlv2.MapItem{Key: k, Value: inKeyOrder(val[k])})
+			item := yamlv2.MapItem{Key: k, Value: inKeyOrder(val[k], standIn)}
+			if k == "<<" {
+				if *standIn == "" {
+					// The first byte keeps the emitter from quoting it.
+					*standIn = "q" + rand.Text()
+				}
+				item.Key = *standIn
+			}
+			out = append(out, item)
 		}
 		return out
 	case []any:
 		for i, item := range val {
-			val[i] = inKeyOrder(item)
+			val[i] = inKeyOrder(item, standIn)
 		}
 	}
 	return v

@@ -302,16 +302,17 @@ Every YAML writer of the package keeps every string as it is: `EncodeObjectsToYA
 read it back unchanged. Before, every writer but the Kubernetes field order changed NEL into a
 space and refused the others (go-kure/kure#1129).
 
-The Kubernetes field order keeps the line break a string starts with, and writes the string `<<`
-quoted. Before, it dropped that line break from a string it wrote as a block (`|`), so `"\nx"`
-read back as `"x"`, and it wrote `<<` plain, which a reader takes for a merge key where it is a
-map key. It also writes double-quoted the words YAML 1.1 takes for booleans besides `true` and
-`false` (`y`, `n`, `yes`, `no`, `on`, `off`, in lower case, capitalised or in upper case) and a
-string that starts with a tab and holds a line feed. Before, `sigs.k8s.io/yaml` read such a word
-back as a bool where it was a value and as `"true"` or `"false"` where it was a key, and a block
-written for a string that starts with a tab did not parse. The other writers still write a map key
-`<<` plain: a map or a list of maps under it is read back merged into its parent, without an error,
-and any other value under it fails to read.
+Every writer writes a map key `<<` quoted (go-kure/kure#1530). A plain `<<` is a merge key to a
+reader: written that way, the map under it read back merged into its parent without an error, or
+the document did not read at all.
+
+The Kubernetes field order keeps the line break a string starts with. Before, it dropped that line
+break from a string it wrote as a block (`|`), so `"\nx"` read back as `"x"`. It also writes
+double-quoted the words YAML 1.1 takes for booleans besides `true` and `false` (`y`, `n`, `yes`,
+`no`, `on`, `off`, in lower case, capitalised or in upper case) and a string that starts with a tab
+and holds a line feed. Before, `sigs.k8s.io/yaml` read such a word back as a bool where it was a
+value and as `"true"` or `"false"` where it was a key, and a block written for a string that starts
+with a tab did not parse.
 
 `Marshal`, `Buffer.Marshal` and `EncodeObjectsTo` also write a string that an object's own JSON
 spells with an escape YAML 1.1 lacks, such as `\/` or a UTF-16 surrogate pair. They refused it
