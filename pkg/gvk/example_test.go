@@ -3,7 +3,7 @@ package gvk_test
 import (
 	"fmt"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/go-kure/kure/pkg/gvk"
 )

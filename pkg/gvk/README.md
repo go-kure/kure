@@ -6,6 +6,17 @@ The `gvk` package provides shared infrastructure for Group, Version, Kind (GVK) 
 
 No other package in this repository imports `gvk`; only its own tests do. It is a standalone toolkit for programs that define their own versioned YAML types.
 
+## Moving from `gopkg.in/yaml.v3`
+
+`gvk` decodes with `go.yaml.in/yaml/v3` and does not know the types of `gopkg.in/yaml.v3`
+(`Node`, `TypeError`, a type's `UnmarshalYAML`). A program that mixes the two libraries can compile
+and still get an empty or partial value without an error, or in rare cases a panic. Two examples:
+`Unmarshal` of the old library into a `TypedWrapper` writes no `Spec`, and an `UnmarshalYAML` that
+takes the old node is not called.
+
+Change every import to the new library in one step. For a list of configs, write one `---` document
+per config and use `ParseMultiple`.
+
 ## Core Components
 
 | Component | Description |
@@ -18,7 +29,7 @@ No other package in this repository imports `gvk`; only its own tests do. It is 
 ## Usage
 
 Each block below is the body of an `Example` function in `example_test.go`, which `go test` runs:
-it imports this package as `gvk`, `gopkg.in/yaml.v3` (the YAML library whose `yaml.Node` the
+it imports this package as `gvk`, `go.yaml.in/yaml/v3` (the YAML library whose `yaml.Node` the
 wrapper decodes from), and `fmt` for the line that prints what the example built. The same file
 declares the example spec types `MyConfigType` (one `Replicas int` field), and `OldType` and
 `NewType`, whose one field is `Name` and `DisplayName` respectively.

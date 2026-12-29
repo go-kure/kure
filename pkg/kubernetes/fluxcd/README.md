@@ -205,7 +205,7 @@ fmt.Println(hr.Spec.Chart.Spec.Chart, string(hr.Spec.Values.Raw), hr.Spec.Values
 sugar helper cannot return one under the builder contract. Only a value that
 `encoding/json` refuses outright — a channel, a function, a NaN or `+Inf`
 float, a cyclic structure — reaches that panic. Decoded YAML can carry one:
-`gopkg.in/yaml.v3` decodes the legal YAML scalars `.nan` and `.inf` into a
+`go.yaml.in/yaml/v3` decodes the legal YAML scalars `.nan` and `.inf` into a
 `float64` NaN or `+Inf` without error. `sigs.k8s.io/yaml` converts through JSON
 and returns that error at decode time instead, so a map it produced always
 marshals. When values come from a decoder that could produce such a value,
