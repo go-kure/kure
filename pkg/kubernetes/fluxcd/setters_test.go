@@ -16,7 +16,7 @@ import (
 	"github.com/fluxcd/pkg/apis/kustomize"
 	"github.com/fluxcd/pkg/apis/meta"
 	sourcev1 "github.com/fluxcd/source-controller/api/v1"
-	yamlv3 "gopkg.in/yaml.v3"
+	yamlv3 "go.yaml.in/yaml/v3"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	sigsyaml "sigs.k8s.io/yaml"
@@ -1206,7 +1206,7 @@ func TestSetHelmReleaseValuesFromMap(t *testing.T) {
 }
 
 // TestSetHelmReleaseValuesFromMap_DecodedYAML pins the claim the godoc makes
-// about decoders (go-kure/kure#780): gopkg.in/yaml.v3 decodes .nan/.inf without error into
+// about decoders (go-kure/kure#780): go.yaml.in/yaml/v3 decodes .nan/.inf without error into
 // values the helper then panics on, while sigs.k8s.io/yaml refuses them at
 // decode time, so a map it returns always reaches the helper safely.
 func TestSetHelmReleaseValuesFromMap_DecodedYAML(t *testing.T) {

@@ -163,7 +163,7 @@ fmt.Println(repo.Spec.Reference.Branch, ks.Spec.SourceRef.Kind+"/"+ks.Spec.Sourc
 <!-- doc-example:end -->
 
 Helm values given as a map go through `fluxcd.SetHelmReleaseValuesFromMap`, which marshals them to
-JSON and panics on a value `encoding/json` refuses. Decoded YAML can carry one: `gopkg.in/yaml.v3`
+JSON and panics on a value `encoding/json` refuses. Decoded YAML can carry one: `go.yaml.in/yaml/v3`
 decodes `.nan` and `.inf` into a float NaN or infinity without error, while `sigs.k8s.io/yaml`
 returns that error at decode time. Decode with the latter, or marshal the values yourself and pass
 them to `fluxcd.SetHelmReleaseValues`.

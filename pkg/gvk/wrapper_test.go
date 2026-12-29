@@ -3,7 +3,7 @@ package gvk_test
 import (
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/go-kure/kure/pkg/gvk"
 )
@@ -327,6 +327,34 @@ func TestTypedWrapper_SetNamespace(t *testing.T) {
 			result := wrapper.GetNamespace()
 			if result != test.expectedNamespace {
 				t.Errorf("expected namespace %q, got %q", test.expectedNamespace, result)
+			}
+		})
+	}
+}
+
+// A list key beside a merge key, or inside a mapping merged into a map, is an
+// error, as any other unusable key is. With gopkg.in/yaml.v3 these inputs panicked.
+func TestParseSingle_ListKeyBesideMergeKey(t *testing.T) {
+	id := gvk.GVK{Group: "test.io", Version: "v1", Kind: "TestSpec"}
+	structs := gvk.NewRegistry[TestSpec]()
+	structs.Register(id, func() TestSpec { return TestSpec{} })
+	maps := gvk.NewRegistry[map[any]any]()
+	maps.Register(id, func() map[any]any { return nil })
+
+	const head = "apiVersion: test.io/v1\nkind: TestSpec\nspec:\n"
+	for name, parse := range map[string]func() error{
+		"beside the merge key of a struct": func() error {
+			_, err := gvk.ParseSingle([]byte(head+"  ? [a]\n  : b\n  <<: {field1: c}\n"), structs, nil)
+			return err
+		},
+		"inside a mapping merged into a map": func() error {
+			_, err := gvk.ParseSingle([]byte(head+"  <<:\n    ? [a]\n    : b\n"), maps, nil)
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if parse() == nil {
+				t.Error("expected an error for a list key")
 			}
 		})
 	}
