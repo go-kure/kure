@@ -302,6 +302,12 @@ Every YAML writer of the package keeps every string as it is: `EncodeObjectsToYA
 read it back unchanged. Before, every writer but the Kubernetes field order changed NEL into a
 space and refused the others (go-kure/kure#1129).
 
+The Kubernetes field order keeps the line break a string starts with, and writes the string `<<`
+quoted. Before, it dropped that line break from a string it wrote as a block (`|`), so `"\nx"`
+read back as `"x"`, and it wrote `<<` plain, which a reader takes for a merge key where it is a
+map key. The other writers still write a map key `<<` plain: a map or a list of maps under it is
+read back merged into its parent, without an error, and any other value under it fails to read.
+
 `Marshal`, `Buffer.Marshal` and `EncodeObjectsTo` also write a string that an object's own JSON
 spells with an escape YAML 1.1 lacks, such as `\/` or a UTF-16 surrogate pair. They refused it
 before. Every other string is written as before.
