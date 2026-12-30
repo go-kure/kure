@@ -414,7 +414,7 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
     - name: Check action pins
-      uses: go-kure/.github/.github/actions/check-action-pins@988d24ef9ea2ec872ac2b98aea74c68b14bcb8a9 # main
+      uses: go-kure/.github/.github/actions/check-action-pins@c579b818cf5bc017d58130bf28786cf8b9721b2e # main
 
   # A module that imports kure ignores kure's replace directives, so kure's own build
   # cannot see a graph that breaks it (go-kure/kure#1316). This job builds that view.
@@ -461,7 +461,7 @@ jobs:
     # This job has no path or event filter: full-tree PR and merge-queue scans
     # must use identical scope.
     - name: Check for downstream references
-      uses: go-kure/.github/.github/actions/check-forbidden-terms@988d24ef9ea2ec872ac2b98aea74c68b14bcb8a9 # main
+      uses: go-kure/.github/.github/actions/check-forbidden-terms@c579b818cf5bc017d58130bf28786cf8b9721b2e # main
 
     # Derives the canonical-guard checkout ref from the check-forbidden-terms
     # action pin above instead of carrying a second, independently-tracked
@@ -990,7 +990,7 @@ jobs:
         fi
 
     - name: Gate on reachable vulnerabilities
-      uses: go-kure/.github/.github/actions/govulncheck-gate@988d24ef9ea2ec872ac2b98aea74c68b14bcb8a9 # main
+      uses: go-kure/.github/.github/actions/govulncheck-gate@c579b818cf5bc017d58130bf28786cf8b9721b2e # main
       with:
         report: govulncheck.json
         # Accepted-risk advisories: reachable under symbol scan but not exploitable in
@@ -1315,7 +1315,7 @@ jobs:
       run: echo "$HOME/bin" >> $GITHUB_PATH
 
     - name: Validate docs map (code↔docs sync)
-      uses: go-kure/.github/.github/actions/check-doc-sync@988d24ef9ea2ec872ac2b98aea74c68b14bcb8a9 # main
+      uses: go-kure/.github/.github/actions/check-doc-sync@c579b818cf5bc017d58130bf28786cf8b9721b2e # main
 
     # check-doc-sync proves every package has a page; this proves the pages name
     # functions that still exist. The builder-contract epic removed several
@@ -1415,7 +1415,7 @@ jobs:
       run: hugo --baseURL "/" --destination .linkcheck --quiet
 
     - name: Check internal links (rendered site)
-      uses: go-kure/.github/.github/actions/check-links@988d24ef9ea2ec872ac2b98aea74c68b14bcb8a9 # main
+      uses: go-kure/.github/.github/actions/check-links@c579b818cf5bc017d58130bf28786cf8b9721b2e # main
       with:
         built-dir: site/.linkcheck
 
@@ -1567,7 +1567,7 @@ jobs:
 
     - name: Enforce docs-with-code (Layer 3)
       id: doc-gate
-      uses: go-kure/.github/.github/actions/check-doc-gate@988d24ef9ea2ec872ac2b98aea74c68b14bcb8a9 # main
+      uses: go-kure/.github/.github/actions/check-doc-gate@c579b818cf5bc017d58130bf28786cf8b9721b2e # main
       with:
         base-ref: origin/${{ github.base_ref }}
         skip: ${{ steps.docs-skip.outputs.skip }}
