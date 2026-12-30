@@ -58,7 +58,7 @@ require (
 	github.com/cloudnative-pg/cloudnative-pg v1.31.0
 	github.com/cloudnative-pg/machinery v0.7.1
 	github.com/cloudnative-pg/plugin-barman-cloud v0.16.0
-	github.com/controlplaneio-fluxcd/flux-operator v0.65.0
+	github.com/controlplaneio-fluxcd/flux-operator v0.66.0
 	github.com/envoyproxy/go-control-plane/envoy v1.40.0
 	github.com/external-secrets/external-secrets/apis v0.0.0-20261016092056-a82d14894fbc
 	github.com/fluxcd/flux2/v2 v2.10.2
@@ -243,8 +243,8 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
 	go4.org/netipx v0.0.0-20231129151722-fdeea329fbba // indirect
-	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/exp v0.0.0-20261119141654-b15d094f3610 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
+	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
