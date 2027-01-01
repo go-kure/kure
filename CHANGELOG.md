@@ -16,6 +16,98 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.8] - 2027-01-01
+
+### Breaking
+
+- Move to go.yaml.in/yaml/v3; pkg/gvk silently ignores gopkg.in/yaml.v3 types
+
+### Added
+
+- Answer which APIs a Cilium installation serves and installs
+- Register resource/v1 and flowcontrol/v1
+- Render a chart's objects in Helm's install order
+- Put a template file kept whole behind every other document
+- Render a chart for a given Kubernetes version
+- Give the kubeVersion refusal its own error type
+
+### Build
+
+- Update dependency hugo to v0.173.0
+- Update dependency hugo to v0.173.1
+- Update dependency hugo to v0.173.2
+- Update dependency lychee to v0.25.0
+- Update module go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc to v0.24.0 [security]
+- Update module go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp to v0.24.0 [security]
+- Update module go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc to v1.48.0 [security]
+- Update module github.com/controlplaneio-fluxcd/flux-operator to v0.66.0
+- Update dependency hugo to v0.174.0
+
+### CI
+
+- Raise the test timeout to 45m and the test job limit to 75m
+- Split the fluxcd tests over two jobs
+- Start no second CI run when a label is added
+- Strip an ack whose time sort failed, and offer no override on a fork
+- Remove the Codecov upload
+- Correct the Build Gate stage comment
+
+### Documentation
+
+- List planned functions and correct six sentences, Helm and Garage text
+- Narrow three function sentences and the Argo CD entry
+- Name the interfaces the wrapper check covers
+- Name the Cilium API functions in the library usage guide
+- Link the contribution rules from the README and the pull request form
+- State the key order of the YAML writers
+- Shorten the key order note
+- Say which documents keep a template file whole
+- Say precisely which strings the field order quotes
+- Assess flux-operator v0.66 and widen the supported range
+- Keep the broker endpoint forms in the rendered table
+
+### Fixed
+
+- Set the site language with locale instead of languageCode
+- Report a wrapper that hides GenerateContext
+- Read the configuration as Cilium does, and export only with a cluster ID
+- Read the upper-case spelling of a key, as Cilium does
+- Split a feature gate marker that names two gates
+- Write YAML map keys in byte order on every call
+- Keep a string's leading line break in Kubernetes field order
+- Read every document with the YAML decoder
+- Report a null tag on content that is not a null
+- Skip a document that is an alias to a null
+- Quote YAML booleans and a leading tab in Kubernetes field order
+- Write the map key "<<" quoted in every writer
+
+### Maintenance
+
+- Update go-kure/.github digest to ff97d10
+- Update go-kure/.github digest to d381e87
+- Update go-kure/.github digest to 8421e95
+- Update go-kure/.github digest to a8a01a8
+- Update go-kure/.github digest to af480c2
+- Update go-kure/.github digest to 0efa3ed
+- Remove what the removed generators left behind
+- Update go-kure/.github digest to 8721b50
+- Update go-kure/.github digest to 988d24e
+- Update go-kure/.github digest to c579b81
+
+### Testing
+
+- Give the shared-Lists refusal test three minutes
+- Run the tests without network access
+- Run the integration tests in the normal test run
+- Check the OCI source in the gotk tests, read .yml samples
+- Compare Cilium's CRD selection with a stored copy
+- Hold the registration of the Multi-Cluster Services CRD installer
+- Compare calls and keep reference bytes in the key order tests
+- Skip reordering a reference that was refused
+- Hold the YAML name of fluxMode
+- Cover every value of a key "<<" at every place
+- Pin the refusal's words and that a bad version is not one
+
 ## [0.2.0-rc.7] - 2026-12-21
 
 ### Build
