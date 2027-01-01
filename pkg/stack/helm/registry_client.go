@@ -1,6 +1,8 @@
 package helm
 
 import (
+	stderrors "errors"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -40,6 +42,55 @@ func pullClient(hc *http.Client) (*registry.Client, error) {
 	}
 	authorizer.SetUserAgent(helmUserAgent)
 	return newRegistryClient(append(opts, registry.ClientOptAuthorizer(authorizer))...)
+}
+
+// TokenRealmError is the refusal of the token service a registry names when it
+// asks for a bearer token: its realm, or a redirect of the token request, is on
+// an address kure refuses, uses plain http for a registry contacted over https,
+// or has a scheme other than http and https. Find it with errors.As. Its own
+// text names no address and no host. The registry library's error, which does,
+// is below it (errors.Unwrap). RenderChartFromArchive pulls nothing and never
+// returns it.
+type TokenRealmError struct {
+	err error
+}
+
+// Error says what a person can do next, in words that are always the same.
+func (e *TokenRealmError) Error() string {
+	return "the registry names a token service on an address, or over a scheme, that kure does not use; " +
+		"its name is in the wrapped error"
+}
+
+// Unwrap returns the registry library's error.
+func (e *TokenRealmError) Unwrap() error { return e.err }
+
+// pullChart pulls ref with client. Every pull goes through it, so that a refusal
+// of the token service is a *TokenRealmError and nothing else is one.
+func pullChart(client *registry.Client, ref string) (*registry.PullResult, error) {
+	result, err := client.Pull(ref)
+	if refusedTokenRealm(err) {
+		return nil, &TokenRealmError{err: err}
+	}
+	return result, err
+}
+
+// refusedTokenRealm reports whether err holds the registry library's refusal of
+// a token realm's address or scheme. The library returns plain text: a fixed
+// format with no cause, directly around errors.New of the refusal. Both halves
+// are asked for, because a registry's response body reaches an error's text
+// too, but as an error code of the library's own type.
+func refusedTokenRealm(err error) bool {
+	for err != nil {
+		inner := stderrors.Unwrap(err)
+		if fmt.Sprintf("%T", err) == "*fmt.wrapError" && fmt.Sprintf("%T", inner) == "*errors.errorString" {
+			text := inner.Error()
+			if strings.HasPrefix(text, `bearer realm host "`) || strings.HasPrefix(text, `bearer realm "`) {
+				return true
+			}
+		}
+		err = inner
+	}
+	return false
 }
 
 // helmUserAgent is the user agent of a registry.NewClient client. Helm builds it

@@ -276,7 +276,8 @@ func (ro renderOptions) capabilities() (*common.Capabilities, error) {
 }
 
 // KubeVersionError is the refusal of a chart whose Chart.yaml kubeVersion does
-// not fit the version WithKubeVersion gave. Find it with errors.As.
+// not fit the version WithKubeVersion gave. A constraint Helm cannot read fits
+// no version, so it is refused the same way. Find it with errors.As.
 type KubeVersionError struct {
 	// Constraint is the chart's kubeVersion, as Chart.yaml has it.
 	Constraint string
@@ -362,7 +363,8 @@ func WithDigestVersion() RenderOption {
 // when the config holds no authentication, the platform's default helper if one
 // is installed), then the local Docker credential store (~/.docker/config.json)
 // for a host the first returns no credential for. A token realm on a private or
-// shared address is refused, unless its host name is the registry's own.
+// shared address is refused, unless its host name is the registry's own, with a
+// *TokenRealmError.
 //
 // HTTP repositories: chartURL must start with "http://" or "https://", with the
 // chart name as the last path segment (e.g. "https://charts.example.com/myapp").
@@ -472,7 +474,7 @@ func renderOCI(chartURL, version string, values map[string]any, ro renderOptions
 	if err != nil {
 		return nil, errors.Wrap(err, "create registry client")
 	}
-	result, err := client.Pull(chartURL + ":" + version)
+	result, err := pullChart(client, chartURL+":"+version)
 	if err != nil {
 		return nil, ro.stopped(errors.Wrapf(err, "pull chart %s:%s", chartURL, version))
 	}
@@ -664,7 +666,7 @@ func checkedPull(client *registry.Client, chartURL, version string, root *regist
 // WithDigest selects from the single child of an index naming one image
 // manifest, for the error to name it and its remedy.
 func pullChild(client *registry.Client, chartURL, version, digest string, selected bool) (*registry.PullResult, error) {
-	child, err := client.Pull(chartURL + "@" + digest)
+	child, err := pullChart(client, chartURL+"@"+digest)
 	if err != nil {
 		if !strings.HasPrefix(digest, "sha256:") {
 			err = errors.Wrap(err, "a child listed with a digest other than sha256 fails its own pull when the registry sends it with a known length and no Docker-Content-Digest")
@@ -914,7 +916,7 @@ func pullOCIArchive(archiveURL string, hosts *hostSet, ro renderOptions) ([]byte
 	// The reference is the one Helm's OCI getter pulled: the URL without its
 	// scheme, the render passing it no version.
 	ref := strings.TrimPrefix(archiveURL, registry.OCIScheme+"://")
-	result, err := client.Pull(ref)
+	result, err := pullChart(client, ref)
 	if err != nil {
 		return nil, errors.Wrapf(err, "download chart %s", archiveURL)
 	}
