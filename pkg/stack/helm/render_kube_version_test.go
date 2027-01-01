@@ -49,8 +49,8 @@ func assertRendersFor(t *testing.T, out []byte, err error, want string) {
 func assertKubeVersionRefused(t *testing.T, err error, constraint, version string) {
 	t.Helper()
 	want := "chart requires kubeVersion: " + constraint + " which is incompatible with Kubernetes " + version
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("error = %v, want %q", err, want)
+	if err == nil || err.Error() != want {
+		t.Errorf("error = %v, want exactly %q", err, want)
 	}
 	var refused *KubeVersionError
 	if !stderrors.As(err, &refused) {
@@ -135,6 +135,9 @@ func TestRenderChart_KubeVersionUnreadable(t *testing.T) {
 				want := fmt.Sprintf("invalid Kubernetes version %q", version)
 				if err == nil || !strings.Contains(err.Error(), want) {
 					t.Errorf("error = %v, want %q", err, want)
+				}
+				if refused := (*KubeVersionError)(nil); stderrors.As(err, &refused) {
+					t.Errorf("error = %v is a *KubeVersionError, want the caller's input refused", err)
 				}
 			}
 			src := newMemSource()
