@@ -16,6 +16,16 @@ All notable changes to this project will be documented in this file.
 > `DNS01Provider`, `SourceMover` and `DestinationMover` sums and the values that layer injected.
 > Every removed function, type and field is mapped to the upstream field that replaces it in
 > [Builder contract: release 2 migration notes](https://github.com/go-kure/kure/blob/main/docs/builder-contract-release-2.md).
+## [0.2.0-rc.9] - 2027-01-01
+
+### Added
+
+- Give a refused token service its own error type
+
+### Documentation
+
+- Say which refused token redirect has no TokenRealmError
+
 ## [0.2.0-rc.8] - 2027-01-01
 
 ### Breaking
