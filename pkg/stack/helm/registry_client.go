@@ -50,7 +50,9 @@ func pullClient(hc *http.Client) (*registry.Client, error) {
 // or has a scheme other than http and https. Find it with errors.As. Its own
 // text names no address and no host. The registry library's error, which does,
 // is below it (errors.Unwrap). RenderChartFromArchive pulls nothing and never
-// returns it.
+// returns it. A 307 or 308 redirect to another origin of a token request that
+// carries an identity token is refused by the library before it looks at the
+// target, and is not a TokenRealmError.
 type TokenRealmError struct {
 	err error
 }
