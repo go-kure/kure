@@ -121,6 +121,11 @@ func RenderChartFromArchive(archive []byte, values map[string]any, opts ...Rende
 	if ro.digestSet || ro.digestVersion {
 		return nil, errors.New("WithDigest and WithDigestVersion are not supported for a chart archive: only an OCI chart has a manifest digest")
 	}
+	// Refused before the archive is loaded, as RenderChart refuses it before a
+	// fetch.
+	if _, err := ro.capabilities(); err != nil {
+		return nil, err
+	}
 	chrt, err := loader.LoadArchive(bytes.NewReader(archive))
 	if err != nil {
 		return nil, errors.Wrap(err, "load chart archive")

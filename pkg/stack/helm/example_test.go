@@ -62,6 +62,20 @@ func ExampleWithReleaseName() {
 	fmt.Print(string(manifests))
 }
 
+func ExampleWithKubeVersion() {
+	manifests, err := helm.RenderChart(
+		"oci://registry.example.com/charts/cilium",
+		"1.16.5",
+		nil,
+		// the version of the cluster the manifests are for
+		helm.WithKubeVersion("1.35.2"),
+	)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Print(string(manifests))
+}
+
 func ExampleWithDigest() {
 	manifests, err := helm.RenderChart(
 		"oci://registry.example.com/charts/cilium",

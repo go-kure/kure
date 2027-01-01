@@ -49,7 +49,9 @@ type renderOptions struct {
 	digest        string
 	digestSet     bool
 	digestVersion bool
-	source        ContentSource
+	// kubeVersion is WithKubeVersion's string; empty means none was given.
+	kubeVersion string
+	source      ContentSource
 	// urlCheck (WithURLCheck) and addressCheck (WithAddressCheck) are the
 	// caller's checks; gate puts the fetch's requests to them, and is nil
 	// when neither was given.
@@ -88,7 +90,8 @@ func (ro renderOptions) stopped(err error) error {
 }
 
 // RenderOption customizes how a chart is rendered: the release identity, the
-// digest an OCI chart must match, or the version an OCI chart renders at.
+// Kubernetes version it renders for, the digest an OCI chart must match, or the
+// version an OCI chart renders at.
 // Without options, rendering uses release "release" in namespace "default" —
 // the defaults renderChart always used prior to this option's introduction.
 type RenderOption func(*renderOptions)
@@ -246,6 +249,47 @@ func WithNamespace(namespace string) RenderOption {
 	return func(o *renderOptions) { o.namespace = namespace }
 }
 
+// WithKubeVersion renders for a Kubernetes version, read as `helm template
+// --kube-version` reads it, and refuses a chart whose Chart.yaml kubeVersion it
+// does not fit. Without this option, or with "", that constraint is not judged.
+// A version such as 1.35 counts as 1.35.0, so give the patch level if you know
+// it.
+func WithKubeVersion(version string) RenderOption {
+	return func(o *renderOptions) { o.kubeVersion = version }
+}
+
+// capabilities returns what the templates see as .Capabilities: Helm's default
+// ones, in a copy holding WithKubeVersion's version when one was given.
+func (ro renderOptions) capabilities() (*common.Capabilities, error) {
+	if ro.kubeVersion == "" {
+		return common.DefaultCapabilities, nil
+	}
+	v, err := common.ParseKubeVersion(ro.kubeVersion)
+	if err != nil {
+		return nil, errors.Wrapf(err, "invalid Kubernetes version %q", ro.kubeVersion)
+	}
+	// DefaultCapabilities is shared by the process.
+	caps := common.DefaultCapabilities.Copy()
+	caps.KubeVersion = *v
+	return caps, nil
+}
+
+// checkKubeVersion refuses a chart whose Chart.yaml kubeVersion v does not fit,
+// with the test and the words of Helm's install, which judges the chart it
+// installs and none of its subcharts.
+func checkKubeVersion(chrt chartpkg.Charter, v common.KubeVersion) error {
+	// The accessor reads a v2 and a v3 chart; Helm's v3 type is internal.
+	acc, err := chartpkg.NewAccessor(chrt)
+	if err != nil {
+		return errors.Wrap(err, "read chart metadata")
+	}
+	constraint, _ := acc.MetadataAsMap()["KubeVersion"].(string)
+	if constraint != "" && !v2util.IsCompatibleRange(constraint, v.String()) {
+		return errors.Errorf("chart requires kubeVersion: %s which is incompatible with Kubernetes %s", constraint, v.Version)
+	}
+	return nil
+}
+
 // WithDigest pins an OCI chart to a manifest digest: "sha256:" followed by 64
 // lowercase hex characters. RenderChart renders the manifest with that digest
 // and nothing else. It still pulls chartURL:version. When the manifest it
@@ -319,7 +363,9 @@ func WithDigestVersion() RenderOption {
 // rendered, and aliases and import-values apply.
 // opts customizes the release identity (name, namespace); see WithReleaseName
 // and WithNamespace. Without opts, rendering uses release "release" in
-// namespace "default". WithDigest pins an OCI chart to a manifest digest;
+// namespace "default". WithKubeVersion renders for a given Kubernetes version
+// instead of the Helm library's default one. WithDigest pins an OCI chart to a
+// manifest digest;
 // WithDigestVersion renders it at its digest-qualified version;
 // WithContentSource serves a chart from a caller's store instead of the
 // network, and hands that store each chart fetched; WithURLCheck lets the
@@ -356,6 +402,10 @@ func RenderChart(chartURL, version string, values map[string]any, opts ...Render
 	}
 	if ro.digestSet && !digestPattern.MatchString(ro.digest) {
 		return nil, errors.Errorf("invalid chart digest %q: must be sha256: followed by 64 lowercase hex characters", ro.digest)
+	}
+	// An unreadable Kubernetes version is refused before anything is fetched.
+	if _, err := ro.capabilities(); err != nil {
+		return nil, err
 	}
 	switch {
 	case strings.HasPrefix(chartURL, "oci://"):
@@ -901,6 +951,10 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 	if err := ro.context().Err(); err != nil {
 		return nil, err
 	}
+	caps, err := ro.capabilities()
+	if err != nil {
+		return nil, err
+	}
 	// Helm's install runs this on the caller's values before it builds the render
 	// values: it drops disabled subcharts and applies aliases and import-values.
 	// It changes the chart, so every render loads its own.
@@ -914,9 +968,14 @@ func renderChart(chrt chartpkg.Charter, values map[string]any, opts ...RenderOpt
 		Namespace: ro.namespace,
 		IsInstall: true,
 		Revision:  1, // the first install, as Helm numbers it
-	}, common.DefaultCapabilities)
+	}, caps)
 	if err != nil {
 		return nil, errors.Wrap(err, "build render values")
+	}
+	if ro.kubeVersion != "" {
+		if err := checkKubeVersion(chrt, caps.KubeVersion); err != nil {
+			return nil, err
+		}
 	}
 	rendered, err := engine.Render(chrt, renderVals)
 	if err != nil {
