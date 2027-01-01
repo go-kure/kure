@@ -111,8 +111,11 @@ fmt.Print(string(manifests))
 
 With a version given, the chart's `kubeVersion` constraint in Chart.yaml is judged, as `helm install`
 judges it: a chart the version does not fit is refused, and the error names the constraint and the
-version. Subcharts' constraints are not judged. Without the option no constraint is judged. A version
-such as `1.35` counts as `1.35.0`, so give the patch level if you know it.
+version. That refusal is a `*helm.KubeVersionError` holding both, which `errors.As` finds, so a caller
+can tell it from a chart that could not be fetched or rendered. Subcharts' constraints are not judged.
+Without the option no constraint is judged. A version such as `1.35` counts as `1.35.0`, so give the
+patch level if you know it. Helm itself installs no chart with `apiVersion: v3`; kure renders one and
+judges its constraint the same way.
 
 **Digest pinning (OCI only, optional):**
 
@@ -342,8 +345,15 @@ func WithNamespace(namespace string) RenderOption
 
 // WithKubeVersion renders for a Kubernetes version, as `helm template
 // --kube-version` reads it, and refuses a chart whose Chart.yaml kubeVersion it
-// does not fit.
+// does not fit, with a *KubeVersionError.
 func WithKubeVersion(version string) RenderOption
+
+// KubeVersionError is the refusal of a chart whose Chart.yaml kubeVersion does
+// not fit the version WithKubeVersion gave.
+type KubeVersionError struct {
+	Constraint string // the chart's kubeVersion
+	Version    string // the Kubernetes version, "1.35" written as "v1.35"
+}
 
 // WithURLCheck asks check about the URL of every HTTP request a chart fetch
 // makes; an error refuses the request and stops the render.

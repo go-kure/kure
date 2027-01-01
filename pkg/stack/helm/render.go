@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	stderrors "errors"
+	"fmt"
 	"maps"
 	"net"
 	"net/http"
@@ -251,9 +252,9 @@ func WithNamespace(namespace string) RenderOption {
 
 // WithKubeVersion renders for a Kubernetes version, read as `helm template
 // --kube-version` reads it, and refuses a chart whose Chart.yaml kubeVersion it
-// does not fit. Without this option, or with "", that constraint is not judged.
-// A version such as 1.35 counts as 1.35.0, so give the patch level if you know
-// it.
+// does not fit, with a *KubeVersionError. Without this option, or with "", that
+// constraint is not judged. A version such as 1.35 counts as 1.35.0, so give
+// the patch level if you know it.
 func WithKubeVersion(version string) RenderOption {
 	return func(o *renderOptions) { o.kubeVersion = version }
 }
@@ -274,6 +275,21 @@ func (ro renderOptions) capabilities() (*common.Capabilities, error) {
 	return caps, nil
 }
 
+// KubeVersionError is the refusal of a chart whose Chart.yaml kubeVersion does
+// not fit the version WithKubeVersion gave. Find it with errors.As.
+type KubeVersionError struct {
+	// Constraint is the chart's kubeVersion, as Chart.yaml has it.
+	Constraint string
+	// Version is the Kubernetes version the render was for, as Helm writes it:
+	// "1.35" is "v1.35".
+	Version string
+}
+
+// Error names the constraint and the version, in the words of Helm's install.
+func (e *KubeVersionError) Error() string {
+	return fmt.Sprintf("chart requires kubeVersion: %s which is incompatible with Kubernetes %s", e.Constraint, e.Version)
+}
+
 // checkKubeVersion refuses a chart whose Chart.yaml kubeVersion v does not fit,
 // with the test and the words of Helm's install, which judges the chart it
 // installs and none of its subcharts.
@@ -285,7 +301,7 @@ func checkKubeVersion(chrt chartpkg.Charter, v common.KubeVersion) error {
 	}
 	constraint, _ := acc.MetadataAsMap()["KubeVersion"].(string)
 	if constraint != "" && !v2util.IsCompatibleRange(constraint, v.String()) {
-		return errors.Errorf("chart requires kubeVersion: %s which is incompatible with Kubernetes %s", constraint, v.Version)
+		return &KubeVersionError{Constraint: constraint, Version: v.Version}
 	}
 	return nil
 }

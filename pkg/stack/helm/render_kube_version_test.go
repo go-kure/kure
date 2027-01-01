@@ -3,6 +3,8 @@ package helm
 import (
 	stderrors "errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strings"
@@ -42,11 +44,47 @@ func assertRendersFor(t *testing.T, out []byte, err error, want string) {
 	}
 }
 
+// assertKubeVersionRefused checks the refusal's words, and that a caller finds
+// it by its type, with the constraint and the version.
 func assertKubeVersionRefused(t *testing.T, err error, constraint, version string) {
 	t.Helper()
 	want := "chart requires kubeVersion: " + constraint + " which is incompatible with Kubernetes " + version
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("error = %v, want %q", err, want)
+	}
+	var refused *KubeVersionError
+	if !stderrors.As(err, &refused) {
+		t.Errorf("error = %v, want a *KubeVersionError", err)
+		return
+	}
+	if refused.Constraint != constraint || refused.Version != version {
+		t.Errorf("refusal = %+v, want constraint %q and version %q", *refused, constraint, version)
+	}
+}
+
+// RenderChart returns the refusal of a chart it fetched with its type.
+func TestRenderChart_KubeVersionRefusalFetched(t *testing.T) {
+	usePlainHTTPRegistry(t)
+	archive := buildFilesChartTar(t, map[string]string{
+		"testchart/Chart.yaml": "apiVersion: v2\nname: testchart\nversion: 0.1.0\nkubeVersion: \">=1.30.0\"\n",
+	})
+	oci := newFakeRegistryWithChart(t, "1", "0.1.0", "0.1.0", archive)
+	var repoURL string
+	repo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/index.yaml" {
+			_, _ = w.Write([]byte(minimalIndexYAML("testchart", "0.1.0", repoURL+"/testchart-0.1.0.tgz")))
+			return
+		}
+		_, _ = w.Write(archive)
+	}))
+	t.Cleanup(repo.Close)
+	repoURL = repo.URL
+
+	for name, chartURL := range map[string]string{"OCI": oci.chartURL(), "HTTP": repo.URL + "/testchart"} {
+		t.Run(name, func(t *testing.T) {
+			_, err := RenderChart(chartURL, "0.1.0", nil, WithKubeVersion("1.29"))
+			assertKubeVersionRefused(t, err, ">=1.30.0", "v1.29")
+		})
 	}
 }
 
@@ -99,12 +137,17 @@ func TestRenderChart_KubeVersionUnreadable(t *testing.T) {
 					t.Errorf("error = %v, want %q", err, want)
 				}
 			}
+			src := newMemSource()
 			for _, chartURL := range []string{"https://charts.invalid/testchart", "oci://registry.invalid/testchart"} {
-				_, err := RenderChart(chartURL, "0.1.0", nil, WithKubeVersion(version), WithURLCheck(check))
+				_, err := RenderChart(chartURL, "0.1.0", nil,
+					WithKubeVersion(version), WithURLCheck(check), WithContentSource(src))
 				assertUnreadable(t, err)
 			}
 			if asked != 0 {
 				t.Errorf("%d requests were about to be sent, want none", asked)
+			}
+			if len(src.lookups) != 0 {
+				t.Errorf("the content source was asked for %v, want no lookup", src.lookups)
 			}
 			_, err := RenderChartFromArchive([]byte("not an archive"), nil, WithKubeVersion(version))
 			assertUnreadable(t, err)
