@@ -86,6 +86,34 @@ fmt.Print(string(manifests))
 ```
 <!-- doc-example:end -->
 
+**Kubernetes version (optional):**
+
+A render has no cluster to ask, so `.Capabilities.KubeVersion` is the Helm library's default one.
+`WithKubeVersion` names the version to render for, in the forms `helm template --kube-version` reads
+(`1.35`, `v1.35.2`); anything it cannot read is an error before a chart is fetched. The rest of
+`.Capabilities`, `APIVersions` included, stays the Helm library's.
+
+<!-- doc-example: pkg/stack/helm ExampleWithKubeVersion -->
+```go
+manifests, err := helm.RenderChart(
+    "oci://registry.example.com/charts/cilium",
+    "1.16.5",
+    nil,
+    // the version of the cluster the manifests are for
+    helm.WithKubeVersion("1.35.2"),
+)
+if err != nil {
+    panic(err)
+}
+fmt.Print(string(manifests))
+```
+<!-- doc-example:end -->
+
+With a version given, the chart's `kubeVersion` constraint in Chart.yaml is judged, as `helm install`
+judges it: a chart the version does not fit is refused, and the error names the constraint and the
+version. Subcharts' constraints are not judged. Without the option no constraint is judged. A version
+such as `1.35` counts as `1.35.0`, so give the patch level if you know it.
+
 **Digest pinning (OCI only, optional):**
 
 `WithDigest` pins an OCI chart to a manifest digest: `RenderChart` renders the manifest with that
@@ -291,8 +319,9 @@ out, err := helm.RenderChart(
 // version is the chart version tag (e.g. "1.16.5").
 // values are merged on top of the chart's default values.
 // opts customizes the release identity; see WithReleaseName and WithNamespace.
-// WithDigest pins an OCI chart to a manifest digest; WithDigestVersion renders
-// it at its digest-qualified version.
+// WithKubeVersion renders for a given Kubernetes version. WithDigest pins an
+// OCI chart to a manifest digest; WithDigestVersion renders it at its
+// digest-qualified version.
 // An OCI image index is rendered only when it names exactly one image
 // manifest, or when WithDigest names one of the image manifests it lists;
 // either child is pulled and rendered on its own. Any other index, a root
@@ -301,7 +330,8 @@ out, err := helm.RenderChart(
 func RenderChart(chartURL, version string, values map[string]any, opts ...RenderOption) ([]byte, error)
 
 // RenderOption customizes how a chart is rendered: the release identity, the
-// digest an OCI chart must match, or the version an OCI chart renders at.
+// Kubernetes version it renders for, the digest an OCI chart must match, or the
+// version an OCI chart renders at.
 type RenderOption func(*renderOptions)
 
 // WithReleaseName sets the release name used during rendering.
@@ -309,6 +339,11 @@ func WithReleaseName(name string) RenderOption
 
 // WithNamespace sets the release namespace used during rendering.
 func WithNamespace(namespace string) RenderOption
+
+// WithKubeVersion renders for a Kubernetes version, as `helm template
+// --kube-version` reads it, and refuses a chart whose Chart.yaml kubeVersion it
+// does not fit.
+func WithKubeVersion(version string) RenderOption
 
 // WithURLCheck asks check about the URL of every HTTP request a chart fetch
 // makes; an error refuses the request and stops the render.

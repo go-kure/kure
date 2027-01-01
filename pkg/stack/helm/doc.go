@@ -7,7 +7,9 @@
 // directory are not part of the result.
 // No Kubernetes cluster connection is required. RenderOption (WithReleaseName,
 // WithNamespace) overrides the default release identity ("release" in
-// "default"). WithDigest pins an OCI chart to a manifest digest: the render
+// "default"). WithKubeVersion renders for a given Kubernetes version and
+// refuses a chart whose kubeVersion constraint it does not fit. WithDigest pins
+// an OCI chart to a manifest digest: the render
 // is refused when the pulled manifest has another one, unless it is an image
 // index listing an image manifest with that digest, which is then pulled on
 // its own and rendered. WithDigestVersion
