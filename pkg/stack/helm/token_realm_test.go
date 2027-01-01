@@ -8,6 +8,8 @@ import (
 	stderrors "errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -100,6 +102,8 @@ func TestPullChart_TokenRealmScheme(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
+			// A token of the developer's own would leave the realm unasked.
+			registryConfigs(t)
 			fr := newFakeRegistry(t, "1")
 			fr.tokenRealm = tc.realm
 			hosts := hostHandlers{registryHost: http.HandlerFunc(fr.serve)}
@@ -113,6 +117,34 @@ func TestPullChart_TokenRealmScheme(t *testing.T) {
 			_, err = pullChart(client, registryHost+"/"+fr.repo+":0.1.0")
 			assertTokenRealmError(t, err, "bearer realm", tc.want)
 		})
+	}
+}
+
+// A 307 redirect to another origin of a token request that carries an identity
+// token is refused by the library before it looks at the target, even one on a
+// blocked address: an ordinary pull failure.
+func TestPullChart_TokenRequestBodyRedirect(t *testing.T) {
+	const registryHost, publicHost = "203.0.113.5", "203.0.113.7"
+	helmConfig, _ := registryConfigs(t)
+	if err := os.MkdirAll(filepath.Dir(helmConfig), 0o700); err != nil {
+		t.Fatalf("make config directory: %v", err)
+	}
+	if err := os.WriteFile(helmConfig, []byte(`{"auths":{"`+registryHost+`":{"identitytoken":"identity"}}}`), 0o600); err != nil {
+		t.Fatalf("write registry config: %v", err)
+	}
+	fr := newFakeRegistry(t, "1")
+	fr.tokenRealm = "https://" + publicHost + "/token"
+	client, err := pullClient(&http.Client{Transport: hostHandlers{
+		registryHost: http.HandlerFunc(fr.serve),
+		publicHost:   http.RedirectHandler("http://10.0.0.1/token", http.StatusTemporaryRedirect),
+	}})
+	if err != nil {
+		t.Fatalf("pullClient: %v", err)
+	}
+	_, err = pullChart(client, registryHost+"/"+fr.repo+":0.1.0")
+	assertNoTokenRealmError(t, err)
+	if !strings.Contains(err.Error(), "refusing to resend a token request body to another origin") {
+		t.Errorf("error = %v, want the library's refusal of the redirected body", err)
 	}
 }
 

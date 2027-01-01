@@ -180,6 +180,7 @@ func TestPullClient_TokenRealmAddress(t *testing.T) {
 	}{
 		"public":                      {realmHost: publicHost},
 		"loopback":                    {realmHost: "127.0.0.1", refused: true},
+		"name resolving to loopback":  {realmHost: "localhost", refused: true},
 		"IPv6 loopback":               {realmHost: "[::1]", refused: true},
 		"link-local":                  {realmHost: "169.254.169.254", refused: true},
 		"IPv6 link-local":             {realmHost: "[fe80::1]", refused: true},

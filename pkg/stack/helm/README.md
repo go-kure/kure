@@ -527,11 +527,13 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
   `WithAddressCheck` checks the address each connection is made to.
 - A refused token service comes back from `RenderChart` as a `*helm.TokenRealmError`, which
   `errors.As` finds: a realm, or a redirect of the token request, on such an address, over plain
-  http for a registry contacted over https, or with a scheme other than http and https. A realm
-  that cannot be read as a URL is an ordinary pull failure. The type's own text names no address
-  and no host; the registry library's error, which names the realm, is below it (`errors.Unwrap`).
-  Log that one where the realm is wanted. `RenderChartFromArchive` pulls nothing and never returns
-  the type.
+  http for a registry contacted over https, or with a scheme other than http and https. Two
+  failures near these are ordinary pull failures: a realm that cannot be read as a URL, and a 307
+  or 308 redirect to another origin of a token request that carries an identity token, which the
+  registry library refuses before it looks at the target. The type's own text names no address and
+  no host; the library's error is below it (`errors.Unwrap`) and names the refused host, and the
+  whole realm where the scheme is refused. Log that one where the host is wanted.
+  `RenderChartFromArchive` pulls nothing and never returns the type.
 - Dependencies of a chart with `apiVersion` `v1` or `v2` are processed as `helm template`
   processes them: a subchart that its `condition` or `tags` disable is not rendered, and
   dependency aliases and `import-values` apply.
