@@ -112,7 +112,8 @@ fmt.Print(string(manifests))
 With a version given, the chart's `kubeVersion` constraint in Chart.yaml is judged, as `helm install`
 judges it: a chart the version does not fit is refused, and the error names the constraint and the
 version. That refusal is a `*helm.KubeVersionError` holding both, which `errors.As` finds, so a caller
-can tell it from a chart that could not be fetched or rendered. Subcharts' constraints are not judged.
+can tell it from a chart that could not be fetched or rendered. A constraint Helm cannot read fits no
+version, so it is refused the same way. Subcharts' constraints are not judged.
 Without the option no constraint is judged. A version such as `1.35` counts as `1.35.0`, so give the
 patch level if you know it. Helm itself installs no chart with `apiVersion: v3`; kure renders one and
 judges its constraint the same way.
@@ -524,6 +525,13 @@ func SplitByHookWeight(objects []client.Object) []HookGroup
   (100.64.0.0/10) or a cloud metadata address, unless its host name is the registry's own. No
   option allows one. The realm's name is resolved when the challenge arrives;
   `WithAddressCheck` checks the address each connection is made to.
+- A refused token service comes back from `RenderChart` as a `*helm.TokenRealmError`, which
+  `errors.As` finds: a realm, or a redirect of the token request, on such an address, over plain
+  http for a registry contacted over https, or with a scheme other than http and https. A realm
+  that cannot be read as a URL is an ordinary pull failure. The type's own text names no address
+  and no host; the registry library's error, which names the realm, is below it (`errors.Unwrap`).
+  Log that one where the realm is wanted. `RenderChartFromArchive` pulls nothing and never returns
+  the type.
 - Dependencies of a chart with `apiVersion` `v1` or `v2` are processed as `helm template`
   processes them: a subchart that its `condition` or `tags` disable is not rendered, and
   dependency aliases and `import-values` apply.

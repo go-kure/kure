@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -216,7 +215,7 @@ func TestPullClient_TokenRealmAddress(t *testing.T) {
 			if err != nil {
 				t.Fatalf("pullClient: %v", err)
 			}
-			_, err = client.Pull(registryHost + "/" + fr.repo + ":0.1.0")
+			_, err = pullChart(client, registryHost+"/"+fr.repo+":0.1.0")
 			if !tc.refused {
 				if err != nil {
 					t.Fatalf("pull: %v", err)
@@ -234,9 +233,7 @@ func TestPullClient_TokenRealmAddress(t *testing.T) {
 // assertRealmRefused checks that err is the refusal of a token realm's address.
 func assertRealmRefused(t *testing.T, err error) {
 	t.Helper()
-	if err == nil || !strings.Contains(err.Error(), "bearer realm host") || !strings.Contains(err.Error(), "blocked prefix") {
-		t.Fatalf("error = %v, want the refusal of the token realm's address", err)
-	}
+	assertTokenRealmError(t, err, "bearer realm host", "blocked prefix")
 }
 
 // Every way kure builds a registry client refuses a private token realm.
